@@ -1,0 +1,128 @@
+name: Procurement package-source shadow (non-acceptance)
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/procurement-package-shadow.yml'
+      - 'Directory.Build.props'
+      - 'Legacy.Maliev.ProcurementService.Api/Legacy.Maliev.ProcurementService.Api.csproj'
+      - 'Legacy.Maliev.ProcurementService.Data/Legacy.Maliev.ProcurementService.Data.csproj'
+permissions:
+  contents: read
+jobs:
+  frozen_header_regression:
+    if: github.event.pull_request.number == 104 && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    env:
+      MalievWorkspaceRoot: ${{ github.workspace }}/.dependencies
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: 81ea7050f05103c95d3fada2dcb7308fb9462d95
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: MALIEV-Co-Ltd/Legacy.Maliev.ServiceDefaults
+          ref: ecb05cbbd68717e415f69df2ac488c1d323b1da3
+          path: .dependencies/Legacy.Maliev.ServiceDefaults
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: MALIEV-Co-Ltd/Legacy.Maliev.CompatibilityContracts
+          ref: 78e48ffc4ee000df0510cba5e7c7a3c4c4d539d7
+          path: .dependencies/Legacy.Maliev.CompatibilityContracts
+          persist-credentials: false
+      - uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68
+        with:
+          dotnet-version: 10.0.x
+      - name: Assert exact historical checkout
+        run: |
+          test "$(git rev-parse HEAD)" = 81ea7050f05103c95d3fada2dcb7308fb9462d95
+          test -z "$(git status --porcelain --untracked-files=no)"
+      - name: Verify PO header RED guard using synthetic TRX
+        timeout-minutes: 1
+        run: python3 -B -m unittest discover -s scripts -p test_po_header_hosted_red.py
+      - name: Prove PO header baseline RED with exact nine-case joins
+        timeout-minutes: 12
+        run: python3 -B scripts/verify-po-header-hosted-red.py run
+      - name: Restore reviewed candidate and require Release zero warnings and errors
+        if: always()
+        timeout-minutes: 6
+        run: python3 -B scripts/verify-po-header-hosted-red.py rebuild
+      - name: Preserve original RED and restoration evidence, not live proof
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: procurement-shadow-frozen-red-${{ github.run_id }}
+          path: po-header-red-control-results
+          if-no-files-found: error
+          retention-days: 7
+  exact_live_candidate:
+    if: github.event.pull_request.number == 104 && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    env:
+      MalievWorkspaceRoot: ${{ github.workspace }}/.dependencies
+      VSTestCollect: XPlat Code Coverage
+      VSTestLogger: trx
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: 098db304caccc222453b87aa19625fd354445226
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: MALIEV-Co-Ltd/Legacy.Maliev.ServiceDefaults
+          ref: ecb05cbbd68717e415f69df2ac488c1d323b1da3
+          path: .dependencies/Legacy.Maliev.ServiceDefaults
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: MALIEV-Co-Ltd/Legacy.Maliev.CompatibilityContracts
+          ref: 78e48ffc4ee000df0510cba5e7c7a3c4c4d539d7
+          path: .dependencies/Legacy.Maliev.CompatibilityContracts
+          persist-credentials: false
+      - uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68
+        with:
+          dotnet-version: 10.0.x
+      - name: Bind exact package, owned tests and verifier bytes
+        run: |
+          set -eu
+          test "$(git rev-parse HEAD)" = 098db304caccc222453b87aa19625fd354445226
+          test -z "$(git status --porcelain --untracked-files=no)"
+          check_file() { test "$(git hash-object "$1")" = "$2"; }
+          check_file Directory.Build.props f97fbbe6e5b8d3a653d6ec3f84baa4b3b6e053a0
+          check_file Legacy.Maliev.ProcurementService.Api/Legacy.Maliev.ProcurementService.Api.csproj a642d04cc75fc06be5a80375982e6b0d7209316c
+          check_file Legacy.Maliev.ProcurementService.Data/Legacy.Maliev.ProcurementService.Data.csproj 9e9188754182fb32a35ddd8a847b007b62218fbe
+          check_file scripts/verify-purchase-order-header-results.py f4e1656678e823c181aa162570e9edb15cb95b82
+          check_file Legacy.Maliev.ProcurementService.Tests/Integration/ProcurementPurchaseOrderHeaderBindingTests.cs 256f096c8a40de83ff096bdd1329ba0a2443924c
+      - name: Build exact current package in Release
+        timeout-minutes: 5
+        run: |
+          export GITHUB_ACTIONS=false
+          set -o pipefail
+          mkdir -p shadow-native-proof
+          dotnet restore Legacy.Maliev.ProcurementService.slnx -p:UseLocalMalievDependencies=true
+          dotnet build Legacy.Maliev.ProcurementService.slnx --configuration Release --no-restore -warnaserror -p:UseLocalMalievDependencies=true | tee shadow-native-proof/build.log
+          grep -Eq '^[[:space:]]*0 Warning\(s\)' shadow-native-proof/build.log
+          grep -Eq '^[[:space:]]*0 Error\(s\)' shadow-native-proof/build.log
+      - name: Verify consumed purchase-order header binding through actual MVC
+        timeout-minutes: 10
+        env:
+          VSTestResultsDirectory: ${{ github.workspace }}/purchase-order-header-results
+        run: |
+          export GITHUB_ACTIONS=false
+          dotnet test Legacy.Maliev.ProcurementService.Tests/Legacy.Maliev.ProcurementService.Tests.csproj --configuration Release --no-build --no-restore -p:UseLocalMalievDependencies=true --filter "FullyQualifiedName~ProcurementPurchaseOrderHeaderBindingTests"
+      - name: Require all 135 header binding executions
+        if: always()
+        run: |
+          python3 -B scripts/verify-purchase-order-header-results.py --self-test
+          python3 -B scripts/verify-purchase-order-header-results.py purchase-order-header-results
+      - name: Preserve evidence for the exact non-acceptance candidate
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: procurement-shadow-native-135-${{ github.run_id }}
+          path: |
+            purchase-order-header-results
+            shadow-native-proof/build.log
+          if-no-files-found: error
+          retention-days: 7
