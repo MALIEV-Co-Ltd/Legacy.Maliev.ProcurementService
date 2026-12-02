@@ -1,6 +1,6 @@
 # Legacy.Maliev.ProcurementService
 
-Public, sanitized .NET 10 compatibility extraction of the supplier and purchase-order domains
+Public, sanitized .NET 11 compatibility extraction of the supplier and purchase-order domains
 from the private `maliev-web` monorepo. One independently deployable service replaces the two
 tightly coupled legacy APIs while preserving their separate data ownership and HTTP contracts.
 
