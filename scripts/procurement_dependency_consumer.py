@@ -1768,3 +1768,53 @@ def close_views():
     while VIEWS:VIEWS.pop().__exit__(None,None,None)
 
 atexit.register(close_views)
+
+
+# Exact package-version successor; original history, input roster, and execution grants remain sealed.
+import re
+need(CONTROL_SHA256=='1a2d234661a03ebe637e97a6e904f24b6e58e2cb77df642a256e90b8a6e017ae',
+     'Retain the exact inherited negative-control identity')
+CONTROL_SHA256='78d2bafb88a1260e126cb9eb73d19c3871193c5082272321985ec0e9387f2d22'
+_prior_transformed = transformed
+_prior_expected_profile = expected_profile
+_package_release_pins = {
+    'Directory.Build.props': ('da83d69d946c60539143c7009ffa5adc953f76ad', 'f97fbbe6e5b8d3a653d6ec3f84baa4b3b6e053a0', 3),
+    'Legacy.Maliev.ProcurementService.Api/Legacy.Maliev.ProcurementService.Api.csproj': (
+        'd8f61ede45680c9c8f88ba3d2d38f3e0932516a0','a642d04cc75fc06be5a80375982e6b0d7209316c',2),
+    'Legacy.Maliev.ProcurementService.Data/Legacy.Maliev.ProcurementService.Data.csproj': (
+        '812c4723e641296057f65e7550356995424f72ee','9e9188754182fb32a35ddd8a847b007b62218fbe',4),
+}
+_package_release_regex = re.compile(
+    rb'(Microsoft\.(?:EntityFrameworkCore(?:\.Abstractions|\.Relational|\.Design)?|Extensions\.(?:Caching|Logging)\.Abstractions)" Version=")(10\.0\.13)(")'
+    rb'|(Npgsql\.EntityFrameworkCore\.PostgreSQL" Version=")(10\.0\.3)(")')
+need(set(_package_release_pins)==set(DEPENDENCIES), 'Exact package roster remains required')
+for _path,(_previous,_current,_count) in _package_release_pins.items():
+    need(DEPENDENCIES[_path]['after']==_previous and DEPENDENCIES[_path]['before']==ORIGINAL[_path]['gitBlob'],
+         'Exact existing dependency lineage required')
+    DEPENDENCIES[_path]={'before':DEPENDENCIES[_path]['before'],'after':_current}
+
+
+def transformed(root,name):
+    previous=_prior_transformed(root,name)
+    if name not in _package_release_pins:
+        return previous
+    previous_blob,current_blob,reviewed_count=_package_release_pins[name]
+    need(blob_bytes(previous)==previous_blob,'Exact reviewed prior package postimage required')
+    def advance(m):
+        return (m[1]+b'10.0.15'+m[3]) if m[1] else (m[4]+b'10.0.4'+m[6])
+    current,count=_package_release_regex.subn(advance,previous)
+    need(count==reviewed_count and blob_bytes(current)==current_blob,'Exact nine reviewed pin changes required')
+    return current
+
+
+def expected_profile(root):
+    active=_prior_expected_profile(root)
+    active['schemaVersion']=2
+    active['profile']='procurement-ef15-current-consumer'
+    active['packageSourceSuccessor']={
+        'previousProfileSha256':'da5e9e57c141d76c1f5f4a4ae9aa6e04e6a331b579355ef6c5ce473c462c7657',
+        'previousProtectedSource':'81ea7050f05103c95d3fada2dcb7308fb9462d95',
+        'reviewedChanges':[{'path':p,'previousGitBlob':old,'currentGitBlob':new,'versionPinCount':n}
+                           for p,(old,new,n) in sorted(_package_release_pins.items())],
+    }
+    return active

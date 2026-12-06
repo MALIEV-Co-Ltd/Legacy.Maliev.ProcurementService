@@ -105,12 +105,18 @@ class DependencyConsumerControls(unittest.TestCase):
         with self.assertRaises(ValueError):self.check()
 
     def test_unreviewed14_version_reseal_is_refused(self):
-        path='Directory.Build.props';self.reseal(path,d.read(self.root,path).replace(b'10.0.13',b'10.0.14'))
+        path='Directory.Build.props'
+        before=d.read(self.root,path); after=before.replace(b'10.0.15',b'10.0.14')
+        self.assertNotEqual(before,after,'The negative case must actually change the active version')
+        self.reseal(path,after)
         with self.assertRaises(ValueError):self.check()
 
     def test_removed_explicit_api_reference_is_refused(self):
         path='Legacy.Maliev.ProcurementService.Api/Legacy.Maliev.ProcurementService.Api.csproj'
-        self.reseal(path,d.read(self.root,path).replace(b'    <PackageReference Include="Microsoft.EntityFrameworkCore" Version="10.0.13" />\n',b''))
+        before=d.read(self.root,path)
+        expected=b'    <PackageReference Include="Microsoft.EntityFrameworkCore" Version="10.0.15" />\n'
+        self.assertEqual(before.count(expected),1,'Exactly one explicit reference must be removed')
+        self.reseal(path,before.replace(expected,b'',1))
         with self.assertRaises(ValueError):self.check()
 
     def test_changed_runtime_or_producer_graph_is_refused(self):
