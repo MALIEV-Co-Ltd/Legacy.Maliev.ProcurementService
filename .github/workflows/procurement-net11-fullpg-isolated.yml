@@ -16,13 +16,14 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
-          fetch-depth: 4
+          fetch-depth: 5
       - name: Verify exact checkout and original protected base
         run: |
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-          test "$(git rev-parse HEAD^)" = '0f4e94815385b94306c2911ed6404ec060b7273c'
-          test "$(git rev-parse HEAD~3)" = '79d187654b884c29135332c7f2eade87daf43d72'
-          test "$(git diff --name-only HEAD^ HEAD)" = '.github/workflows/procurement-net11-fullpg-isolated.yml'
+          test "$(git rev-parse HEAD^)" = '3f082abd01e6ba09a67896dadf9e9e30b3b9d87c'
+          test "$(git rev-parse HEAD~4)" = '79d187654b884c29135332c7f2eade87daf43d72'
+          expected_diff=$'.github/workflows/procurement-net11-fullpg-isolated.yml\nLegacy.Maliev.ProcurementService.Tests/Integration/PurchaseOrderFileBucketWriteGuardTests.cs'
+          test "$(git diff --name-only HEAD^ HEAD)" = "$expected_diff"
           test -z "$(git status --porcelain)"
           git diff --check HEAD^ HEAD
           git show -s --format='candidate=%H parent=%P tree=%T'
