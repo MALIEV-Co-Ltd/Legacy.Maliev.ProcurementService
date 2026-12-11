@@ -89,6 +89,21 @@ class DependencyConsumerControls(unittest.TestCase):
                 finally:
                     self.git_rows[path]=head
 
+    def test_net11_current_inventory_does_not_relax_predecessor(self):
+        previous={path:'100644 blob '+row['before'] for path,row in d.DEPENDENCIES.items()}
+        previous.update({path:'100644 blob '+pair[0] for path,pair in d._net11_consumer_map_successor.items()})
+        previous.update({f'untouched-{i}':'100644 blob '+'3'*40 for i in range(67)})
+        candidate=d.dependency_consumer_inputs(previous)
+        self.assertEqual(set(previous),set(candidate))
+        self.assertEqual(74,len(candidate))
+        for path,(before,after) in d._net11_consumer_map_successor.items():
+            self.assertEqual('100644 blob '+after,candidate[path])
+            for reject in (None,'100644 blob '+after,'100644 blob '+'0'*40,'100755 blob '+before):
+                changed=dict(previous)
+                if reject is None:changed.pop(path)
+                else:changed[path]=reject
+                with self.assertRaises(ValueError):d.dependency_consumer_inputs(changed)
+
     def test_all_six_actual_current_binding_layers(self):
         self.check()
         for lane,contract in LANES.items():

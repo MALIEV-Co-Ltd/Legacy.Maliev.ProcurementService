@@ -558,15 +558,15 @@
     },
     {
       "path": "scripts/procurement_dependency_consumer.py",
-      "bytes": 235224,
-      "sha256": "c18d3dd6253d48d2f82031dc6d2983d1c1b390809c4a6123499b31a5733a359d",
-      "gitBlob": "7bfafe9a107f236b15a545ac6e1bb9fce2173119"
+      "bytes": 237617,
+      "sha256": "41c24766e9491517d83e76317fd9c3460d51f006ec4a15d49dde0e51b1487d0c",
+      "gitBlob": "58f197bcc1de8b4f61d1986451f006372eba1378"
     },
     {
       "path": "scripts/test_procurement_dependency_consumer.py",
-      "bytes": 16060,
-      "sha256": "0fcd3f3210f3d7fbde4e84a3e3cf015ea789f380eeac7ee643a6da1ea1a9647e",
-      "gitBlob": "aa14e80bca962f813f10f211d10c28b11dece596"
+      "bytes": 17041,
+      "sha256": "366f0bc51dc3fcfc9c7141e0109ea4a40b0b7fbe9223a61a16c389fe5324673f",
+      "gitBlob": "2f9f1669acae0170d3f78201a5a5740879f52fd4"
     }
   ],
   "executionGranted": false,
@@ -619,6 +619,28 @@
         "path": "Legacy.Maliev.ProcurementService.Data/Legacy.Maliev.ProcurementService.Data.csproj",
         "previousGitBlob": "9e9188754182fb32a35ddd8a847b007b62218fbe",
         "currentGitBlob": "78ee8597831f65c5ec36fef3ef9b8e2f3e546f25"
+      }
+    ],
+    "consumerMapPostimages": [
+      {
+        "path": "Legacy.Maliev.ProcurementService.Api/Dockerfile",
+        "previousGitBlob": "b2c525d395006937f2faf1dbbe0ffa53b669e6d0",
+        "currentGitBlob": "253cd8ac921da180268b979174159b27d5d1be26"
+      },
+      {
+        "path": "Legacy.Maliev.ProcurementService.Application/Legacy.Maliev.ProcurementService.Application.csproj",
+        "previousGitBlob": "8f5ac62cbd3b2f8cf8370a899a575e25d4a07dab",
+        "currentGitBlob": "32700af758c35381bb5c7c4a746c3acdd989d224"
+      },
+      {
+        "path": "Legacy.Maliev.ProcurementService.Domain/Legacy.Maliev.ProcurementService.Domain.csproj",
+        "previousGitBlob": "51addf44ecf979d69d9d77527d402f14c06a4fa5",
+        "currentGitBlob": "895ab2332f7c402753731c11e52f908e5c57359c"
+      },
+      {
+        "path": "Legacy.Maliev.ProcurementService.Tests/Legacy.Maliev.ProcurementService.Tests.csproj",
+        "previousGitBlob": "af7ca6ae938ae85cac598a75852e38863fa6912a",
+        "currentGitBlob": "e6a61a84f1d8b44d71915700cc2e0c57364d5fae"
       }
     ]
   }

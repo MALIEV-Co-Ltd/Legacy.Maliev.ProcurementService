@@ -2127,3 +2127,37 @@ def expected_profile(root):
 # Seal the reviewed .NET 11 negative controls after the older EF15 seal.
 need(CONTROL_SHA256=='78d2bafb88a1260e126cb9eb73d19c3871193c5082272321985ec0e9387f2d22','Retain the exact EF15 controls lineage')
 CONTROL_SHA256='0fcd3f3210f3d7fbde4e84a3e3cf015ea789f380eeac7ee643a6da1ea1a9647e'
+
+
+# Current 74-input inventories only: the frozen producer and three runtime
+# project bindings above retain their existing identities.
+_net11_consumer_map_successor = {'Legacy.Maliev.ProcurementService.Api/Dockerfile': ('b2c525d395006937f2faf1dbbe0ffa53b669e6d0', '253cd8ac921da180268b979174159b27d5d1be26'), 'Legacy.Maliev.ProcurementService.Application/Legacy.Maliev.ProcurementService.Application.csproj': ('8f5ac62cbd3b2f8cf8370a899a575e25d4a07dab', '32700af758c35381bb5c7c4a746c3acdd989d224'), 'Legacy.Maliev.ProcurementService.Domain/Legacy.Maliev.ProcurementService.Domain.csproj': ('51addf44ecf979d69d9d77527d402f14c06a4fa5', '895ab2332f7c402753731c11e52f908e5c57359c'), 'Legacy.Maliev.ProcurementService.Tests/Legacy.Maliev.ProcurementService.Tests.csproj': ('af7ca6ae938ae85cac598a75852e38863fa6912a', 'e6a61a84f1d8b44d71915700cc2e0c57364d5fae')}
+need(not set(_net11_consumer_map_successor).intersection(DEPENDENCIES),
+     'Nonoverlapping .NET 11 consumer-map roster')
+for _path,(_before,_after) in _net11_consumer_map_successor.items():
+    need(ORIGINAL[_path]['gitBlob']==_before and _path in _net11_transform_roster,
+         'Exact .NET 11 consumer-map lineage: '+_path)
+_ef15_and_net11_package_consumer_inputs = dependency_consumer_inputs
+
+def dependency_consumer_inputs(previous):
+    current=_ef15_and_net11_package_consumer_inputs(previous)
+    need(len(current)==74,'Exact current consumer-map roster size')
+    for path,(before,after) in _net11_consumer_map_successor.items():
+        need(current.get(path)=='100644 blob '+before,'Exact .NET 11 consumer-map preimage: '+path)
+        current[path]='100644 blob '+after
+    return current
+
+_net11_source_profile = expected_profile
+
+def expected_profile(root):
+    active=_net11_source_profile(root)
+    for path,(_,after) in _net11_consumer_map_successor.items():
+        need(blob_bytes(transformed(root,path))==after,'Exact transformed consumer-map postimage: '+path)
+    active['net11SourceSuccessor']['consumerMapPostimages']=[
+        dict(path=path,previousGitBlob=before,currentGitBlob=after)
+        for path,(before,after) in sorted(_net11_consumer_map_successor.items())
+    ]
+    return active
+
+need(CONTROL_SHA256=='0fcd3f3210f3d7fbde4e84a3e3cf015ea789f380eeac7ee643a6da1ea1a9647e','Retain the exact .NET 11 control lineage')
+CONTROL_SHA256='366f0bc51dc3fcfc9c7141e0109ea4a40b0b7fbe9223a61a16c389fe5324673f'
