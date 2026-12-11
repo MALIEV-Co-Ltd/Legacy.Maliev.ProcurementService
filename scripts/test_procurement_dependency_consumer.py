@@ -55,7 +55,39 @@ class DependencyConsumerControls(unittest.TestCase):
 
     def test_exact_current_source_and_mock_metadata_admission(self):
         self.assertIs(False,self.check()['executionGranted'])
-        self.assertEqual(20,len(d.TRANSFORMS));self.assertEqual(3,len(d.DEPENDENCIES))
+        self.assertEqual(29,len(d.TRANSFORMS));self.assertEqual(3,len(d.DEPENDENCIES))
+        additions={
+            '.github/workflows/_build-and-test.yml',
+            'Legacy.Maliev.ProcurementService.Api/Dockerfile',
+            'Legacy.Maliev.ProcurementService.Application/Legacy.Maliev.ProcurementService.Application.csproj',
+            'Legacy.Maliev.ProcurementService.Domain/Legacy.Maliev.ProcurementService.Domain.csproj',
+            'Legacy.Maliev.ProcurementService.Tests/Integration/ProcurementAddressAndFileCreateLiteralSourceTests.cs',
+            'Legacy.Maliev.ProcurementService.Tests/Legacy.Maliev.ProcurementService.Tests.csproj',
+            'Legacy.Maliev.ProcurementService.Tests/Workflows/WorkflowContractTests.cs',
+            'tools/ProcurementAuthProgram.Tests/Procurement.AuthProgram.Tests.csproj',
+            'Legacy.Maliev.ProcurementService.Tests/Integration/ProcurementChildLifecycleTests.cs',
+        }
+        self.assertEqual(additions,set(d._net11_archives))
+        self.assertEqual(additions,set(d._net11_transform_roster))
+        self.assertEqual(29,len(d.ARCHIVES))
+        for name in additions:
+            self.assertEqual(d.ORIGINAL[name],d.record(d.archived(self.root,name)))
+
+    def test_new_transform_paths_reject_resealed_working_edits_and_wrong_head(self):
+        for path in sorted(d._net11_archives):
+            with self.subTest(path=path):
+                original=d.read(self.root,path);profile=self.profile();head=self.git_rows[path]
+                try:
+                    self.reseal(path,original+b' ')
+                    with self.assertRaises(ValueError):self.check()
+                finally:
+                    (self.root/path).write_bytes(original);self.git_rows[path]=head;self.save(profile)
+                try:
+                    self.git_rows[path]='100644 blob '+'0'*40
+                    with self.assertRaisesRegex(ValueError,'current working/HEAD source differs'):
+                        self.check()
+                finally:
+                    self.git_rows[path]=head
 
     def test_all_six_actual_current_binding_layers(self):
         self.check()
@@ -204,8 +236,11 @@ class DependencyConsumerControls(unittest.TestCase):
         restored=d.parse((evidence/'restoration.json').read_bytes())
         self.assertEqual(11,len(restored['restored']))
         api='Legacy.Maliev.ProcurementService.Api/Legacy.Maliev.ProcurementService.Api.csproj'
-        self.assertEqual(d.record(d.read(self.root,api))['sha256'],restored['restored'][api]['sha256'])
-        for name in ['Directory.Build.props','Legacy.Maliev.ProcurementService.Data/Legacy.Maliev.ProcurementService.Data.csproj']:
+        tests='Legacy.Maliev.ProcurementService.Tests/Legacy.Maliev.ProcurementService.Tests.csproj'
+        self.assertEqual(set(contract['candidateBindings']),set(restored['restored']))
+        for name in (api,tests):
+            self.assertEqual(d.record(d.read(self.root,name))['sha256'],restored['restored'][name]['sha256'])
+        for name in ['Directory.Build.props','Legacy.Maliev.ProcurementService.Data/Legacy.Maliev.ProcurementService.Data.csproj',tests]:
             raw=d.read(self.root,name);(self.root/name).write_bytes(raw+b' ')
             with self.assertRaises(ValueError):guard.restore(self.root,contract,sources,evidence,'unit-head')
             (self.root/name).write_bytes(raw)

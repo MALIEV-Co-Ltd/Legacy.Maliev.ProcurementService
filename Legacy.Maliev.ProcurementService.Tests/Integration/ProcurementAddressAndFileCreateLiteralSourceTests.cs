@@ -58,11 +58,10 @@ public sealed class ProcurementAddressAndFileCreateLiteralSourceTests(Procuremen
         using var client = fixture.ClientAs(factory, "service:procurement-parity", ProcurementPermissions.FilesWrite, ProcurementPermissions.FilesRead);
         string bucket = allSpace ? "   " : "  synthetic-bucket  ";
         const string objectName = " drawings/ไทย.dwg ";
-        // Preserve the exact escaped wire fixture, including its trailing %20.
-        var requestUri = new Uri(
-            $"{client.BaseAddress!.GetLeftPart(UriPartial.Authority)}/purchaseorders/93/files?bucket={Uri.EscapeDataString(bucket)}&objectName={Uri.EscapeDataString(objectName)}",
-            new UriCreationOptions { DangerousDisablePathAndQueryCanonicalization = true });
-        using var created = await client.PostAsync(requestUri, null);
+        // TestServer needs a canonical Uri. Keep the whitespace-bearing values before a final
+        // ignored query parameter so the .NET 11 client cannot trim their encoded spaces.
+        using var created = await client.PostAsync(
+            $"/purchaseorders/93/files?bucket={Uri.EscapeDataString(bucket)}&objectName={Uri.EscapeDataString(objectName)}&_fixture=1", null);
         Assert.Equal(allSpace ? HttpStatusCode.BadRequest : HttpStatusCode.Created, created.StatusCode);
         await using var scope = factory.Services.CreateAsyncScope();
         var databaseRead = scope.ServiceProvider.GetRequiredService<PurchaseOrderDbContext>();

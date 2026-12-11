@@ -1654,7 +1654,7 @@ def _authenticate_bytes(root):
     need(same(profile,expected_profile(root)),'closed source profile/false grants')
     for name in ARCHIVES:archived(root,name)
     expected={}
-    for name in PROTECTED:
+    for name in sorted(set(PROTECTED) | set(TRANSFORMS)):
         raw=transformed(root,name) if name in TRANSFORMS else read(root,name)
         need(read(root,name)==raw,'fixed current source: '+name)
         if name not in TRANSFORMS:need(same(record(raw),ORIGINAL[name]),'retained input changed: '+name)
@@ -1716,7 +1716,14 @@ def dependency_restoration_digests(root,previous,git=None):
             need(same(record(read(root,name)),ORIGINAL[name]),'retained restoration witness')
     path='Legacy.Maliev.ProcurementService.Api/Legacy.Maliev.ProcurementService.Api.csproj'
     need(type(previous) is dict and len(previous)==11 and previous.get(path)==ORIGINAL[path]['sha256'],'exact eleven-source API preimage')
-    result=dict(previous);result[path]=hashlib.sha256(transformed(root,path)).hexdigest()
+    tests='Legacy.Maliev.ProcurementService.Tests/Legacy.Maliev.ProcurementService.Tests.csproj'
+    need(previous.get(tests)==ORIGINAL[tests]['sha256'],'exact eleven-source test project preimage')
+    tests_bytes=transformed(root,tests)
+    need(query(root,'rev-parse','HEAD:'+tests).decode().strip()==blob_bytes(tests_bytes),
+         'restoration test project working/HEAD differs')
+    result=dict(previous)
+    result[path]=hashlib.sha256(transformed(root,path)).hexdigest()
+    result[tests]=hashlib.sha256(tests_bytes).hexdigest()
     return result
 
 @contextlib.contextmanager
@@ -1818,3 +1825,305 @@ def expected_profile(root):
                            for p,(old,new,n) in sorted(_package_release_pins.items())],
     }
     return active
+
+
+# Keep the original package-release transformation intact; advance only the reviewed .NET 11 source.
+
+_net11_archives = {'.github/workflows/_build-and-test.yml': {'archive': 'scripts/dependency-predecessors/main-ebf-20.bin',
+                                           'bytes': 10563,
+                                           'gitBlob': '362019e8979fd6268c439d9be724cb51fe7eb6ef',
+                                           'sha256': '426f4a7e5b36a52f23b6799860b3115605af51e567659289ac27c13c982af1ad'},
+ 'Legacy.Maliev.ProcurementService.Api/Dockerfile': {'archive': 'scripts/dependency-predecessors/main-ebf-21.bin',
+                                                     'bytes': 1330,
+                                                     'gitBlob': 'b2c525d395006937f2faf1dbbe0ffa53b669e6d0',
+                                                     'sha256': '34bb4f012e49dc09e03390cd383402aa56fbe72062ad57b86350ad7f14a68793'},
+ 'Legacy.Maliev.ProcurementService.Application/Legacy.Maliev.ProcurementService.Application.csproj': {'archive': 'scripts/dependency-predecessors/main-ebf-22.bin',
+                                                                                                      'bytes': 482,
+                                                                                                      'gitBlob': '8f5ac62cbd3b2f8cf8370a899a575e25d4a07dab',
+                                                                                                      'sha256': '242674f76261bb05fc8e079c764a4e53c5c82c187a7f039b968b1d6e883a6ab8'},
+ 'Legacy.Maliev.ProcurementService.Domain/Legacy.Maliev.ProcurementService.Domain.csproj': {'archive': 'scripts/dependency-predecessors/main-ebf-23.bin',
+                                                                                            'bytes': 327,
+                                                                                            'gitBlob': '51addf44ecf979d69d9d77527d402f14c06a4fa5',
+                                                                                            'sha256': '0aec8d23fc31d062753209091db0c1b51aef9b67e0ed3626bf0dee66e38dc118'},
+ 'Legacy.Maliev.ProcurementService.Tests/Integration/ProcurementAddressAndFileCreateLiteralSourceTests.cs': {'archive': 'scripts/dependency-predecessors/main-ebf-24.bin',
+                                                                                                             'bytes': 6014,
+                                                                                                             'gitBlob': '887aac7c745dd09b7617aa656683c66f0e1f2720',
+                                                                                                             'sha256': 'fafbd6c9d093ce6346bad827cfab7e565b8df6f8e355054b4e9d58b4eddc853f'},
+ 'Legacy.Maliev.ProcurementService.Tests/Integration/ProcurementChildLifecycleTests.cs': {'archive': 'scripts/dependency-predecessors/main-ebf-28.bin',
+                                                                                          'bytes': 13526,
+                                                                                          'gitBlob': 'f9b4e2b337d1e2dce1f94a9c68c18f22ab444456',
+                                                                                          'sha256': '2516124df5029a659fdb9a7e04d508a40ad9e835ff1f3eb0188d7e96da63be6e'},
+ 'Legacy.Maliev.ProcurementService.Tests/Legacy.Maliev.ProcurementService.Tests.csproj': {'archive': 'scripts/dependency-predecessors/main-ebf-25.bin',
+                                                                                          'bytes': 1798,
+                                                                                          'gitBlob': 'af7ca6ae938ae85cac598a75852e38863fa6912a',
+                                                                                          'sha256': '2cfb0dfb61be65baad2c1109954b8210b3be8b9d5648b31e5a2fcf38a5bb6d1c'},
+ 'Legacy.Maliev.ProcurementService.Tests/Workflows/WorkflowContractTests.cs': {'archive': 'scripts/dependency-predecessors/main-ebf-26.bin',
+                                                                               'bytes': 54436,
+                                                                               'gitBlob': '69dd38abb2b72f8b295ce1a160a68a47a2dbc89d',
+                                                                               'sha256': '8ff79ccc9e5c516d493b3295cf1dfaaf5a2ddf5156cfc452e289b9a9ccf0adfd'},
+ 'tools/ProcurementAuthProgram.Tests/Procurement.AuthProgram.Tests.csproj': {'archive': 'scripts/dependency-predecessors/main-ebf-27.bin',
+                                                                             'bytes': 1274,
+                                                                             'gitBlob': '94a238353a17cbc811af5cf8afdadbea26587ab6',
+                                                                             'sha256': 'e6f812938471665dee5d238c59dac30a1005a5a64b43f01b6b4deb8701bf9327'}}
+_net11_transform_roster = {'.github/workflows/_build-and-test.yml': [{'after': '          dotnet-version: 11.0.x\n',
+                                            'before': '          dotnet-version: 10.0.x\n',
+                                            'oldLineCount': 1,
+                                            'startLine': 40},
+                                           {'after': '          dotnet-version: 11.0.x\n',
+                                            'before': '',
+                                            'oldLineCount': 0,
+                                            'startLine': 109}],
+ 'Legacy.Maliev.ProcurementService.Api/Dockerfile': [{'after': 'FROM mcr.microsoft.com/dotnet/sdk:11.0 AS '
+                                                               'build\n',
+                                                      'before': 'FROM mcr.microsoft.com/dotnet/sdk:10.0 AS '
+                                                                'build\n',
+                                                      'oldLineCount': 1,
+                                                      'startLine': 2},
+                                                     {'after': 'FROM mcr.microsoft.com/dotnet/aspnet:11.0 AS '
+                                                               'runtime\n',
+                                                      'before': 'FROM mcr.microsoft.com/dotnet/aspnet:10.0 '
+                                                                'AS runtime\n',
+                                                      'oldLineCount': 1,
+                                                      'startLine': 18}],
+ 'Legacy.Maliev.ProcurementService.Application/Legacy.Maliev.ProcurementService.Application.csproj': [{'after': '    '
+                                                                                                                '<TargetFramework>net11.0</TargetFramework>\n',
+                                                                                                       'before': '    '
+                                                                                                                 '<TargetFramework>net10.0</TargetFramework>\n',
+                                                                                                       'oldLineCount': 1,
+                                                                                                       'startLine': 8}],
+ 'Legacy.Maliev.ProcurementService.Domain/Legacy.Maliev.ProcurementService.Domain.csproj': [{'after': '    '
+                                                                                                      '<TargetFramework>net11.0</TargetFramework>\n',
+                                                                                             'before': '    '
+                                                                                                       '<TargetFramework>net10.0</TargetFramework>\n',
+                                                                                             'oldLineCount': 1,
+                                                                                             'startLine': 4}],
+ 'Legacy.Maliev.ProcurementService.Tests/Integration/ProcurementAddressAndFileCreateLiteralSourceTests.cs': [{'after': '        '
+                                                                                                                       '// '
+                                                                                                                       'TestServer '
+                                                                                                                       'needs '
+                                                                                                                       'a '
+                                                                                                                       'canonical '
+                                                                                                                       'Uri. '
+                                                                                                                       'Keep '
+                                                                                                                       'the '
+                                                                                                                       'whitespace-bearing '
+                                                                                                                       'values '
+                                                                                                                       'before '
+                                                                                                                       'a '
+                                                                                                                       'final\n'
+                                                                                                                       '        '
+                                                                                                                       '// '
+                                                                                                                       'ignored '
+                                                                                                                       'query '
+                                                                                                                       'parameter '
+                                                                                                                       'so '
+                                                                                                                       'the '
+                                                                                                                       '.NET '
+                                                                                                                       '11 '
+                                                                                                                       'client '
+                                                                                                                       'cannot '
+                                                                                                                       'trim '
+                                                                                                                       'their '
+                                                                                                                       'encoded '
+                                                                                                                       'spaces.\n'
+                                                                                                                       '        '
+                                                                                                                       'using '
+                                                                                                                       'var '
+                                                                                                                       'created '
+                                                                                                                       '= '
+                                                                                                                       'await '
+                                                                                                                       'client.PostAsync(\n'
+                                                                                                                       '            '
+                                                                                                                       '$"/purchaseorders/93/files?bucket={Uri.EscapeDataString(bucket)}&objectName={Uri.EscapeDataString(objectName)}&_fixture=1", '
+                                                                                                                       'null);\n',
+                                                                                                              'before': '        '
+                                                                                                                        'using '
+                                                                                                                        'var '
+                                                                                                                        'created '
+                                                                                                                        '= '
+                                                                                                                        'await '
+                                                                                                                        'client.PostAsync($"/purchaseorders/93/files?bucket={Uri.EscapeDataString(bucket)}&objectName={Uri.EscapeDataString(objectName)}", '
+                                                                                                                        'null);\n',
+                                                                                                              'oldLineCount': 1,
+                                                                                                              'startLine': 61}],
+ 'Legacy.Maliev.ProcurementService.Tests/Integration/ProcurementChildLifecycleTests.cs': [{'after': '        '
+                                                                                                    '// Keep '
+                                                                                                    'encoded '
+                                                                                                    'trailing '
+                                                                                                    'filename '
+                                                                                                    'spaces '
+                                                                                                    'off the '
+                                                                                                    'end of '
+                                                                                                    "TestServer's "
+                                                                                                    'canonical '
+                                                                                                    'URI.\n'
+                                                                                                    '        '
+                                                                                                    'using '
+                                                                                                    'var '
+                                                                                                    'created '
+                                                                                                    '= await '
+                                                                                                    'client.PostAsync($"/purchaseorders/{first.Id}/files?bucket=owned-metadata&objectName={Uri.EscapeDataString(createdObject)}&_fixture=1", '
+                                                                                                    'null);\n',
+                                                                                           'before': '        '
+                                                                                                     'using '
+                                                                                                     'var '
+                                                                                                     'created '
+                                                                                                     '= '
+                                                                                                     'await '
+                                                                                                     'client.PostAsync($"/purchaseorders/{first.Id}/files?bucket=owned-metadata&objectName={Uri.EscapeDataString(createdObject)}", '
+                                                                                                     'null);\n',
+                                                                                           'oldLineCount': 1,
+                                                                                           'startLine': 86}],
+ 'Legacy.Maliev.ProcurementService.Tests/Legacy.Maliev.ProcurementService.Tests.csproj': [{'after': '    '
+                                                                                                    '<TargetFramework>net11.0</TargetFramework>\n',
+                                                                                           'before': '    '
+                                                                                                     '<TargetFramework>net10.0</TargetFramework>\n',
+                                                                                           'oldLineCount': 1,
+                                                                                           'startLine': 4},
+                                                                                          {'after': '    '
+                                                                                                    '<PackageReference '
+                                                                                                    'Include="Microsoft.AspNetCore.Mvc.Testing" '
+                                                                                                    'Version="10.0.12" '
+                                                                                                    '/>\n',
+                                                                                           'before': '    '
+                                                                                                     '<PackageReference '
+                                                                                                     'Include="Microsoft.AspNetCore.Mvc.Testing" '
+                                                                                                     'Version="10.0.3" '
+                                                                                                     '/>\n',
+                                                                                           'oldLineCount': 1,
+                                                                                           'startLine': 13}],
+ 'Legacy.Maliev.ProcurementService.Tests/Workflows/WorkflowContractTests.cs': [{'after': '        var '
+                                                                                         'sharedInputs = new '
+                                                                                         'Dictionary<string, '
+                                                                                         'string>(StringComparer.Ordinal)\n'
+                                                                                         '        {\n'
+                                                                                         '            '
+                                                                                         '["solution"] = '
+                                                                                         '"Legacy.Maliev.ProcurementService.slnx",\n'
+                                                                                         '            '
+                                                                                         '["use-local-maliev-dependencies"] '
+                                                                                         '= "true",\n'
+                                                                                         '        };\n'
+                                                                                         '        if '
+                                                                                         '(!historicalFixture)\n'
+                                                                                         '            '
+                                                                                         'sharedInputs.Add("dotnet-version", '
+                                                                                         '"11.0.x");\n'
+                                                                                         '        '
+                                                                                         'ValidateStep(steps.Children[3], '
+                                                                                         'SharedValidationAction, '
+                                                                                         'sharedInputs);\n',
+                                                                                'before': '        '
+                                                                                          'ValidateStep(\n'
+                                                                                          '            '
+                                                                                          'steps.Children[3],\n'
+                                                                                          '            '
+                                                                                          'SharedValidationAction,\n'
+                                                                                          '            new '
+                                                                                          'Dictionary<string, '
+                                                                                          'string>(StringComparer.Ordinal)\n'
+                                                                                          '            {\n'
+                                                                                          '                '
+                                                                                          '["solution"] = '
+                                                                                          '"Legacy.Maliev.ProcurementService.slnx",\n'
+                                                                                          '                '
+                                                                                          '["use-local-maliev-dependencies"] '
+                                                                                          '= "true",\n'
+                                                                                          '            });\n',
+                                                                                'oldLineCount': 8,
+                                                                                'startLine': 578},
+                                                                               {'after': '            new '
+                                                                                         'Dictionary<string, '
+                                                                                         'string>(StringComparer.Ordinal) '
+                                                                                         '{ '
+                                                                                         '["dotnet-version"] '
+                                                                                         '= "11.0.x" });\n',
+                                                                                'before': '            new '
+                                                                                          'Dictionary<string, '
+                                                                                          'string>(StringComparer.Ordinal) '
+                                                                                          '{ '
+                                                                                          '["dotnet-version"] '
+                                                                                          '= "10.0.x" });\n',
+                                                                                'oldLineCount': 1,
+                                                                                'startLine': 758}],
+ 'tools/ProcurementAuthProgram.Tests/Procurement.AuthProgram.Tests.csproj': [{'after': '    '
+                                                                                       '<TargetFramework>net11.0</TargetFramework>\n',
+                                                                              'before': '    '
+                                                                                        '<TargetFramework>net10.0</TargetFramework>\n',
+                                                                              'oldLineCount': 1,
+                                                                              'startLine': 3}]}
+_net11_package_successor = {'Legacy.Maliev.ProcurementService.Api/Legacy.Maliev.ProcurementService.Api.csproj': {'current': '5356feca83f183e1d50f51ced7d6e1c6bac4ca80',
+                                                                                      'edits': [{'after': '    '
+                                                                                                          '<TargetFramework>net11.0</TargetFramework>\n',
+                                                                                                 'before': '    '
+                                                                                                           '<TargetFramework>net10.0</TargetFramework>\n',
+                                                                                                 'oldLineCount': 1,
+                                                                                                 'startLine': 4}],
+                                                                                      'prior': 'a642d04cc75fc06be5a80375982e6b0d7209316c'},
+ 'Legacy.Maliev.ProcurementService.Data/Legacy.Maliev.ProcurementService.Data.csproj': {'current': '78ee8597831f65c5ec36fef3ef9b8e2f3e546f25',
+                                                                                        'edits': [{'after': '',
+                                                                                                   'before': '    '
+                                                                                                             '<PackageReference '
+                                                                                                             'Include="Microsoft.Extensions.Caching.Abstractions" '
+                                                                                                             'Version="10.0.15" '
+                                                                                                             '/>\n'
+                                                                                                             '    '
+                                                                                                             '<PackageReference '
+                                                                                                             'Include="Microsoft.Extensions.Logging.Abstractions" '
+                                                                                                             'Version="10.0.15" '
+                                                                                                             '/>\n',
+                                                                                                   'oldLineCount': 2,
+                                                                                                   'startLine': 13},
+                                                                                                  {'after': '    '
+                                                                                                            '<TargetFramework>net11.0</TargetFramework>\n',
+                                                                                                   'before': '    '
+                                                                                                             '<TargetFramework>net10.0</TargetFramework>\n',
+                                                                                                   'oldLineCount': 1,
+                                                                                                   'startLine': 19}],
+                                                                                        'prior': '9e9188754182fb32a35ddd8a847b007b62218fbe'}}
+
+need(set(_net11_archives)==set(_net11_transform_roster)
+     and not set(_net11_archives).intersection(ARCHIVES)
+     and not set(_net11_transform_roster).intersection(TRANSFORMS),
+     'Exact nonoverlapping .NET 11 archive roster')
+ARCHIVES.update(_net11_archives)
+TRANSFORMS.update(_net11_transform_roster)
+_ef15_transformed = transformed
+_ef15_expected_profile = expected_profile
+for _path,_row in _net11_package_successor.items():
+    need(DEPENDENCIES[_path]['after']==_row['prior'], 'Exact EF15 predecessor of .NET 11 project')
+    DEPENDENCIES[_path]={'before':DEPENDENCIES[_path]['before'],'after':_row['current']}
+
+
+def transformed(root,name):
+    previous=_ef15_transformed(root,name)
+    row=_net11_package_successor.get(name)
+    if row is None:
+        return previous
+    need(blob_bytes(previous)==row['prior'],'Exact EF15 project bytes before .NET 11')
+    lines=previous.splitlines(keepends=True)
+    for edit in reversed(row['edits']):
+        at=edit['startLine']-1
+        need(b''.join(lines[at:at+edit['oldLineCount']])==edit['before'].encode(),
+             'Exact .NET 11 project source preimage')
+        lines[at:at+edit['oldLineCount']]=[edit['after'].encode()]
+    candidate=b''.join(lines)
+    need(blob_bytes(candidate)==row['current'],'Exact .NET 11 project postimage')
+    return candidate
+
+
+def expected_profile(root):
+    active=_ef15_expected_profile(root)
+    active['schemaVersion']=3
+    active['profile']='procurement-ef15-net11-current-consumer'
+    active['net11SourceSuccessor']={
+        'previousProfileGitBlob':'bf9e1745121082d43ce8c5ce43d2dabdbbec1603',
+        'newArchivePaths':sorted(_net11_archives),
+        'projectPostimages':[dict(path=p,previousGitBlob=r['prior'],currentGitBlob=r['current'])
+                             for p,r in sorted(_net11_package_successor.items())],
+    }
+    return active
+
+# Seal the reviewed .NET 11 negative controls after the older EF15 seal.
+need(CONTROL_SHA256=='78d2bafb88a1260e126cb9eb73d19c3871193c5082272321985ec0e9387f2d22','Retain the exact EF15 controls lineage')
+CONTROL_SHA256='0fcd3f3210f3d7fbde4e84a3e3cf015ea789f380eeac7ee643a6da1ea1a9647e'

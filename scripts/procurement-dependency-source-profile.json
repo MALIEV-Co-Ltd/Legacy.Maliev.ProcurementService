@@ -1,8 +1,21 @@
 {
-  "schemaVersion": 2,
-  "profile": "procurement-ef15-current-consumer",
+  "schemaVersion": 3,
+  "profile": "procurement-ef15-net11-current-consumer",
   "predecessorMain": "ebf0b2d77c5afde5844fdecdbb7dc53adf77393f",
   "currentChanges": [
+    {
+      "path": ".github/workflows/_build-and-test.yml",
+      "predecessor": {
+        "bytes": 10563,
+        "gitBlob": "362019e8979fd6268c439d9be724cb51fe7eb6ef",
+        "sha256": "426f4a7e5b36a52f23b6799860b3115605af51e567659289ac27c13c982af1ad"
+      },
+      "current": {
+        "bytes": 10596,
+        "sha256": "c3ca1b6a8cdf4cb074eeced4cbb92956eca2c5edf6723e9fd2d80922b85e1241",
+        "gitBlob": "ff18dec3c9e8d2e9c59c6f706c020f086b4d9e7c"
+      }
+    },
     {
       "path": "Directory.Build.props",
       "predecessor": {
@@ -17,6 +30,19 @@
       }
     },
     {
+      "path": "Legacy.Maliev.ProcurementService.Api/Dockerfile",
+      "predecessor": {
+        "bytes": 1330,
+        "gitBlob": "b2c525d395006937f2faf1dbbe0ffa53b669e6d0",
+        "sha256": "34bb4f012e49dc09e03390cd383402aa56fbe72062ad57b86350ad7f14a68793"
+      },
+      "current": {
+        "bytes": 1330,
+        "sha256": "aa92a27fa0d61510451dbd46417e241fd85d08e37de35f1d39646eea6bcc03a9",
+        "gitBlob": "253cd8ac921da180268b979174159b27d5d1be26"
+      }
+    },
+    {
       "path": "Legacy.Maliev.ProcurementService.Api/Legacy.Maliev.ProcurementService.Api.csproj",
       "predecessor": {
         "bytes": 1572,
@@ -25,8 +51,21 @@
       },
       "current": {
         "bytes": 1749,
-        "sha256": "8aed2dc22e4f0906caf7a0a56adb09a69ef24e5dee3b234fbca130419059cbbe",
-        "gitBlob": "a642d04cc75fc06be5a80375982e6b0d7209316c"
+        "sha256": "f0d0d02ed651dbf255a8f59412ac9382cab286172b6a119469f63d49df31b352",
+        "gitBlob": "5356feca83f183e1d50f51ced7d6e1c6bac4ca80"
+      }
+    },
+    {
+      "path": "Legacy.Maliev.ProcurementService.Application/Legacy.Maliev.ProcurementService.Application.csproj",
+      "predecessor": {
+        "bytes": 482,
+        "gitBlob": "8f5ac62cbd3b2f8cf8370a899a575e25d4a07dab",
+        "sha256": "242674f76261bb05fc8e079c764a4e53c5c82c187a7f039b968b1d6e883a6ab8"
+      },
+      "current": {
+        "bytes": 482,
+        "sha256": "a43bdba3cb6c665db5820ca7d1601a0a0aaedd405eede8ab215ea1ecc40d9f8f",
+        "gitBlob": "32700af758c35381bb5c7c4a746c3acdd989d224"
       }
     },
     {
@@ -37,9 +76,74 @@
         "sha256": "d30612eef15d7e780e32dde8d14f4e7ad1ba821cc553f72a7e16930322185161"
       },
       "current": {
-        "bytes": 1182,
-        "sha256": "f0e58a09dd83879f9824aad082056ea765ba3204c0bbe37d6b95703575cb88be",
-        "gitBlob": "9e9188754182fb32a35ddd8a847b007b62218fbe"
+        "bytes": 992,
+        "sha256": "3b4705f2f87f80a7def5a4079e2ee2d002a5d472d0e17d490ad2e050afa9497b",
+        "gitBlob": "78ee8597831f65c5ec36fef3ef9b8e2f3e546f25"
+      }
+    },
+    {
+      "path": "Legacy.Maliev.ProcurementService.Domain/Legacy.Maliev.ProcurementService.Domain.csproj",
+      "predecessor": {
+        "bytes": 327,
+        "gitBlob": "51addf44ecf979d69d9d77527d402f14c06a4fa5",
+        "sha256": "0aec8d23fc31d062753209091db0c1b51aef9b67e0ed3626bf0dee66e38dc118"
+      },
+      "current": {
+        "bytes": 327,
+        "sha256": "6304d366851c928e9f23aa67d796211460b9577b73b7775dc56236b71b708d50",
+        "gitBlob": "895ab2332f7c402753731c11e52f908e5c57359c"
+      }
+    },
+    {
+      "path": "Legacy.Maliev.ProcurementService.Tests/Integration/ProcurementAddressAndFileCreateLiteralSourceTests.cs",
+      "predecessor": {
+        "bytes": 6014,
+        "gitBlob": "887aac7c745dd09b7617aa656683c66f0e1f2720",
+        "sha256": "fafbd6c9d093ce6346bad827cfab7e565b8df6f8e355054b4e9d58b4eddc853f"
+      },
+      "current": {
+        "bytes": 6224,
+        "sha256": "d0972e0b3f8c8ad0a661aa75add0dbc55cafd692af58df868da3f40feffb8d62",
+        "gitBlob": "fb283359d37a54cfdea37f848f42ca78add21d84"
+      }
+    },
+    {
+      "path": "Legacy.Maliev.ProcurementService.Tests/Integration/ProcurementChildLifecycleTests.cs",
+      "predecessor": {
+        "bytes": 13526,
+        "gitBlob": "f9b4e2b337d1e2dce1f94a9c68c18f22ab444456",
+        "sha256": "2516124df5029a659fdb9a7e04d508a40ad9e835ff1f3eb0188d7e96da63be6e"
+      },
+      "current": {
+        "bytes": 13629,
+        "sha256": "625af300d5572a4837f510692e3b3efb778a3c5a60436c5bc127cdc05184556b",
+        "gitBlob": "804caf7515435710ca554606ff125b0c8b21f9b5"
+      }
+    },
+    {
+      "path": "Legacy.Maliev.ProcurementService.Tests/Legacy.Maliev.ProcurementService.Tests.csproj",
+      "predecessor": {
+        "bytes": 1798,
+        "gitBlob": "af7ca6ae938ae85cac598a75852e38863fa6912a",
+        "sha256": "2cfb0dfb61be65baad2c1109954b8210b3be8b9d5648b31e5a2fcf38a5bb6d1c"
+      },
+      "current": {
+        "bytes": 1799,
+        "sha256": "c663a9493dcc5d806ed2275187685474c8363ba040ee9e9cd31282d3d1c7dfbe",
+        "gitBlob": "e6a61a84f1d8b44d71915700cc2e0c57364d5fae"
+      }
+    },
+    {
+      "path": "Legacy.Maliev.ProcurementService.Tests/Workflows/WorkflowContractTests.cs",
+      "predecessor": {
+        "bytes": 54436,
+        "gitBlob": "69dd38abb2b72f8b295ce1a160a68a47a2dbc89d",
+        "sha256": "8ff79ccc9e5c516d493b3295cf1dfaaf5a2ddf5156cfc452e289b9a9ccf0adfd"
+      },
+      "current": {
+        "bytes": 54514,
+        "sha256": "9c485fc26c0f9648d1286d465ba9abc8d94d74478cf23e84045cd09a1b74fabe",
+        "gitBlob": "89fe1cb1512f514319c6efc110ccd8fa693df369"
       }
     },
     {
@@ -262,6 +366,19 @@
         "sha256": "420728faa8b8356e08b08d571aebf87e90fa1ca64a1f03f45a486a8ff7737c69",
         "gitBlob": "ca96b0c0e5521d020fa999dd0ab3c82741e1f9e9"
       }
+    },
+    {
+      "path": "tools/ProcurementAuthProgram.Tests/Procurement.AuthProgram.Tests.csproj",
+      "predecessor": {
+        "bytes": 1274,
+        "gitBlob": "94a238353a17cbc811af5cf8afdadbea26587ab6",
+        "sha256": "e6f812938471665dee5d238c59dac30a1005a5a64b43f01b6b4deb8701bf9327"
+      },
+      "current": {
+        "bytes": 1274,
+        "sha256": "e88c4a60272c1bad45d3724b877d6165117b11d1f214d1f8429a77f4062cdfa9",
+        "gitBlob": "e5cc639d867c887c899077d5cda91d8eb81149a1"
+      }
     }
   ],
   "additionalInputs": [
@@ -386,16 +503,70 @@
       "gitBlob": "1e5cb24cda948f01e16f9a7596fc0a426b601d21"
     },
     {
+      "path": "scripts/dependency-predecessors/main-ebf-20.bin",
+      "bytes": 10563,
+      "sha256": "426f4a7e5b36a52f23b6799860b3115605af51e567659289ac27c13c982af1ad",
+      "gitBlob": "362019e8979fd6268c439d9be724cb51fe7eb6ef"
+    },
+    {
+      "path": "scripts/dependency-predecessors/main-ebf-21.bin",
+      "bytes": 1330,
+      "sha256": "34bb4f012e49dc09e03390cd383402aa56fbe72062ad57b86350ad7f14a68793",
+      "gitBlob": "b2c525d395006937f2faf1dbbe0ffa53b669e6d0"
+    },
+    {
+      "path": "scripts/dependency-predecessors/main-ebf-22.bin",
+      "bytes": 482,
+      "sha256": "242674f76261bb05fc8e079c764a4e53c5c82c187a7f039b968b1d6e883a6ab8",
+      "gitBlob": "8f5ac62cbd3b2f8cf8370a899a575e25d4a07dab"
+    },
+    {
+      "path": "scripts/dependency-predecessors/main-ebf-23.bin",
+      "bytes": 327,
+      "sha256": "0aec8d23fc31d062753209091db0c1b51aef9b67e0ed3626bf0dee66e38dc118",
+      "gitBlob": "51addf44ecf979d69d9d77527d402f14c06a4fa5"
+    },
+    {
+      "path": "scripts/dependency-predecessors/main-ebf-24.bin",
+      "bytes": 6014,
+      "sha256": "fafbd6c9d093ce6346bad827cfab7e565b8df6f8e355054b4e9d58b4eddc853f",
+      "gitBlob": "887aac7c745dd09b7617aa656683c66f0e1f2720"
+    },
+    {
+      "path": "scripts/dependency-predecessors/main-ebf-25.bin",
+      "bytes": 1798,
+      "sha256": "2cfb0dfb61be65baad2c1109954b8210b3be8b9d5648b31e5a2fcf38a5bb6d1c",
+      "gitBlob": "af7ca6ae938ae85cac598a75852e38863fa6912a"
+    },
+    {
+      "path": "scripts/dependency-predecessors/main-ebf-26.bin",
+      "bytes": 54436,
+      "sha256": "8ff79ccc9e5c516d493b3295cf1dfaaf5a2ddf5156cfc452e289b9a9ccf0adfd",
+      "gitBlob": "69dd38abb2b72f8b295ce1a160a68a47a2dbc89d"
+    },
+    {
+      "path": "scripts/dependency-predecessors/main-ebf-27.bin",
+      "bytes": 1274,
+      "sha256": "e6f812938471665dee5d238c59dac30a1005a5a64b43f01b6b4deb8701bf9327",
+      "gitBlob": "94a238353a17cbc811af5cf8afdadbea26587ab6"
+    },
+    {
+      "path": "scripts/dependency-predecessors/main-ebf-28.bin",
+      "bytes": 13526,
+      "sha256": "2516124df5029a659fdb9a7e04d508a40ad9e835ff1f3eb0188d7e96da63be6e",
+      "gitBlob": "f9b4e2b337d1e2dce1f94a9c68c18f22ab444456"
+    },
+    {
       "path": "scripts/procurement_dependency_consumer.py",
-      "bytes": 201973,
-      "sha256": "e8ed055486881c5c7548cb5fe77d7179c88e2880194718bf3224adea4d4535ec",
-      "gitBlob": "e28add0a9db6335a29a2615e4484b3a9e4f20033"
+      "bytes": 235224,
+      "sha256": "c18d3dd6253d48d2f82031dc6d2983d1c1b390809c4a6123499b31a5733a359d",
+      "gitBlob": "7bfafe9a107f236b15a545ac6e1bb9fce2173119"
     },
     {
       "path": "scripts/test_procurement_dependency_consumer.py",
-      "bytes": 13857,
-      "sha256": "78d2bafb88a1260e126cb9eb73d19c3871193c5082272321985ec0e9387f2d22",
-      "gitBlob": "390c6abba8cd46a336de456d51176ec4f6fdf82a"
+      "bytes": 16060,
+      "sha256": "0fcd3f3210f3d7fbde4e84a3e3cf015ea789f380eeac7ee643a6da1ea1a9647e",
+      "gitBlob": "aa14e80bca962f813f10f211d10c28b11dece596"
     }
   ],
   "executionGranted": false,
@@ -422,6 +593,32 @@
         "previousGitBlob": "812c4723e641296057f65e7550356995424f72ee",
         "currentGitBlob": "9e9188754182fb32a35ddd8a847b007b62218fbe",
         "versionPinCount": 4
+      }
+    ]
+  },
+  "net11SourceSuccessor": {
+    "previousProfileGitBlob": "bf9e1745121082d43ce8c5ce43d2dabdbbec1603",
+    "newArchivePaths": [
+      ".github/workflows/_build-and-test.yml",
+      "Legacy.Maliev.ProcurementService.Api/Dockerfile",
+      "Legacy.Maliev.ProcurementService.Application/Legacy.Maliev.ProcurementService.Application.csproj",
+      "Legacy.Maliev.ProcurementService.Domain/Legacy.Maliev.ProcurementService.Domain.csproj",
+      "Legacy.Maliev.ProcurementService.Tests/Integration/ProcurementAddressAndFileCreateLiteralSourceTests.cs",
+      "Legacy.Maliev.ProcurementService.Tests/Integration/ProcurementChildLifecycleTests.cs",
+      "Legacy.Maliev.ProcurementService.Tests/Legacy.Maliev.ProcurementService.Tests.csproj",
+      "Legacy.Maliev.ProcurementService.Tests/Workflows/WorkflowContractTests.cs",
+      "tools/ProcurementAuthProgram.Tests/Procurement.AuthProgram.Tests.csproj"
+    ],
+    "projectPostimages": [
+      {
+        "path": "Legacy.Maliev.ProcurementService.Api/Legacy.Maliev.ProcurementService.Api.csproj",
+        "previousGitBlob": "a642d04cc75fc06be5a80375982e6b0d7209316c",
+        "currentGitBlob": "5356feca83f183e1d50f51ced7d6e1c6bac4ca80"
+      },
+      {
+        "path": "Legacy.Maliev.ProcurementService.Data/Legacy.Maliev.ProcurementService.Data.csproj",
+        "previousGitBlob": "9e9188754182fb32a35ddd8a847b007b62218fbe",
+        "currentGitBlob": "78ee8597831f65c5ec36fef3ef9b8e2f3e546f25"
       }
     ]
   }
