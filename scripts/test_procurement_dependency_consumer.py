@@ -55,7 +55,7 @@ class DependencyConsumerControls(unittest.TestCase):
 
     def test_exact_current_source_and_mock_metadata_admission(self):
         self.assertIs(False,self.check()['executionGranted'])
-        self.assertEqual(36,len(d.TRANSFORMS));self.assertEqual(3,len(d.DEPENDENCIES))
+        self.assertEqual(37,len(d.TRANSFORMS));self.assertEqual(3,len(d.DEPENDENCIES))
         additions={
             '.github/workflows/_build-and-test.yml',
             'Legacy.Maliev.ProcurementService.Api/Dockerfile',
@@ -69,7 +69,7 @@ class DependencyConsumerControls(unittest.TestCase):
         }
         self.assertEqual(additions,set(d._net11_archives))
         self.assertEqual(additions,set(d._net11_transform_roster))
-        self.assertEqual(36,len(d.ARCHIVES))
+        self.assertEqual(37,len(d.ARCHIVES))
         for name in additions:
             self.assertEqual(d.ORIGINAL[name],d.record(d.archived(self.root,name)))
 
@@ -180,6 +180,32 @@ class DependencyConsumerControls(unittest.TestCase):
                 self.fail('Reached unexpected provider Git command: '+str(args))
             with self.subTest(control=kind), self.assertRaisesRegex(ValueError,message):
                 d.require_live_restore_provider(self.root,git)
+
+    def test_native_header_binding_is_candidate_only_and_preserves_baseline_profile(self):
+        path=self.root/d._HEADER_PHASE_VERIFIER
+        spec=importlib.util.spec_from_file_location("_native_header_evidence_tests",path)
+        evidence=importlib.util.module_from_spec(spec);spec.loader.exec_module(evidence)
+        contract=d.parse(d.read(self.root,'docs/procurement-header-ignored-fields-contract.json'))
+        recorded=contract['assemblyBindings']['candidate']
+        baseline=contract['assemblyBindings']['baseline']
+        native=evidence.ASSEMBLY_WORKSPACE+'/'+evidence.NATIVE_CANDIDATE_ASSEMBLY_SUFFIX
+        olddef={'storage':recorded['storage']}
+        oldmethod={k:recorded[k] for k in ('codeBase','adapterTypeName')}
+        native_def={'storage':native.lower()}
+        native_method={'codeBase':native,'adapterTypeName':recorded['adapterTypeName']}
+        evidence.require_assembly(olddef,oldmethod,contract,'candidate')
+        evidence.require_assembly(native_def,native_method,contract,'candidate',native_candidate=True)
+        evidence.require_assembly({'storage':baseline['storage']},
+            {k:baseline[k] for k in ('codeBase','adapterTypeName')},contract,'baseline')
+        for definition,method,phase,live in [
+            (olddef,oldmethod,'candidate',True),
+            (native_def,native_method,'candidate',False),
+            (native_def,native_method,'baseline',True),
+            (native_def,dict(native_method,adapterTypeName='unreviewed'),'candidate',True),
+            ({'storage':native_def['storage'].replace('/net11.0/','/net9.0/')},native_method,'candidate',True),
+        ]:
+            with self.subTest(definition=definition,method=method,phase=phase,live=live),self.assertRaises(ValueError):
+                evidence.require_assembly(definition,method,contract,phase,native_candidate=live)
 
     def test_native_red_diagnostic_rejects_cross_profile_and_wrong_token(self):
         path=self.root/d._NATIVE_RED_VERIFY_PATH

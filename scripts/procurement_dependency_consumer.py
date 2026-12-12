@@ -2878,6 +2878,107 @@ need(CONTROL_SHA256=='e4e402b2d00b444e2a093bcc215db54d6603695ae8992bae619c58cd98
 CONTROL_SHA256='6f22c193ad126ad49ffb73b33019036bea195b1b53446c59fd91b6ec30e4bda1'
 
 
+
+# The baseline and frozen net10 receipt keep their exact recorded assembly.
+# The live candidate binds only the witnessed net11 path with the same adapter.
+_HEADER_PHASE_VERIFIER='scripts/verify-header-ignored-fields-results.py'
+_header_phase_archive={'archive': 'scripts/dependency-predecessors/header-assembly-verifier-original.bin',
+ 'bytes': 13571,
+ 'gitBlob': '009579c8ec2790bd0d0338a4fd61cb083cfdbcd6',
+ 'sha256': '8b864d1b74f500e4f64e267a533fcae775389485cb22731d1e42a8557f014b3b'}
+_header_phase_edits={'scripts/prepare-header-ignored-fields-baseline.py': {'current': 'b9bed31ba8e2cd204d0732b328c762b59e7946ef',
+                                                       'edits': [(b'                                     output / "basel'
+                                                                  b'ine-header" if phase == "candidate" else None,\n     '
+                                                                  b'                                record_proof=False)\n',
+                                                                  b'                                     output / "basel'
+                                                                  b'ine-header" if phase == "candidate" else None,\n     '
+                                                                  b'                                record_proof=False, '
+                                                                  b'native_candidate=(phase == "candidate"))\n')],
+                                                       'previous': '0bcc8b9ff1c8e0ca3bc6eeb84d06e9d8dc59372a'},
+ 'scripts/verify-header-ignored-fields-results.py': {'current': '673d971a63684fdfc23258e94ac0d6698e6d4ee6',
+                                                     'edits': [(b'def require_assembly(definition, method, manifest, phase'
+                                                                b'):\n',
+                                                                b'NATIVE_CANDIDATE_ASSEMBLY_SUFFIX = "Legacy.Maliev.Procur'
+                                                                b'ementService.Tests/bin/Release/net11.0/Legacy.Maliev.Pro'
+                                                                b'curementService.Tests.dll"\n\n\ndef require_assembly(de'
+                                                                b'finition, method, manifest, phase, *, native_candidate=F'
+                                                                b'alse):\n    require(not native_candidate or phase == "can'
+                                                                b'didate", "Native header assembly is candidate-only")\n'),
+                                                               (b'    require(bindings[phase] == expected, "Reviewed Relea'
+                                                                b'se assembly binding changed")\n    require(definition.get'
+                                                                b'("storage") == expected["storage"]\n',
+                                                                b'    require(bindings[phase] == expected, "Reviewed Relea'
+                                                                b'se assembly binding changed")\n    if native_candidat'
+                                                                b'e:\n        code_base = ASSEMBLY_WORKSPACE + "/" + NATIVE'
+                                                                b'_CANDIDATE_ASSEMBLY_SUFFIX\n        expected = {"storage"'
+                                                                b': code_base.lower(), "codeBase": code_base, "adapterType'
+                                                                b'Name": ASSEMBLY_ADAPTER}\n    require(definition.get("sto'
+                                                                b'rage") == expected["storage"]\n'),
+                                                               (b'            "Actual definition must bind exact reviewed '
+                                                                b'Release/net10.0 test assembly and adapter")\n',
+                                                                b'            "Actual definition must bind exact reviewed '
+                                                                b'Release test assembly and adapter for its immutable phas'
+                                                                b'e")\n'),
+                                                               (b'def verify(directory, manifest, phase, family, exit_code'
+                                                                b', baseline_directory=None, record_proof=True):\n',
+                                                                b'def verify(directory, manifest, phase, family, exit_code'
+                                                                b', baseline_directory=None, record_proof=True, *, native_'
+                                                                b'candidate=False):\n    require(not native_candidate or ph'
+                                                                b'ase == "candidate", "Native header assembly is candidate'
+                                                                b'-only")\n'),
+                                                               (b'        require_assembly(definition, method, manifest, p'
+                                                                b'hase)\n',
+                                                                b'        require_assembly(definition, method, manifest, p'
+                                                                b'hase, native_candidate=native_candidate)\n'),
+                                                               (b'    if record_proof:\n        path = directory / "header-'
+                                                                b'ignored-fields-proof.json"\n',
+                                                                b'    if native_candidate:\n        proof["nativeCandidateA'
+                                                                b'ssembly"] = NATIVE_CANDIDATE_ASSEMBLY_SUFFIX\n    if reco'
+                                                                b'rd_proof:\n        path = directory / "header-ignored-fie'
+                                                                b'lds-proof.json"\n'),
+                                                               (b'    proof = verify(directory, manifest, phase, family, c'
+                                                                b'ode, prior)\n',
+                                                                b'    proof = verify(directory, manifest, phase, family, c'
+                                                                b'ode, prior, native_candidate=(phase == "candidate"))\n')],
+                                                     'previous': '009579c8ec2790bd0d0338a4fd61cb083cfdbcd6'}}
+need(_HEADER_PHASE_VERIFIER not in (set(TRANSFORMS)|set(ARCHIVES))
+     and all(_header_phase_archive[k]==ORIGINAL[_HEADER_PHASE_VERIFIER][k]
+             for k in ('bytes','sha256','gitBlob')),'exact legacy header assembly verifier archive')
+ARCHIVES[_HEADER_PHASE_VERIFIER]=_header_phase_archive
+TRANSFORMS[_HEADER_PHASE_VERIFIER]=[]
+_header_phase_previous_transform=transformed
+_header_phase_previous_profile=expected_profile
+
+
+def transformed(root,name):
+    previous=_header_phase_previous_transform(root,name)
+    row=_header_phase_edits.get(name)
+    if row is None:return previous
+    need(blob_bytes(previous)==row['previous'],'exact header phase witness predecessor: '+name)
+    current=previous
+    for before,after in row['edits']:
+        need(current.count(before)==1,'exact header phase witness transform: '+name)
+        current=current.replace(before,after,1)
+    need(blob_bytes(current)==row['current'],'exact header phase witness postimage: '+name)
+    return current
+
+
+def expected_profile(root):
+    active=_header_phase_previous_profile(root)
+    active['schemaVersion']=14
+    active['headerAssemblyPhaseSuccessor']=dict(previousProfileGitBlob='198db91b28fdfb8549550ac586296725b8bdd6f6',
+        baselineFramework='net10.0',candidateFramework='net11.0',hostedRun='48923713434',hostedJob='150468904508',
+        baselineTrxSha256='de4cb20f896b4d349f00f79e1b34718643bc07587793af6d03cb9f3bca907884',
+        candidateTrxSha256='9797d44799931624c8204ddaf8155d4cd23f7c1e18852c537bef3afd982d0643',
+        postimages=[dict(path=name,previousGitBlob=row['previous'],currentGitBlob=row['current'])
+            for name,row in sorted(_header_phase_edits.items())])
+    return active
+
+
+need(CONTROL_SHA256=='6f22c193ad126ad49ffb73b33019036bea195b1b53446c59fd91b6ec30e4bda1','Retain exact native RED diagnostic controls')
+CONTROL_SHA256='6f93ede4d9d45dac83b89a9a8535cd1a4c89712218fa5c1935913b3fbd0afe8b'
+
+
 if __name__=='__main__':
     import sys
     need(sys.argv[1:]==['--require-live-restore-provider'],'one source-only provider proof command')
