@@ -2717,6 +2717,43 @@ need(CONTROL_SHA256=='f35f591edfaefb133fa7feea3a01e394e81f4b325d40c6c31075ab9d29
 CONTROL_SHA256='964365804091c70207940d46859c16b1460a46a977f512781de5261b3b8fc0a4'
 
 
+
+# Pair the native test project's direct MVC package with the already verified API
+# servicing pin. Retain the original Tests archive and use the exact source and
+# restore maps; this never changes a frozen RED project or grants runtime scope.
+_TEST_MVC_PREDECESSOR='e6a61a84f1d8b44d71915700cc2e0c57364d5fae'
+_TEST_MVC_CURRENT='9a12b2553d633aef669b85dd3694a5d4aea0eaa8'
+_test_mvc_previous_transform=transformed
+_test_mvc_previous_profile=expected_profile
+_test_mvc_original,_test_mvc_native=_net11_consumer_map_successor[_NET11_GUARD_TEST_PROJECT]
+need(_test_mvc_native==_TEST_MVC_PREDECESSOR,'exact current native Tests servicing predecessor')
+_net11_consumer_map_successor[_NET11_GUARD_TEST_PROJECT]=(_test_mvc_original,_TEST_MVC_CURRENT)
+
+
+def transformed(root,name):
+    previous=_test_mvc_previous_transform(root,name)
+    if name!=_NET11_GUARD_TEST_PROJECT:return previous
+    before=b'    <PackageReference Include="Microsoft.AspNetCore.Mvc.NewtonsoftJson" Version="10.0.12" />\n'
+    after=b'    <PackageReference Include="Microsoft.AspNetCore.Mvc.NewtonsoftJson" Version="10.0.16" />\n'
+    need(blob_bytes(previous)==_TEST_MVC_PREDECESSOR and previous.count(before)==1,'exact Tests MVC servicing preimage')
+    current=previous.replace(before,after,1)
+    need(blob_bytes(current)==_TEST_MVC_CURRENT,'exact Tests MVC servicing postimage')
+    return current
+
+
+def expected_profile(root):
+    active=_test_mvc_previous_profile(root)
+    active['schemaVersion']=11
+    active['testMvcSecuritySuccessor']=dict(previousProfileGitBlob='66cf70e2b206053e39d2a634349f5d84f69387a9',
+        advisory='GHSA-ffhp-5cmr-mj35',path=_NET11_GUARD_TEST_PROJECT,
+        previousGitBlob=_TEST_MVC_PREDECESSOR,currentGitBlob=_TEST_MVC_CURRENT)
+    return active
+
+
+need(CONTROL_SHA256=='964365804091c70207940d46859c16b1460a46a977f512781de5261b3b8fc0a4','Retain exact R7 central controls')
+CONTROL_SHA256='68f8af77fc01030f87b0943cb4d5a5775fbb2ce73618a1f0310d4697c7eac67f'
+
+
 if __name__=='__main__':
     import sys
     need(sys.argv[1:]==['--require-live-restore-provider'],'one source-only provider proof command')

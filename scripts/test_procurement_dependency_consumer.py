@@ -181,6 +181,26 @@ class DependencyConsumerControls(unittest.TestCase):
             with self.subTest(control=kind), self.assertRaisesRegex(ValueError,message):
                 d.require_live_restore_provider(self.root,git)
 
+    def test_candidate_test_project_servicing_matches_api_and_retains_archived_identity(self):
+        name=d._NET11_GUARD_TEST_PROJECT
+        expected=d.transformed(self.root,name)
+        previous=d._test_mvc_previous_transform(self.root,name)
+        prior,reviewed=d._net11_consumer_map_successor[name]
+        self.assertEqual(d.blob_bytes(previous),d._TEST_MVC_PREDECESSOR)
+        self.assertEqual(d.blob_bytes(expected),reviewed)
+        self.assertEqual(d.record(d.archived(self.root,name)),d.ORIGINAL[name])
+        pin=b'Microsoft.AspNetCore.Mvc.NewtonsoftJson" Version="10.0.16'
+        self.assertIn(pin,expected)
+        self.assertIn(pin,d.read(self.root,d._MVC_SECURITY_PROJECT))
+        self.assertEqual(d.dependency_runtime_blob(name,prior),reviewed)
+        with self.assertRaisesRegex(ValueError,'exact current candidate test project preimage'):
+            d.dependency_runtime_blob(name,d._TEST_MVC_PREDECESSOR)
+        try:
+            (self.root/name).write_bytes(previous)
+            with self.assertRaisesRegex(ValueError,'fixed current source: '+name):self.check()
+        finally:
+            (self.root/name).write_bytes(expected)
+
     def test_mvc_security_successor_keeps_exact_runtime_and_historical_inputs(self):
         name=d._MVC_SECURITY_PROJECT
         self.assertEqual(d.blob_bytes(d.transformed(self.root,name)),d._MVC_SECURITY_AFTER)

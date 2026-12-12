@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 10,
+  "schemaVersion": 11,
   "profile": "procurement-ef15-net11-current-consumer",
   "predecessorMain": "ebf0b2d77c5afde5844fdecdbb7dc53adf77393f",
   "currentChanges": [
@@ -207,8 +207,8 @@
       },
       "current": {
         "bytes": 1799,
-        "sha256": "c663a9493dcc5d806ed2275187685474c8363ba040ee9e9cd31282d3d1c7dfbe",
-        "gitBlob": "e6a61a84f1d8b44d71915700cc2e0c57364d5fae"
+        "sha256": "37603e360801db22df20f0ec0080136840ead5bbd91ea202ba96c4e154f353a6",
+        "gitBlob": "9a12b2553d633aef669b85dd3694a5d4aea0eaa8"
       }
     },
     {
@@ -672,15 +672,15 @@
     },
     {
       "path": "scripts/procurement_dependency_consumer.py",
-      "bytes": 281388,
-      "sha256": "5e9128940dac34f0ab9d65bf99152fff939681bf2b0f75da618546f60cd40419",
-      "gitBlob": "0a039dd9f61c6972f221ecc87f3762d6416123e3"
+      "bytes": 283351,
+      "sha256": "5719de32d5af4ef4883baafed913ab96a6e2263ee19f2fa06ca71caf27d02606",
+      "gitBlob": "c52fec83021f0d0eb281b9e7368aeaf58a2318d6"
     },
     {
       "path": "scripts/test_procurement_dependency_consumer.py",
-      "bytes": 28605,
-      "sha256": "964365804091c70207940d46859c16b1460a46a977f512781de5261b3b8fc0a4",
-      "gitBlob": "ad8eb78167927fc88fa121aee00f3724aa76eb54"
+      "bytes": 29768,
+      "sha256": "68f8af77fc01030f87b0943cb4d5a5775fbb2ce73618a1f0310d4697c7eac67f",
+      "gitBlob": "7ecfe74f435a2dcb0bd8910a41303fdc753e029c"
     }
   ],
   "executionGranted": false,
@@ -754,7 +754,7 @@
       {
         "path": "Legacy.Maliev.ProcurementService.Tests/Legacy.Maliev.ProcurementService.Tests.csproj",
         "previousGitBlob": "af7ca6ae938ae85cac598a75852e38863fa6912a",
-        "currentGitBlob": "e6a61a84f1d8b44d71915700cc2e0c57364d5fae"
+        "currentGitBlob": "9a12b2553d633aef669b85dd3694a5d4aea0eaa8"
       }
     ]
   },
@@ -762,7 +762,7 @@
     "previousProfileGitBlob": "a245895214ef9ecc4a583d4ba1fa0e8861180e9b",
     "candidateTestProject": {
       "previousGitBlob": "af7ca6ae938ae85cac598a75852e38863fa6912a",
-      "currentGitBlob": "e6a61a84f1d8b44d71915700cc2e0c57364d5fae"
+      "currentGitBlob": "9a12b2553d633aef669b85dd3694a5d4aea0eaa8"
     },
     "productionRosterAdditions": [
       "Legacy.Maliev.ProcurementService.Api/Dockerfile",
@@ -979,5 +979,12 @@
         "currentGitBlob": "ec4d915d64b461abc74fae3c77c77e9f5fb015b8"
       }
     ]
+  },
+  "testMvcSecuritySuccessor": {
+    "previousProfileGitBlob": "66cf70e2b206053e39d2a634349f5d84f69387a9",
+    "advisory": "GHSA-ffhp-5cmr-mj35",
+    "path": "Legacy.Maliev.ProcurementService.Tests/Legacy.Maliev.ProcurementService.Tests.csproj",
+    "previousGitBlob": "e6a61a84f1d8b44d71915700cc2e0c57364d5fae",
+    "currentGitBlob": "9a12b2553d633aef669b85dd3694a5d4aea0eaa8"
   }
 }
