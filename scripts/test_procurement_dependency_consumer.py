@@ -101,21 +101,53 @@ class DependencyConsumerControls(unittest.TestCase):
         finally:
             (self.root/WORKFLOW).write_bytes(live)
 
-    def test_candidate_guard_successor_hooks_cannot_be_resealed(self):
-        for name in d._net11_guard_successor:
+    def test_compiled_roster_adds_only_two_exact_candidates(self):
+        expected={
+            'Legacy.Maliev.ProcurementService.Tests/Integration/ProcurementAddressAndFileCreateLiteralSourceTests.cs',
+            'Legacy.Maliev.ProcurementService.Tests/Integration/ProcurementChildLifecycleTests.cs',
+        }
+        def blob(root,path):return d.blob_bytes(d.read(root,path))
+        def git(root,*cmd):return (blob(root,cmd[-1].split(':',1)[1])+'\n').encode()
+        self.assertEqual(d.require_native_compiled_test_successors(self.root,blob,git),expected)
+        for name in expected:
             with self.subTest(path=name):
-                current=d.read(self.root,name)
-                profile=self.profile()
-                head=self.git_rows[name]
+                original=d.read(self.root,name)
                 try:
-                    self.reseal(name,current.replace(b'dependency_runtime_blob(TEST_PROJECT, manifest["joinTestProject"]["gitBlob"])',b'manifest["joinTestProject"]["gitBlob"]'))
-                    with self.assertRaisesRegex(ValueError,'fixed current source'):
-                        self.check()
+                    (self.root/name).write_bytes(d.archived(self.root,name))
+                    with self.assertRaisesRegex(ValueError,'exact native compiled test source and HEAD'):
+                        d.require_native_compiled_test_successors(self.root,blob,git)
                 finally:
-                    (self.root/name).write_bytes(current)
-                    self.git_rows[name]=head
-                    self.save(profile)
-                self.assertNotEqual(d.archived(self.root,name),current)
+                    (self.root/name).write_bytes(original)
+
+    def test_candidate_guard_successor_hooks_cannot_be_resealed(self):
+        bindings=(
+            (d._net11_guard_successor,
+             b'dependency_runtime_blob(TEST_PROJECT, manifest["joinTestProject"]["gitBlob"])',
+             b'manifest["joinTestProject"]["gitBlob"]'),
+            (d._net11_auth_guard_hooks,
+             b'from procurement_dependency_consumer import current_workflow_binding',
+             b'from procurement_artifact_transport_consumer import current_workflow_binding'),
+        )
+        for roster,source,replacement in bindings:
+            for name in roster:
+                with self.subTest(path=name,source=source):
+                    current=d.read(self.root,name)
+                    profile=self.profile()
+                    head=self.git_rows[name]
+                    self.assertEqual(current.count(source),1)
+                    bad=current.replace(source,replacement,1)
+                    try:
+                        (self.root/name).write_bytes(bad)
+                        with self.assertRaisesRegex(ValueError,'fixed current source: '+name):
+                            self.check()
+                        self.reseal(name,bad)
+                        with self.assertRaisesRegex(ValueError,'closed source profile/false grants'):
+                            self.check()
+                    finally:
+                        (self.root/name).write_bytes(current)
+                        self.git_rows[name]=head
+                        self.save(profile)
+                    self.assertNotEqual(d.archived(self.root,name),current)
 
     def test_new_transform_paths_reject_resealed_working_edits_and_wrong_head(self):
         for path in sorted(d._net11_archives):

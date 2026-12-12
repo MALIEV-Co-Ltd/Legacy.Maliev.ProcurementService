@@ -2281,3 +2281,70 @@ def expected_profile(root):
 
 need(CONTROL_SHA256=='d50f6a61f2e9ab4aa7da855c898c26541afef8e95f4d948ba355fb5f15ef4ee9','Retain exact candidate guard controls')
 CONTROL_SHA256='aa08bd92bb5daa8e92ecdb87c9a2a9fa764e1b26d12f50467897cca2a21ce714'
+
+need(CONTROL_SHA256=='aa08bd92bb5daa8e92ecdb87c9a2a9fa764e1b26d12f50467897cca2a21ce714','Retain exact Auth transport control lineage')
+CONTROL_SHA256='a9d540646c94cf7b469576faa0a0bc1d1d9fd310acf3cb10256a6624783a682f'
+
+# Close the candidate-side compiled-test roster over the already archived native
+# source extensions. The baseline fixtures, expected tests and recorded hashes stay frozen.
+_net11_auth_guard_transformed = transformed
+_net11_auth_guard_profile = expected_profile
+_net11_compiled_guard_hooks = {'scripts/prepare-header-ignored-fields-baseline.py': {'current': '36fe2e78e8272cf8d1a51c47699ea3e3002e0417',
+                                                       'previous': 'ca8d1b3783145e5aa98062f7efa76217fd35e006',
+                                                       'set': 'expected_changes'},
+ 'scripts/prepare-metadata-identity-baseline.py': {'current': 'e3bd37d105a593c11484654657f65b05a5b39d2b',
+                                                   'previous': 'db8d333bea47bf08facebacdcec54a2c94c0ce2c',
+                                                   'set': 'allowed_tests'},
+ 'scripts/prepare-metadata-ignored-audits-baseline.py': {'current': '2d54a849d6d555c5ee8cf13661b3c1267318ab5c',
+                                                         'previous': '600c20d20a2d7153e6199a1cd7ccaf987569d56f',
+                                                         'set': 'expected_changes'},
+ 'scripts/prepare-supplier-ignored-audits-baseline.py': {'current': '201036fdb58172214555d9f6ccec770ccfa85ab7',
+                                                         'previous': '82d86e10c109f65ed01256f785b8d458fa60ede2',
+                                                         'set': 'expected_changes'}}
+_net11_native_compiled_tests = {'Legacy.Maliev.ProcurementService.Tests/Integration/ProcurementAddressAndFileCreateLiteralSourceTests.cs': {'current': 'fb283359d37a54cfdea37f848f42ca78add21d84',
+                                                                                                             'previous': '887aac7c745dd09b7617aa656683c66f0e1f2720'},
+ 'Legacy.Maliev.ProcurementService.Tests/Integration/ProcurementChildLifecycleTests.cs': {'current': '804caf7515435710ca554606ff125b0c8b21f9b5',
+                                                                                          'previous': 'f9b4e2b337d1e2dce1f94a9c68c18f22ab444456'}}
+
+
+def transformed(root,name):
+    previous=_net11_auth_guard_transformed(root,name)
+    row=_net11_compiled_guard_hooks.get(name)
+    if row is None:return previous
+    before=f'    {row["set"]}.update(require_supplier_parent_audit_harnesses(candidate, blob, git))\n'.encode()
+    add=f'    {row["set"]}.update(require_native_compiled_test_successors(candidate, blob, git))\n'.encode()
+    import_before=b'from procurement_dependency_consumer import current_workflow_binding\n'
+    import_after=b'from procurement_dependency_consumer import current_workflow_binding, require_native_compiled_test_successors\n'
+    need(blob_bytes(previous)==row['previous'] and previous.count(before)==1
+         and previous.count(import_before)==1,'exact compiled test successor hook preimage: '+name)
+    current=previous.replace(before,before+add,1).replace(import_before,import_after,1)
+    need(blob_bytes(current)==row['current'],'exact compiled test successor hook postimage: '+name)
+    return current
+
+
+def require_native_compiled_test_successors(candidate,blob,git):
+    for name,row in _net11_native_compiled_tests.items():
+        need(blob_bytes(archived(candidate,name))==row['previous'],'exact compiled test predecessor: '+name)
+        current=transformed(candidate,name)
+        need(read(candidate,name)==current and blob_bytes(current)==row['current']
+             and blob(candidate,name)==row['current']
+             and git(candidate,'rev-parse','HEAD:'+name).decode().strip()==row['current'],
+             'exact native compiled test source and HEAD: '+name)
+    return set(_net11_native_compiled_tests)
+
+
+def expected_profile(root):
+    active=_net11_auth_guard_profile(root)
+    active['schemaVersion']=6
+    active['net11CompiledTestsSuccessor']={
+        'previousProfileGitBlob':'533af4eb15948c65724f467255eab1bd187c8811',
+        'compiledTests':[dict(path=name,previousGitBlob=row['previous'],currentGitBlob=row['current'])
+                         for name,row in sorted(_net11_native_compiled_tests.items())],
+        'candidateHookPostimages':[
+            dict(path=name,previousGitBlob=row['previous'],currentGitBlob=row['current'])
+            for name,row in sorted(_net11_compiled_guard_hooks.items())],
+    }
+    return active
+
+need(CONTROL_SHA256=='a9d540646c94cf7b469576faa0a0bc1d1d9fd310acf3cb10256a6624783a682f','Retain exact reviewed native control lineage')
+CONTROL_SHA256='1d71d2772cc6f1f94b5a5c550a77a5940aea3eecb2ef25e324352a269379e9cf'

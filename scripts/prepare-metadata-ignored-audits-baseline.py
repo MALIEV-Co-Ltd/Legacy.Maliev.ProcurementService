@@ -1,6 +1,6 @@
 from procurement_dependency_consumer import (dependency_runtime_blob, dependency_consumer_inputs,
     require_dependency_runtime, current_dependency_script_binding, authenticate_dependency)
-from procurement_dependency_consumer import current_workflow_binding
+from procurement_dependency_consumer import current_workflow_binding, require_native_compiled_test_successors
 """Bind exact metadata audit332 source/actual phase proofs; no original binary or deployment claim."""
 import datetime
 import fnmatch
@@ -357,6 +357,7 @@ def prepare(baseline, manifest_path, verify_only=False):
     expected_changes.update(require_supplier_parent_audit_tests(candidate, baseline, blob, git, BASE))
     expected_changes.update(require_health_alias_tests(candidate, baseline, blob, git, BASE))
     expected_changes.update(require_supplier_parent_audit_harnesses(candidate, blob, git))
+    expected_changes.update(require_native_compiled_test_successors(candidate, blob, git))
     require(set(git(candidate, "diff", "--name-only", BASE, "HEAD", "--",
                     "Legacy.Maliev.ProcurementService.Tests").decode().splitlines()) == expected_changes,
             "Unexpected compiled test drift")

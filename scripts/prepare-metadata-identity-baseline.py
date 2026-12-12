@@ -1,6 +1,6 @@
 from procurement_dependency_consumer import (dependency_runtime_blob, dependency_consumer_inputs,
     require_dependency_runtime, current_dependency_script_binding, authenticate_dependency)
-from procurement_dependency_consumer import current_workflow_binding
+from procurement_dependency_consumer import current_workflow_binding, require_native_compiled_test_successors
 """Bind only the new171 harness to accepted9005; require exact source and normal hosted disposal."""
 import datetime
 from procurement_address_null_consumer import (health_alias_previous_inputs,
@@ -356,6 +356,7 @@ def prepare(baseline, manifest_path, verify_only=False):
     allowed_tests.update(require_supplier_parent_audit_tests(candidate, baseline, blob, git, BASE))
     allowed_tests.update(require_health_alias_tests(candidate, baseline, blob, git, BASE))
     allowed_tests.update(require_supplier_parent_audit_harnesses(candidate, blob, git))
+    allowed_tests.update(require_native_compiled_test_successors(candidate, blob, git))
     require(compiled_tests == allowed_tests, "Unexpected compiled test drift")
     require(blob(baseline, old_harness["path"])
             == git(baseline, "rev-parse", BASE + ":" + old_harness["path"]).decode().strip(),
