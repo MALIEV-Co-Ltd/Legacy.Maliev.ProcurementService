@@ -1,3 +1,4 @@
+from procurement_dependency_consumer import require_live_restore_provider
 from procurement_dependency_consumer import (dependency_runtime_blob, dependency_consumer_inputs,
     require_dependency_runtime, current_dependency_script_binding, authenticate_dependency)
 """Bind only the new test harness to the immutable file-metadata baseline."""
@@ -160,6 +161,7 @@ def require_phase_evidence(output, phase, budget=None):
 def prepare(baseline, manifest_path, verify_only=False):
     candidate = pathlib.Path(__file__).resolve().parents[1]
     authenticate_dependency(candidate, git)
+    live_provider = require_live_restore_provider(candidate, git)
     budget = [MAX_PREPARE_BYTES]
     manifest_raw = read_bounded(manifest_path, MAX_JSON_BYTES, budget)
     manifest = decode_json(manifest_raw)
@@ -216,6 +218,7 @@ def prepare(baseline, manifest_path, verify_only=False):
     output.mkdir(exist_ok=True)
     if verify_only:
         proof["phases"] = [require_phase_evidence(output, phase, budget) for phase in ("baseline", "candidate")]
+    proof["liveRestoreProvider"] = live_provider
     path = output / ("source-binding-after.json" if verify_only else "source-binding-before.json")
     if path.exists():
         require(decode_json(read_bounded(path, MAX_JSON_BYTES, budget)) == proof, "Refuse to overwrite different source binding")

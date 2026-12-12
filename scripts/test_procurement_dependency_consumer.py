@@ -55,7 +55,306 @@ class DependencyConsumerControls(unittest.TestCase):
 
     def test_exact_current_source_and_mock_metadata_admission(self):
         self.assertIs(False,self.check()['executionGranted'])
-        self.assertEqual(20,len(d.TRANSFORMS));self.assertEqual(3,len(d.DEPENDENCIES))
+        self.assertEqual(37,len(d.TRANSFORMS));self.assertEqual(3,len(d.DEPENDENCIES))
+        additions={
+            '.github/workflows/_build-and-test.yml',
+            'Legacy.Maliev.ProcurementService.Api/Dockerfile',
+            'Legacy.Maliev.ProcurementService.Application/Legacy.Maliev.ProcurementService.Application.csproj',
+            'Legacy.Maliev.ProcurementService.Domain/Legacy.Maliev.ProcurementService.Domain.csproj',
+            'Legacy.Maliev.ProcurementService.Tests/Integration/ProcurementAddressAndFileCreateLiteralSourceTests.cs',
+            'Legacy.Maliev.ProcurementService.Tests/Legacy.Maliev.ProcurementService.Tests.csproj',
+            'Legacy.Maliev.ProcurementService.Tests/Workflows/WorkflowContractTests.cs',
+            'tools/ProcurementAuthProgram.Tests/Procurement.AuthProgram.Tests.csproj',
+            'Legacy.Maliev.ProcurementService.Tests/Integration/ProcurementChildLifecycleTests.cs',
+        }
+        self.assertEqual(additions,set(d._net11_archives))
+        self.assertEqual(additions,set(d._net11_transform_roster))
+        self.assertEqual(37,len(d.ARCHIVES))
+        for name in additions:
+            self.assertEqual(d.ORIGINAL[name],d.record(d.archived(self.root,name)))
+
+    def test_current_candidate_test_project_accepts_only_reviewed_predecessor(self):
+        path='Legacy.Maliev.ProcurementService.Tests/Legacy.Maliev.ProcurementService.Tests.csproj'
+        prior,current=d._net11_consumer_map_successor[path]
+        self.assertEqual(current,d.dependency_runtime_blob(path,prior))
+        for bad in (current,'69b4ebf74c1a85d0949321360e81105db0f671a6','0'*40,None):
+            with self.assertRaisesRegex(ValueError,'exact current candidate test project preimage'):
+                d.dependency_runtime_blob(path,bad)
+
+    def test_auth_workflow_transport_requires_exact_predecessor_and_current_git(self):
+        from procurement_artifact_transport_consumer import PREVIOUS_BLOB, CURRENT_BLOB, WORKFLOW
+        runtime=d._CENTRAL_CONTRACT_CURRENT
+        def current(root,path):return d.record(d.read(root,path))['gitBlob']
+        def tree(root,*cmd):return (runtime+'\n').encode()
+        self.assertEqual(runtime,d.current_workflow_binding(self.root,WORKFLOW,PREVIOUS_BLOB,current,tree))
+        self.assertEqual('non-target',d.current_workflow_binding(self.root,'other.cs','non-target',current,tree))
+        with self.assertRaisesRegex(ValueError,'binding must remain exact'):
+            d.current_workflow_binding(self.root,WORKFLOW,CURRENT_BLOB,current,tree)
+        with self.assertRaisesRegex(ValueError,'working/HEAD identity differs'):
+            d.current_workflow_binding(self.root,WORKFLOW,PREVIOUS_BLOB,current,lambda *_:(CURRENT_BLOB+'\n').encode())
+        prior=d.archived(self.root,WORKFLOW)
+        live=d.read(self.root,WORKFLOW)
+        try:
+            (self.root/WORKFLOW).write_bytes(prior)
+            with self.assertRaisesRegex(ValueError,'exact native Auth workflow source'):
+                d.current_workflow_binding(self.root,WORKFLOW,PREVIOUS_BLOB,current,tree)
+        finally:
+            (self.root/WORKFLOW).write_bytes(live)
+
+    def test_central_workflow_matches_exact_reviewed_provider_and_sdk_contract(self):
+        for name, row in d._central_workflow_successor.items():
+            self.assertEqual(d.record(d.archived(self.root,name)),d.ORIGINAL[name])
+            self.assertEqual(d.blob_bytes(d.transformed(self.root,name)),row['current'])
+            prior=d._central_previous_transform(self.root,name)
+            self.assertEqual(d.blob_bytes(prior),row['prior'])
+            result=d.read(self.root,name)
+            for before,after,count in reversed(row['edits']):
+                self.assertEqual(result.count(after),count)
+                result=result.replace(after,before,count)
+            self.assertEqual(result,prior)
+        workflow=d.read(self.root,d._CENTRAL_WORKFLOW)
+        self.assertIn(b'python3 -B scripts/procurement_dependency_consumer.py --require-live-restore-provider',workflow)
+        self.assertIn(b'--filter "FullyQualifiedName~ProcurementPurchaseOrderHeaderBindingTests"',workflow)
+        self.assertEqual(workflow.count(b'dotnet-version: 11.0.101'),2)
+        self.assertNotIn(b'NuGetAudit=false',workflow)
+        self.assertIs(False,self.check()['executionGranted'])
+
+    def test_dual_sdk_successor_preserves_historical_source_and_case_order(self):
+        self.assertEqual(set(d._dual_sdk_workflows), set(d._live_provider_workflows))
+        self.assertIs(False,self.check()['executionGranted'])
+        for name, row in d._dual_sdk_workflows.items():
+            with self.subTest(workflow=name):
+                old=d.archived(self.root,name)
+                active=d.read(self.root,name)
+                self.assertEqual(d.record(old),d.ORIGINAL[name])
+                self.assertEqual(d.blob_bytes(active),row['current'])
+                self.assertIn(b'          dotnet-version: 10.0.x',old)
+                self.assertEqual(active.count(d._DUAL_SDK_HISTORICAL),1)
+                self.assertEqual(active.count(d._DUAL_SDK_CANDIDATE),1)
+                self.assertLess(active.index(d._DUAL_SDK_HISTORICAL),active.index(b'Build immutable baseline before execution'))
+                self.assertLess(active.index(d._DUAL_SDK_CANDIDATE),active.index(b'Build reviewed candidate before execution'))
+                restored=active.replace(d._DUAL_SDK_CANDIDATE,b'',1).replace(d._DUAL_SDK_HISTORICAL,d._DUAL_SDK_BEFORE,1)
+                self.assertEqual(d.blob_bytes(restored),row['prior'])
+                self.assertNotIn(b'NuGetAudit=false',active)
+                self.assertEqual(restored.replace(d.after_ref,d.before_ref,1),old)
+
+    def test_live_provider_hook_and_workflow_use_separate_exact_build_input(self):
+        prior = d._LIVE_PROVIDER_PARENT
+        active = d._LIVE_PROVIDER_COMMIT
+        self.assertNotEqual(prior, active)
+        self.assertEqual(6, len(d._live_provider_workflows))
+        for name, current in d._live_provider_workflows.items():
+            with self.subTest(path=name):
+                self.assertIn(prior.encode(), d.archived(self.root, name))
+                self.assertNotIn(active.encode(), d.archived(self.root, name))
+                self.assertEqual(current, d._dual_sdk_workflows[name]["prior"])
+                self.assertNotIn(prior.encode(), d.read(self.root, name))
+                self.assertEqual(d.record(d.archived(self.root, name)),d.ORIGINAL[name])
+        self.assertEqual(6, len(d._live_provider_hooks))
+        for name in d._live_provider_hooks:
+            current=d.read(self.root,name)
+            self.assertIn(b'proof["liveRestoreProvider"] = live_provider',current)
+            self.assertIn(b'live_provider = require_live_restore_provider(candidate, git)',current)
+        with self.assertRaisesRegex(ValueError,'provider checkout must be inside'):
+            d.require_live_restore_provider(self.root,lambda *_: b'')
+
+    def test_live_provider_fails_closed_on_wrong_parent_dirty_or_extra_change(self):
+        root=self.root/'.dependencies'/'Legacy.Maliev.ServiceDefaults'
+        root.mkdir(parents=True)
+        expected={
+            'parent': 'live provider commit, exact parent and tree',
+            'dirty': 'clean live provider checkout',
+            'extra': 'sole live provider project path changed',
+        }
+        for kind,message in expected.items():
+            def git(repo,*args):
+                self.assertEqual(repo,root.resolve())
+                if args[0]=='rev-parse':
+                    parent='0'*40 if kind=='parent' else d._LIVE_PROVIDER_PARENT
+                    return ('\n'.join((d._LIVE_PROVIDER_COMMIT,parent,d._LIVE_PROVIDER_TREE))+'\n').encode()
+                if args[0]=='status':
+                    return b'?? unexpected\n' if kind=='dirty' else b''
+                if args[0]=='diff':
+                    self.assertEqual(kind,'extra')
+                    return ('M\t'+d._LIVE_PROVIDER_PROJECT+'\nA\tunrelated\n').encode()
+                self.fail('Reached unexpected provider Git command: '+str(args))
+            with self.subTest(control=kind), self.assertRaisesRegex(ValueError,message):
+                d.require_live_restore_provider(self.root,git)
+
+    def test_native_header_binding_is_candidate_only_and_preserves_baseline_profile(self):
+        path=self.root/d._HEADER_PHASE_VERIFIER
+        spec=importlib.util.spec_from_file_location("_native_header_evidence_tests",path)
+        evidence=importlib.util.module_from_spec(spec);spec.loader.exec_module(evidence)
+        contract=d.parse(d.read(self.root,'docs/procurement-header-ignored-fields-contract.json'))
+        recorded=contract['assemblyBindings']['candidate']
+        baseline=contract['assemblyBindings']['baseline']
+        native=evidence.ASSEMBLY_WORKSPACE+'/'+evidence.NATIVE_CANDIDATE_ASSEMBLY_SUFFIX
+        olddef={'storage':recorded['storage']}
+        oldmethod={k:recorded[k] for k in ('codeBase','adapterTypeName')}
+        native_def={'storage':native.lower()}
+        native_method={'codeBase':native,'adapterTypeName':recorded['adapterTypeName']}
+        evidence.require_assembly(olddef,oldmethod,contract,'candidate')
+        evidence.require_assembly(native_def,native_method,contract,'candidate',native_candidate=True)
+        evidence.require_assembly({'storage':baseline['storage']},
+            {k:baseline[k] for k in ('codeBase','adapterTypeName')},contract,'baseline')
+        for definition,method,phase,live in [
+            (olddef,oldmethod,'candidate',True),
+            (native_def,native_method,'candidate',False),
+            (native_def,native_method,'baseline',True),
+            (native_def,dict(native_method,adapterTypeName='unreviewed'),'candidate',True),
+            ({'storage':native_def['storage'].replace('/net11.0/','/net9.0/')},native_method,'candidate',True),
+        ]:
+            with self.subTest(definition=definition,method=method,phase=phase,live=live),self.assertRaises(ValueError):
+                evidence.require_assembly(definition,method,contract,phase,native_candidate=live)
+
+    def test_native_red_diagnostic_rejects_cross_profile_and_wrong_token(self):
+        path=self.root/d._NATIVE_RED_VERIFY_PATH
+        spec=importlib.util.spec_from_file_location("_native_red_evidence_tests",path)
+        red=importlib.util.module_from_spec(spec);spec.loader.exec_module(red)
+        contract=d.parse(d.read(self.root,'docs/procurement-po-header-hosted-red-contract.json'))
+        category=contract['failureCategory']
+        case=next(case for case in contract['cases'] if case['token']=='-42')['bindingFailure']
+        stack='\n'.join('   at '+frame+'(String token)' for frame in category['requiredFrames'])
+        diagnostic=("System.Text.Json.JsonException : The JSON value could not be converted to System.String."
+                    " Path: $.SupplierContactPerson | LineNumber: 0 | BytePositionInLine: 28.\n"
+                    "---- System.InvalidOperationException : Cannot get the value of a token type 'Number' as a string.")
+        red.binder_failure(diagnostic,stack,category,case,red.NATIVE_RED_RUNTIME)
+        historical=diagnostic.replace('converted to System.String','converted to '+category['outerTarget'])
+        red.binder_failure(historical,stack,category,case)
+        for message,runtime,bound_stack in [
+            (diagnostic,None,stack),(historical,red.NATIVE_RED_RUNTIME,stack),
+            (diagnostic,'11.0.2',stack),(diagnostic.replace("token type 'Number'","token type 'False'"),red.NATIVE_RED_RUNTIME,stack),
+            (diagnostic.replace('PositionInLine: 28','PositionInLine: 30'),red.NATIVE_RED_RUNTIME,stack),
+            (diagnostic,red.NATIVE_RED_RUNTIME,'bogus frame'),
+        ]:
+            with self.subTest(runtime=runtime,message=message),self.assertRaises(ValueError):
+                red.binder_failure(message,bound_stack,category,case,runtime)
+
+    def test_transport_fixture_successor_keeps_archive_and_native_binding_separate(self):
+        import procurement_artifact_transport_consumer as transport
+        name=d._FROZEN_TRANSPORT_TEST
+        self.assertEqual(d.blob_bytes(d.transformed(self.root,name)),d._FROZEN_TRANSPORT_TEST_CURRENT)
+        self.assertEqual(d.record(d.archived(self.root,name)),d.ORIGINAL[name])
+        self.assertEqual(transport.git_blob(d.archived(self.root,transport.WORKFLOW)),transport.CURRENT_BLOB)
+        self.assertEqual(d.blob_bytes(d.read(self.root,transport.WORKFLOW)),d._CENTRAL_CONTRACT_CURRENT)
+        self.assertNotEqual(d._CENTRAL_CONTRACT_CURRENT,transport.CURRENT_BLOB)
+        self.assertIs(False,self.check()['executionGranted'])
+
+    def test_candidate_test_project_servicing_matches_api_and_retains_archived_identity(self):
+        name=d._NET11_GUARD_TEST_PROJECT
+        expected=d.transformed(self.root,name)
+        previous=d._test_mvc_previous_transform(self.root,name)
+        prior,reviewed=d._net11_consumer_map_successor[name]
+        self.assertEqual(d.blob_bytes(previous),d._TEST_MVC_PREDECESSOR)
+        self.assertEqual(d.blob_bytes(expected),reviewed)
+        self.assertEqual(d.record(d.archived(self.root,name)),d.ORIGINAL[name])
+        pin=b'Microsoft.AspNetCore.Mvc.NewtonsoftJson" Version="10.0.16'
+        self.assertIn(pin,expected)
+        self.assertIn(pin,d.read(self.root,d._MVC_SECURITY_PROJECT))
+        self.assertEqual(d.dependency_runtime_blob(name,prior),reviewed)
+        with self.assertRaisesRegex(ValueError,'exact current candidate test project preimage'):
+            d.dependency_runtime_blob(name,d._TEST_MVC_PREDECESSOR)
+        try:
+            (self.root/name).write_bytes(previous)
+            with self.assertRaisesRegex(ValueError,'fixed current source: '+name):self.check()
+        finally:
+            (self.root/name).write_bytes(expected)
+
+    def test_mvc_security_successor_keeps_exact_runtime_and_historical_inputs(self):
+        name=d._MVC_SECURITY_PROJECT
+        self.assertEqual(d.blob_bytes(d.transformed(self.root,name)),d._MVC_SECURITY_AFTER)
+        self.assertEqual(d.dependency_runtime_blob(name,d.ORIGINAL[name]['gitBlob']),d._MVC_SECURITY_AFTER)
+        with self.assertRaisesRegex(ValueError,'exact dependency preimage'):
+            d.dependency_runtime_blob(name,d._MVC_SECURITY_BEFORE)
+        self.assertIn(b'Microsoft.AspNetCore.Mvc.NewtonsoftJson" Version="10.0.16',d.read(self.root,name))
+        self.assertEqual(d.record(d.archived(self.root,name)),d.ORIGINAL[name])
+        original=d.read(self.root,name)
+        try:
+            (self.root/name).write_bytes(original.replace(b'Microsoft.AspNetCore.Mvc.NewtonsoftJson" Version="10.0.16',
+                                                         b'Microsoft.AspNetCore.Mvc.NewtonsoftJson" Version="10.0.17'))
+            with self.assertRaisesRegex(ValueError,'fixed current source: '+name):
+                self.check()
+        finally:
+            (self.root/name).write_bytes(original)
+
+    def test_compiled_roster_adds_only_two_exact_candidates(self):
+        expected={
+            'Legacy.Maliev.ProcurementService.Tests/Integration/ProcurementAddressAndFileCreateLiteralSourceTests.cs',
+            'Legacy.Maliev.ProcurementService.Tests/Integration/ProcurementChildLifecycleTests.cs',
+        }
+        def blob(root,path):return d.blob_bytes(d.read(root,path))
+        def git(root,*cmd):return (blob(root,cmd[-1].split(':',1)[1])+'\n').encode()
+        self.assertEqual(d.require_native_compiled_test_successors(self.root,blob,git),expected)
+        for name in expected:
+            with self.subTest(path=name):
+                original=d.read(self.root,name)
+                try:
+                    (self.root/name).write_bytes(d.archived(self.root,name))
+                    with self.assertRaisesRegex(ValueError,'exact native compiled test source and HEAD'):
+                        d.require_native_compiled_test_successors(self.root,blob,git)
+                finally:
+                    (self.root/name).write_bytes(original)
+
+    def test_candidate_guard_successor_hooks_cannot_be_resealed(self):
+        bindings=(
+            (d._net11_guard_successor,
+             b'dependency_runtime_blob(TEST_PROJECT, manifest["joinTestProject"]["gitBlob"])',
+             b'manifest["joinTestProject"]["gitBlob"]'),
+            (d._net11_auth_guard_hooks,
+             b'from procurement_dependency_consumer import current_workflow_binding',
+             b'from procurement_artifact_transport_consumer import current_workflow_binding'),
+        )
+        for roster,source,replacement in bindings:
+            for name in roster:
+                with self.subTest(path=name,source=source):
+                    current=d.read(self.root,name)
+                    profile=self.profile()
+                    head=self.git_rows[name]
+                    self.assertEqual(current.count(source),1)
+                    bad=current.replace(source,replacement,1)
+                    try:
+                        (self.root/name).write_bytes(bad)
+                        with self.assertRaisesRegex(ValueError,'fixed current source: '+name):
+                            self.check()
+                        self.reseal(name,bad)
+                        with self.assertRaisesRegex(ValueError,'closed source profile/false grants'):
+                            self.check()
+                    finally:
+                        (self.root/name).write_bytes(current)
+                        self.git_rows[name]=head
+                        self.save(profile)
+                    self.assertNotEqual(d.archived(self.root,name),current)
+
+    def test_new_transform_paths_reject_resealed_working_edits_and_wrong_head(self):
+        for path in sorted(d._net11_archives):
+            with self.subTest(path=path):
+                original=d.read(self.root,path);profile=self.profile();head=self.git_rows[path]
+                try:
+                    self.reseal(path,original+b' ')
+                    with self.assertRaises(ValueError):self.check()
+                finally:
+                    (self.root/path).write_bytes(original);self.git_rows[path]=head;self.save(profile)
+                try:
+                    self.git_rows[path]='100644 blob '+'0'*40
+                    with self.assertRaisesRegex(ValueError,'current working/HEAD source differs'):
+                        self.check()
+                finally:
+                    self.git_rows[path]=head
+
+    def test_net11_current_inventory_does_not_relax_predecessor(self):
+        previous={path:'100644 blob '+row['before'] for path,row in d.DEPENDENCIES.items()}
+        previous.update({path:'100644 blob '+pair[0] for path,pair in d._net11_consumer_map_successor.items()})
+        previous.update({f'untouched-{i}':'100644 blob '+'3'*40 for i in range(67)})
+        candidate=d.dependency_consumer_inputs(previous)
+        self.assertEqual(set(previous),set(candidate))
+        self.assertEqual(74,len(candidate))
+        for path,(before,after) in d._net11_consumer_map_successor.items():
+            self.assertEqual('100644 blob '+after,candidate[path])
+            for reject in (None,'100644 blob '+after,'100644 blob '+'0'*40,'100755 blob '+before):
+                changed=dict(previous)
+                if reject is None:changed.pop(path)
+                else:changed[path]=reject
+                with self.assertRaises(ValueError):d.dependency_consumer_inputs(changed)
 
     def test_all_six_actual_current_binding_layers(self):
         self.check()
@@ -72,7 +371,18 @@ class DependencyConsumerControls(unittest.TestCase):
                     for path,value in current.items():self.assertEqual(value.split()[-1],d.canonical_blob(path,d.read(self.root,path)))
                     api=guard.BUILD_PROJECT
                     self.assertEqual(d.DEPENDENCIES[api]['after'],d.dependency_runtime_blob(api,manifest['buildProject']['gitBlob']))
-                self.assertEqual({'Legacy.Maliev.ProcurementService.Data/Legacy.Maliev.ProcurementService.Data.csproj'},d.require_dependency_runtime(self.root,actual,self.git))
+                runtime=d.require_dependency_runtime(self.root,actual,self.git)
+                self.assertEqual({
+                    'Legacy.Maliev.ProcurementService.Api/Dockerfile',
+                    'Legacy.Maliev.ProcurementService.Application/Legacy.Maliev.ProcurementService.Application.csproj',
+                    'Legacy.Maliev.ProcurementService.Data/Legacy.Maliev.ProcurementService.Data.csproj',
+                    'Legacy.Maliev.ProcurementService.Domain/Legacy.Maliev.ProcurementService.Domain.csproj',
+                },runtime)
+                project='Legacy.Maliev.ProcurementService.Tests/Legacy.Maliev.ProcurementService.Tests.csproj'
+                self.assertNotIn(project,runtime)
+                binding=manifest.get('candidateJoinTestProject',manifest.get('joinTestProject'))
+                if binding is not None:
+                    self.assertEqual(actual(self.root,project),d.dependency_runtime_blob(project,binding['gitBlob']))
                 if hasattr(guard,'require_script_bindings'):
                     # Original function also queries rev-parse; use a bounded
                     # pure fixture callback for those exact paths, not real HEAD.
@@ -204,8 +514,11 @@ class DependencyConsumerControls(unittest.TestCase):
         restored=d.parse((evidence/'restoration.json').read_bytes())
         self.assertEqual(11,len(restored['restored']))
         api='Legacy.Maliev.ProcurementService.Api/Legacy.Maliev.ProcurementService.Api.csproj'
-        self.assertEqual(d.record(d.read(self.root,api))['sha256'],restored['restored'][api]['sha256'])
-        for name in ['Directory.Build.props','Legacy.Maliev.ProcurementService.Data/Legacy.Maliev.ProcurementService.Data.csproj']:
+        tests='Legacy.Maliev.ProcurementService.Tests/Legacy.Maliev.ProcurementService.Tests.csproj'
+        self.assertEqual(set(contract['candidateBindings']),set(restored['restored']))
+        for name in (api,tests):
+            self.assertEqual(d.record(d.read(self.root,name))['sha256'],restored['restored'][name]['sha256'])
+        for name in ['Directory.Build.props','Legacy.Maliev.ProcurementService.Data/Legacy.Maliev.ProcurementService.Data.csproj',tests]:
             raw=d.read(self.root,name);(self.root/name).write_bytes(raw+b' ')
             with self.assertRaises(ValueError):guard.restore(self.root,contract,sources,evidence,'unit-head')
             (self.root/name).write_bytes(raw)

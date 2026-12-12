@@ -1,6 +1,7 @@
+from procurement_dependency_consumer import require_live_restore_provider
 from procurement_dependency_consumer import (dependency_runtime_blob, dependency_consumer_inputs,
     require_dependency_runtime, current_dependency_script_binding, authenticate_dependency)
-from procurement_artifact_transport_consumer import current_workflow_binding
+from procurement_dependency_consumer import current_workflow_binding, require_native_compiled_test_successors
 """Bind only the new171 harness to accepted9005; require exact source and normal hosted disposal."""
 import datetime
 from procurement_address_null_consumer import (health_alias_previous_inputs,
@@ -257,6 +258,7 @@ def require_bucket_test(candidate, baseline):
 def prepare(baseline, manifest_path, verify_only=False):
     candidate = pathlib.Path(__file__).resolve().parents[1]
     authenticate_dependency(candidate, git)
+    live_provider = require_live_restore_provider(candidate, git)
     budget = [MAX_OPERATION_BYTES]
     raw_manifest = read_bounded(manifest_path, MAX_JSON_BYTES, budget)
     require(raw_manifest == git(candidate, "show", "HEAD:docs/procurement-metadata-identity-contract.json"), "Manifest differs from candidate HEAD")
@@ -299,7 +301,6 @@ def prepare(baseline, manifest_path, verify_only=False):
                 "Accepted causal/ownership implementation changed")
     require_script_bindings(candidate, manifest)
     for dependency, expected in {
-        "Legacy.Maliev.ServiceDefaults": "ecb05cbbd68717e415f69df2ac488c1d323b1da3",
         "Legacy.Maliev.CompatibilityContracts": "78e48ffc4ee000df0510cba5e7c7a3c4c4d539d7",
     }.items():
         require(git(candidate / ".dependencies" / dependency, "rev-parse", "HEAD").decode().strip() == expected,
@@ -356,6 +357,7 @@ def prepare(baseline, manifest_path, verify_only=False):
     allowed_tests.update(require_supplier_parent_audit_tests(candidate, baseline, blob, git, BASE))
     allowed_tests.update(require_health_alias_tests(candidate, baseline, blob, git, BASE))
     allowed_tests.update(require_supplier_parent_audit_harnesses(candidate, blob, git))
+    allowed_tests.update(require_native_compiled_test_successors(candidate, blob, git))
     require(compiled_tests == allowed_tests, "Unexpected compiled test drift")
     require(blob(baseline, old_harness["path"])
             == git(baseline, "rev-parse", BASE + ":" + old_harness["path"]).decode().strip(),
@@ -395,6 +397,7 @@ def prepare(baseline, manifest_path, verify_only=False):
                                      record_proof=False)
             require(decode_json(read_bounded(directory / "metadata-identity-proof.json", MAX_JSON_BYTES, budget)) == actual,
                     "Final raw strict result proof changed after qualification")
+    proof["liveRestoreProvider"] = live_provider
     path = output / ("source-binding-after.json" if verify_only else "source-binding-before.json")
     if path.exists():
         require(decode_json(read_bounded(path, MAX_JSON_BYTES, budget)) == proof, "Preserved source proof changed")

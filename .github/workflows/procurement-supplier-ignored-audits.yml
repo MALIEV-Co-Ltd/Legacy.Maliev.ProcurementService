@@ -49,7 +49,8 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           repository: MALIEV-Co-Ltd/Legacy.Maliev.ServiceDefaults
-          ref: ecb05cbbd68717e415f69df2ac488c1d323b1da3
+          ref: 2ae77236d9c61dbe25b77693e5fd46e9c1867b65
+          fetch-depth: 2
           path: .dependencies/Legacy.Maliev.ServiceDefaults
           persist-credentials: false
       - name: Check out CompatibilityContracts
@@ -61,8 +62,16 @@ jobs:
           persist-credentials: false
       - name: Set up accepted SDK
         uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68
+        env:
+          DOTNET_INSTALL_DIR: ${{ runner.temp }}/procurement-dotnet10
         with:
-          dotnet-version: 10.0.x
+          dotnet-version: '10.0.405'
+      - name: Verify active historical SDK and security-serviced runtime
+        run: |
+          test "$(command -v dotnet)" = "$RUNNER_TEMP/procurement-dotnet10/dotnet"
+          test "$(dotnet --version)" = "10.0.405"
+          dotnet --list-runtimes | grep -F 'Microsoft.NETCore.App 10.0.16 '
+          dotnet --list-runtimes | grep -F 'Microsoft.AspNetCore.App 10.0.16 '
       - name: Bind identical136 harness and exact source inputs
         timeout-minutes: 2
         run: python3 -B scripts/prepare-supplier-ignored-audits-baseline.py .supplier-ignored-audits-baseline docs/procurement-supplier-ignored-audits-contract.json
@@ -90,6 +99,18 @@ jobs:
       - name: Require exact source-forecast baseline identities and causal failures
         timeout-minutes: 2
         run: python3 -B scripts/verify-supplier-ignored-audits-results.py supplier-ignored-audits-results/baseline-supplier baseline supplier "$(cat supplier-ignored-audits-results/baseline-supplier/test-exit-code.txt)"
+      - name: Set up isolated candidate SDK
+        uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68
+        env:
+          DOTNET_INSTALL_DIR: ${{ runner.temp }}/procurement-dotnet11
+        with:
+          dotnet-version: '11.0.101'
+      - name: Verify active candidate SDK and security-serviced runtime
+        run: |
+          test "$(command -v dotnet)" = "$RUNNER_TEMP/procurement-dotnet11/dotnet"
+          test "$(dotnet --version)" = "11.0.101"
+          dotnet --list-runtimes | grep -F 'Microsoft.NETCore.App 11.0.1 '
+          dotnet --list-runtimes | grep -F 'Microsoft.AspNetCore.App 11.0.1 '
       - name: Require candidate build resource admission
         timeout-minutes: 1
         run: python3 -B scripts/require-metadata-identity-admission.py supplier-ignored-audits-results candidate-build

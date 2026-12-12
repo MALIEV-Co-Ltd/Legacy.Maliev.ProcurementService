@@ -1654,7 +1654,7 @@ def _authenticate_bytes(root):
     need(same(profile,expected_profile(root)),'closed source profile/false grants')
     for name in ARCHIVES:archived(root,name)
     expected={}
-    for name in PROTECTED:
+    for name in sorted(set(PROTECTED) | set(TRANSFORMS)):
         raw=transformed(root,name) if name in TRANSFORMS else read(root,name)
         need(read(root,name)==raw,'fixed current source: '+name)
         if name not in TRANSFORMS:need(same(record(raw),ORIGINAL[name]),'retained input changed: '+name)
@@ -1716,7 +1716,14 @@ def dependency_restoration_digests(root,previous,git=None):
             need(same(record(read(root,name)),ORIGINAL[name]),'retained restoration witness')
     path='Legacy.Maliev.ProcurementService.Api/Legacy.Maliev.ProcurementService.Api.csproj'
     need(type(previous) is dict and len(previous)==11 and previous.get(path)==ORIGINAL[path]['sha256'],'exact eleven-source API preimage')
-    result=dict(previous);result[path]=hashlib.sha256(transformed(root,path)).hexdigest()
+    tests='Legacy.Maliev.ProcurementService.Tests/Legacy.Maliev.ProcurementService.Tests.csproj'
+    need(previous.get(tests)==ORIGINAL[tests]['sha256'],'exact eleven-source test project preimage')
+    tests_bytes=transformed(root,tests)
+    need(query(root,'rev-parse','HEAD:'+tests).decode().strip()==blob_bytes(tests_bytes),
+         'restoration test project working/HEAD differs')
+    result=dict(previous)
+    result[path]=hashlib.sha256(transformed(root,path)).hexdigest()
+    result[tests]=hashlib.sha256(tests_bytes).hexdigest()
     return result
 
 @contextlib.contextmanager
@@ -1818,3 +1825,1163 @@ def expected_profile(root):
                            for p,(old,new,n) in sorted(_package_release_pins.items())],
     }
     return active
+
+
+# Keep the original package-release transformation intact; advance only the reviewed .NET 11 source.
+
+_net11_archives = {'.github/workflows/_build-and-test.yml': {'archive': 'scripts/dependency-predecessors/main-ebf-20.bin',
+                                           'bytes': 10563,
+                                           'gitBlob': '362019e8979fd6268c439d9be724cb51fe7eb6ef',
+                                           'sha256': '426f4a7e5b36a52f23b6799860b3115605af51e567659289ac27c13c982af1ad'},
+ 'Legacy.Maliev.ProcurementService.Api/Dockerfile': {'archive': 'scripts/dependency-predecessors/main-ebf-21.bin',
+                                                     'bytes': 1330,
+                                                     'gitBlob': 'b2c525d395006937f2faf1dbbe0ffa53b669e6d0',
+                                                     'sha256': '34bb4f012e49dc09e03390cd383402aa56fbe72062ad57b86350ad7f14a68793'},
+ 'Legacy.Maliev.ProcurementService.Application/Legacy.Maliev.ProcurementService.Application.csproj': {'archive': 'scripts/dependency-predecessors/main-ebf-22.bin',
+                                                                                                      'bytes': 482,
+                                                                                                      'gitBlob': '8f5ac62cbd3b2f8cf8370a899a575e25d4a07dab',
+                                                                                                      'sha256': '242674f76261bb05fc8e079c764a4e53c5c82c187a7f039b968b1d6e883a6ab8'},
+ 'Legacy.Maliev.ProcurementService.Domain/Legacy.Maliev.ProcurementService.Domain.csproj': {'archive': 'scripts/dependency-predecessors/main-ebf-23.bin',
+                                                                                            'bytes': 327,
+                                                                                            'gitBlob': '51addf44ecf979d69d9d77527d402f14c06a4fa5',
+                                                                                            'sha256': '0aec8d23fc31d062753209091db0c1b51aef9b67e0ed3626bf0dee66e38dc118'},
+ 'Legacy.Maliev.ProcurementService.Tests/Integration/ProcurementAddressAndFileCreateLiteralSourceTests.cs': {'archive': 'scripts/dependency-predecessors/main-ebf-24.bin',
+                                                                                                             'bytes': 6014,
+                                                                                                             'gitBlob': '887aac7c745dd09b7617aa656683c66f0e1f2720',
+                                                                                                             'sha256': 'fafbd6c9d093ce6346bad827cfab7e565b8df6f8e355054b4e9d58b4eddc853f'},
+ 'Legacy.Maliev.ProcurementService.Tests/Integration/ProcurementChildLifecycleTests.cs': {'archive': 'scripts/dependency-predecessors/main-ebf-28.bin',
+                                                                                          'bytes': 13526,
+                                                                                          'gitBlob': 'f9b4e2b337d1e2dce1f94a9c68c18f22ab444456',
+                                                                                          'sha256': '2516124df5029a659fdb9a7e04d508a40ad9e835ff1f3eb0188d7e96da63be6e'},
+ 'Legacy.Maliev.ProcurementService.Tests/Legacy.Maliev.ProcurementService.Tests.csproj': {'archive': 'scripts/dependency-predecessors/main-ebf-25.bin',
+                                                                                          'bytes': 1798,
+                                                                                          'gitBlob': 'af7ca6ae938ae85cac598a75852e38863fa6912a',
+                                                                                          'sha256': '2cfb0dfb61be65baad2c1109954b8210b3be8b9d5648b31e5a2fcf38a5bb6d1c'},
+ 'Legacy.Maliev.ProcurementService.Tests/Workflows/WorkflowContractTests.cs': {'archive': 'scripts/dependency-predecessors/main-ebf-26.bin',
+                                                                               'bytes': 54436,
+                                                                               'gitBlob': '69dd38abb2b72f8b295ce1a160a68a47a2dbc89d',
+                                                                               'sha256': '8ff79ccc9e5c516d493b3295cf1dfaaf5a2ddf5156cfc452e289b9a9ccf0adfd'},
+ 'tools/ProcurementAuthProgram.Tests/Procurement.AuthProgram.Tests.csproj': {'archive': 'scripts/dependency-predecessors/main-ebf-27.bin',
+                                                                             'bytes': 1274,
+                                                                             'gitBlob': '94a238353a17cbc811af5cf8afdadbea26587ab6',
+                                                                             'sha256': 'e6f812938471665dee5d238c59dac30a1005a5a64b43f01b6b4deb8701bf9327'}}
+_net11_transform_roster = {'.github/workflows/_build-and-test.yml': [{'after': '          dotnet-version: 11.0.x\n',
+                                            'before': '          dotnet-version: 10.0.x\n',
+                                            'oldLineCount': 1,
+                                            'startLine': 40},
+                                           {'after': '          dotnet-version: 11.0.x\n',
+                                            'before': '',
+                                            'oldLineCount': 0,
+                                            'startLine': 109}],
+ 'Legacy.Maliev.ProcurementService.Api/Dockerfile': [{'after': 'FROM mcr.microsoft.com/dotnet/sdk:11.0 AS '
+                                                               'build\n',
+                                                      'before': 'FROM mcr.microsoft.com/dotnet/sdk:10.0 AS '
+                                                                'build\n',
+                                                      'oldLineCount': 1,
+                                                      'startLine': 2},
+                                                     {'after': 'FROM mcr.microsoft.com/dotnet/aspnet:11.0 AS '
+                                                               'runtime\n',
+                                                      'before': 'FROM mcr.microsoft.com/dotnet/aspnet:10.0 '
+                                                                'AS runtime\n',
+                                                      'oldLineCount': 1,
+                                                      'startLine': 18}],
+ 'Legacy.Maliev.ProcurementService.Application/Legacy.Maliev.ProcurementService.Application.csproj': [{'after': '    '
+                                                                                                                '<TargetFramework>net11.0</TargetFramework>\n',
+                                                                                                       'before': '    '
+                                                                                                                 '<TargetFramework>net10.0</TargetFramework>\n',
+                                                                                                       'oldLineCount': 1,
+                                                                                                       'startLine': 8}],
+ 'Legacy.Maliev.ProcurementService.Domain/Legacy.Maliev.ProcurementService.Domain.csproj': [{'after': '    '
+                                                                                                      '<TargetFramework>net11.0</TargetFramework>\n',
+                                                                                             'before': '    '
+                                                                                                       '<TargetFramework>net10.0</TargetFramework>\n',
+                                                                                             'oldLineCount': 1,
+                                                                                             'startLine': 4}],
+ 'Legacy.Maliev.ProcurementService.Tests/Integration/ProcurementAddressAndFileCreateLiteralSourceTests.cs': [{'after': '        '
+                                                                                                                       '// '
+                                                                                                                       'TestServer '
+                                                                                                                       'needs '
+                                                                                                                       'a '
+                                                                                                                       'canonical '
+                                                                                                                       'Uri. '
+                                                                                                                       'Keep '
+                                                                                                                       'the '
+                                                                                                                       'whitespace-bearing '
+                                                                                                                       'values '
+                                                                                                                       'before '
+                                                                                                                       'a '
+                                                                                                                       'final\n'
+                                                                                                                       '        '
+                                                                                                                       '// '
+                                                                                                                       'ignored '
+                                                                                                                       'query '
+                                                                                                                       'parameter '
+                                                                                                                       'so '
+                                                                                                                       'the '
+                                                                                                                       '.NET '
+                                                                                                                       '11 '
+                                                                                                                       'client '
+                                                                                                                       'cannot '
+                                                                                                                       'trim '
+                                                                                                                       'their '
+                                                                                                                       'encoded '
+                                                                                                                       'spaces.\n'
+                                                                                                                       '        '
+                                                                                                                       'using '
+                                                                                                                       'var '
+                                                                                                                       'created '
+                                                                                                                       '= '
+                                                                                                                       'await '
+                                                                                                                       'client.PostAsync(\n'
+                                                                                                                       '            '
+                                                                                                                       '$"/purchaseorders/93/files?bucket={Uri.EscapeDataString(bucket)}&objectName={Uri.EscapeDataString(objectName)}&_fixture=1", '
+                                                                                                                       'null);\n',
+                                                                                                              'before': '        '
+                                                                                                                        'using '
+                                                                                                                        'var '
+                                                                                                                        'created '
+                                                                                                                        '= '
+                                                                                                                        'await '
+                                                                                                                        'client.PostAsync($"/purchaseorders/93/files?bucket={Uri.EscapeDataString(bucket)}&objectName={Uri.EscapeDataString(objectName)}", '
+                                                                                                                        'null);\n',
+                                                                                                              'oldLineCount': 1,
+                                                                                                              'startLine': 61}],
+ 'Legacy.Maliev.ProcurementService.Tests/Integration/ProcurementChildLifecycleTests.cs': [{'after': '        '
+                                                                                                    '// Keep '
+                                                                                                    'encoded '
+                                                                                                    'trailing '
+                                                                                                    'filename '
+                                                                                                    'spaces '
+                                                                                                    'off the '
+                                                                                                    'end of '
+                                                                                                    "TestServer's "
+                                                                                                    'canonical '
+                                                                                                    'URI.\n'
+                                                                                                    '        '
+                                                                                                    'using '
+                                                                                                    'var '
+                                                                                                    'created '
+                                                                                                    '= await '
+                                                                                                    'client.PostAsync($"/purchaseorders/{first.Id}/files?bucket=owned-metadata&objectName={Uri.EscapeDataString(createdObject)}&_fixture=1", '
+                                                                                                    'null);\n',
+                                                                                           'before': '        '
+                                                                                                     'using '
+                                                                                                     'var '
+                                                                                                     'created '
+                                                                                                     '= '
+                                                                                                     'await '
+                                                                                                     'client.PostAsync($"/purchaseorders/{first.Id}/files?bucket=owned-metadata&objectName={Uri.EscapeDataString(createdObject)}", '
+                                                                                                     'null);\n',
+                                                                                           'oldLineCount': 1,
+                                                                                           'startLine': 86}],
+ 'Legacy.Maliev.ProcurementService.Tests/Legacy.Maliev.ProcurementService.Tests.csproj': [{'after': '    '
+                                                                                                    '<TargetFramework>net11.0</TargetFramework>\n',
+                                                                                           'before': '    '
+                                                                                                     '<TargetFramework>net10.0</TargetFramework>\n',
+                                                                                           'oldLineCount': 1,
+                                                                                           'startLine': 4},
+                                                                                          {'after': '    '
+                                                                                                    '<PackageReference '
+                                                                                                    'Include="Microsoft.AspNetCore.Mvc.Testing" '
+                                                                                                    'Version="10.0.12" '
+                                                                                                    '/>\n',
+                                                                                           'before': '    '
+                                                                                                     '<PackageReference '
+                                                                                                     'Include="Microsoft.AspNetCore.Mvc.Testing" '
+                                                                                                     'Version="10.0.3" '
+                                                                                                     '/>\n',
+                                                                                           'oldLineCount': 1,
+                                                                                           'startLine': 13}],
+ 'Legacy.Maliev.ProcurementService.Tests/Workflows/WorkflowContractTests.cs': [{'after': '        var '
+                                                                                         'sharedInputs = new '
+                                                                                         'Dictionary<string, '
+                                                                                         'string>(StringComparer.Ordinal)\n'
+                                                                                         '        {\n'
+                                                                                         '            '
+                                                                                         '["solution"] = '
+                                                                                         '"Legacy.Maliev.ProcurementService.slnx",\n'
+                                                                                         '            '
+                                                                                         '["use-local-maliev-dependencies"] '
+                                                                                         '= "true",\n'
+                                                                                         '        };\n'
+                                                                                         '        if '
+                                                                                         '(!historicalFixture)\n'
+                                                                                         '            '
+                                                                                         'sharedInputs.Add("dotnet-version", '
+                                                                                         '"11.0.x");\n'
+                                                                                         '        '
+                                                                                         'ValidateStep(steps.Children[3], '
+                                                                                         'SharedValidationAction, '
+                                                                                         'sharedInputs);\n',
+                                                                                'before': '        '
+                                                                                          'ValidateStep(\n'
+                                                                                          '            '
+                                                                                          'steps.Children[3],\n'
+                                                                                          '            '
+                                                                                          'SharedValidationAction,\n'
+                                                                                          '            new '
+                                                                                          'Dictionary<string, '
+                                                                                          'string>(StringComparer.Ordinal)\n'
+                                                                                          '            {\n'
+                                                                                          '                '
+                                                                                          '["solution"] = '
+                                                                                          '"Legacy.Maliev.ProcurementService.slnx",\n'
+                                                                                          '                '
+                                                                                          '["use-local-maliev-dependencies"] '
+                                                                                          '= "true",\n'
+                                                                                          '            });\n',
+                                                                                'oldLineCount': 8,
+                                                                                'startLine': 578},
+                                                                               {'after': '            new '
+                                                                                         'Dictionary<string, '
+                                                                                         'string>(StringComparer.Ordinal) '
+                                                                                         '{ '
+                                                                                         '["dotnet-version"] '
+                                                                                         '= "11.0.x" });\n',
+                                                                                'before': '            new '
+                                                                                          'Dictionary<string, '
+                                                                                          'string>(StringComparer.Ordinal) '
+                                                                                          '{ '
+                                                                                          '["dotnet-version"] '
+                                                                                          '= "10.0.x" });\n',
+                                                                                'oldLineCount': 1,
+                                                                                'startLine': 758}],
+ 'tools/ProcurementAuthProgram.Tests/Procurement.AuthProgram.Tests.csproj': [{'after': '    '
+                                                                                       '<TargetFramework>net11.0</TargetFramework>\n',
+                                                                              'before': '    '
+                                                                                        '<TargetFramework>net10.0</TargetFramework>\n',
+                                                                              'oldLineCount': 1,
+                                                                              'startLine': 3}]}
+_net11_package_successor = {'Legacy.Maliev.ProcurementService.Api/Legacy.Maliev.ProcurementService.Api.csproj': {'current': '5356feca83f183e1d50f51ced7d6e1c6bac4ca80',
+                                                                                      'edits': [{'after': '    '
+                                                                                                          '<TargetFramework>net11.0</TargetFramework>\n',
+                                                                                                 'before': '    '
+                                                                                                           '<TargetFramework>net10.0</TargetFramework>\n',
+                                                                                                 'oldLineCount': 1,
+                                                                                                 'startLine': 4}],
+                                                                                      'prior': 'a642d04cc75fc06be5a80375982e6b0d7209316c'},
+ 'Legacy.Maliev.ProcurementService.Data/Legacy.Maliev.ProcurementService.Data.csproj': {'current': '78ee8597831f65c5ec36fef3ef9b8e2f3e546f25',
+                                                                                        'edits': [{'after': '',
+                                                                                                   'before': '    '
+                                                                                                             '<PackageReference '
+                                                                                                             'Include="Microsoft.Extensions.Caching.Abstractions" '
+                                                                                                             'Version="10.0.15" '
+                                                                                                             '/>\n'
+                                                                                                             '    '
+                                                                                                             '<PackageReference '
+                                                                                                             'Include="Microsoft.Extensions.Logging.Abstractions" '
+                                                                                                             'Version="10.0.15" '
+                                                                                                             '/>\n',
+                                                                                                   'oldLineCount': 2,
+                                                                                                   'startLine': 13},
+                                                                                                  {'after': '    '
+                                                                                                            '<TargetFramework>net11.0</TargetFramework>\n',
+                                                                                                   'before': '    '
+                                                                                                             '<TargetFramework>net10.0</TargetFramework>\n',
+                                                                                                   'oldLineCount': 1,
+                                                                                                   'startLine': 19}],
+                                                                                        'prior': '9e9188754182fb32a35ddd8a847b007b62218fbe'}}
+
+need(set(_net11_archives)==set(_net11_transform_roster)
+     and not set(_net11_archives).intersection(ARCHIVES)
+     and not set(_net11_transform_roster).intersection(TRANSFORMS),
+     'Exact nonoverlapping .NET 11 archive roster')
+ARCHIVES.update(_net11_archives)
+TRANSFORMS.update(_net11_transform_roster)
+_ef15_transformed = transformed
+_ef15_expected_profile = expected_profile
+for _path,_row in _net11_package_successor.items():
+    need(DEPENDENCIES[_path]['after']==_row['prior'], 'Exact EF15 predecessor of .NET 11 project')
+    DEPENDENCIES[_path]={'before':DEPENDENCIES[_path]['before'],'after':_row['current']}
+
+
+def transformed(root,name):
+    previous=_ef15_transformed(root,name)
+    row=_net11_package_successor.get(name)
+    if row is None:
+        return previous
+    need(blob_bytes(previous)==row['prior'],'Exact EF15 project bytes before .NET 11')
+    lines=previous.splitlines(keepends=True)
+    for edit in reversed(row['edits']):
+        at=edit['startLine']-1
+        need(b''.join(lines[at:at+edit['oldLineCount']])==edit['before'].encode(),
+             'Exact .NET 11 project source preimage')
+        lines[at:at+edit['oldLineCount']]=[edit['after'].encode()]
+    candidate=b''.join(lines)
+    need(blob_bytes(candidate)==row['current'],'Exact .NET 11 project postimage')
+    return candidate
+
+
+def expected_profile(root):
+    active=_ef15_expected_profile(root)
+    active['schemaVersion']=3
+    active['profile']='procurement-ef15-net11-current-consumer'
+    active['net11SourceSuccessor']={
+        'previousProfileGitBlob':'bf9e1745121082d43ce8c5ce43d2dabdbbec1603',
+        'newArchivePaths':sorted(_net11_archives),
+        'projectPostimages':[dict(path=p,previousGitBlob=r['prior'],currentGitBlob=r['current'])
+                             for p,r in sorted(_net11_package_successor.items())],
+    }
+    return active
+
+# Seal the reviewed .NET 11 negative controls after the older EF15 seal.
+need(CONTROL_SHA256=='78d2bafb88a1260e126cb9eb73d19c3871193c5082272321985ec0e9387f2d22','Retain the exact EF15 controls lineage')
+CONTROL_SHA256='0fcd3f3210f3d7fbde4e84a3e3cf015ea789f380eeac7ee643a6da1ea1a9647e'
+
+
+# Current 74-input inventories only: the frozen producer and three runtime
+# project bindings above retain their existing identities.
+_net11_consumer_map_successor = {'Legacy.Maliev.ProcurementService.Api/Dockerfile': ('b2c525d395006937f2faf1dbbe0ffa53b669e6d0', '253cd8ac921da180268b979174159b27d5d1be26'), 'Legacy.Maliev.ProcurementService.Application/Legacy.Maliev.ProcurementService.Application.csproj': ('8f5ac62cbd3b2f8cf8370a899a575e25d4a07dab', '32700af758c35381bb5c7c4a746c3acdd989d224'), 'Legacy.Maliev.ProcurementService.Domain/Legacy.Maliev.ProcurementService.Domain.csproj': ('51addf44ecf979d69d9d77527d402f14c06a4fa5', '895ab2332f7c402753731c11e52f908e5c57359c'), 'Legacy.Maliev.ProcurementService.Tests/Legacy.Maliev.ProcurementService.Tests.csproj': ('af7ca6ae938ae85cac598a75852e38863fa6912a', 'e6a61a84f1d8b44d71915700cc2e0c57364d5fae')}
+need(not set(_net11_consumer_map_successor).intersection(DEPENDENCIES),
+     'Nonoverlapping .NET 11 consumer-map roster')
+for _path,(_before,_after) in _net11_consumer_map_successor.items():
+    need(ORIGINAL[_path]['gitBlob']==_before and _path in _net11_transform_roster,
+         'Exact .NET 11 consumer-map lineage: '+_path)
+_ef15_and_net11_package_consumer_inputs = dependency_consumer_inputs
+
+def dependency_consumer_inputs(previous):
+    current=_ef15_and_net11_package_consumer_inputs(previous)
+    need(len(current)==74,'Exact current consumer-map roster size')
+    for path,(before,after) in _net11_consumer_map_successor.items():
+        need(current.get(path)=='100644 blob '+before,'Exact .NET 11 consumer-map preimage: '+path)
+        current[path]='100644 blob '+after
+    return current
+
+_net11_source_profile = expected_profile
+
+def expected_profile(root):
+    active=_net11_source_profile(root)
+    for path,(_,after) in _net11_consumer_map_successor.items():
+        need(blob_bytes(transformed(root,path))==after,'Exact transformed consumer-map postimage: '+path)
+    active['net11SourceSuccessor']['consumerMapPostimages']=[
+        dict(path=path,previousGitBlob=before,currentGitBlob=after)
+        for path,(before,after) in sorted(_net11_consumer_map_successor.items())
+    ]
+    return active
+
+need(CONTROL_SHA256=='0fcd3f3210f3d7fbde4e84a3e3cf015ea789f380eeac7ee643a6da1ea1a9647e','Retain the exact .NET 11 control lineage')
+CONTROL_SHA256='366f0bc51dc3fcfc9c7141e0109ea4a40b0b7fbe9223a61a16c389fe5324673f'
+
+
+# Bind the authenticated native candidate at the six predecessor proof lanes.
+# Reuse the original archived scripts; their historical views never invoke this adapter.
+_net11_guard_successor = {'scripts/prepare-header-ignored-fields-baseline.py': {'current': 'bded35ad91c628421417363e018fb66e3b48d7ad',
+                                                       'prior': '182211e0f316cae20d36c4e79381c1f559a49db1'},
+ 'scripts/prepare-metadata-ignored-audits-baseline.py': {'current': '11054cae78c74e4d58e417b10348bd8f45212444',
+                                                         'prior': '11113a69f002f65087b0866a0c1d014c3f6e76ad'},
+ 'scripts/prepare-supplier-ignored-audits-baseline.py': {'current': '336f558657c732be6ebbfb90727c86aae3b7b2d5',
+                                                         'prior': 'aac9f469ae5e34f6da480c7126ee0fddae56e1bd'}}
+_net11_consumer_transformed = transformed
+_net11_consumer_profile = expected_profile
+_net11_package_runtime_blob = dependency_runtime_blob
+_net11_package_runtime_paths = require_dependency_runtime
+_NET11_GUARD_TEST_PROJECT = 'Legacy.Maliev.ProcurementService.Tests/Legacy.Maliev.ProcurementService.Tests.csproj'
+
+
+def transformed(root,name):
+    previous=_net11_consumer_transformed(root,name)
+    row=_net11_guard_successor.get(name)
+    if row is None:return previous
+    before=b'    require(blob(candidate, TEST_PROJECT) == manifest["joinTestProject"]["gitBlob"]\n'
+    after=b'    require(blob(candidate, TEST_PROJECT) == dependency_runtime_blob(TEST_PROJECT, manifest["joinTestProject"]["gitBlob"])\n'
+    need(blob_bytes(previous)==row['prior'] and previous.count(before)==1,'exact candidate guard hook preimage: '+name)
+    current=previous.replace(before,after,1)
+    need(blob_bytes(current)==row['current'],'exact candidate guard hook postimage: '+name)
+    return current
+
+
+def dependency_runtime_blob(path,previous):
+    if path!=_NET11_GUARD_TEST_PROJECT:return _net11_package_runtime_blob(path,previous)
+    before,after=_net11_consumer_map_successor[path]
+    need(previous==before,'exact current candidate test project preimage')
+    return after
+
+
+def require_dependency_runtime(candidate,blob=None,git=None):
+    existing=_net11_package_runtime_paths(candidate,blob,git)
+    return existing | (set(_net11_consumer_map_successor)-{_NET11_GUARD_TEST_PROJECT})
+
+
+def expected_profile(root):
+    active=_net11_consumer_profile(root)
+    active['schemaVersion']=4
+    active['net11CandidateGuardSuccessor']={
+        'previousProfileGitBlob':'a245895214ef9ecc4a583d4ba1fa0e8861180e9b',
+        'candidateTestProject': dict(zip(('previousGitBlob','currentGitBlob'),_net11_consumer_map_successor[_NET11_GUARD_TEST_PROJECT])),
+        'productionRosterAdditions': sorted(set(_net11_consumer_map_successor)-{_NET11_GUARD_TEST_PROJECT}),
+        'candidateHookPostimages': [
+            dict(path=name,previousGitBlob=row['prior'],currentGitBlob=row['current'])
+            for name,row in sorted(_net11_guard_successor.items())
+        ],
+    }
+    return active
+
+
+need(CONTROL_SHA256=='366f0bc51dc3fcfc9c7141e0109ea4a40b0b7fbe9223a61a16c389fe5324673f',
+     'Retain exact .NET 11 inventory control lineage')
+CONTROL_SHA256='d50f6a61f2e9ab4aa7da855c898c26541afef8e95f4d948ba355fb5f15ef4ee9'
+
+# Bind the current .NET 11 Auth workflow test without rewriting the reviewed
+# artifact-transport history; the previous transport adapter remains immutable.
+_net11_guard_transformed = transformed
+_net11_guard_profile = expected_profile
+_net11_auth_guard_hooks = {'scripts/prepare-header-ignored-fields-baseline.py': {'current': 'ca8d1b3783145e5aa98062f7efa76217fd35e006',
+                                                       'previous': 'bded35ad91c628421417363e018fb66e3b48d7ad'},
+ 'scripts/prepare-metadata-identity-baseline.py': {'current': 'db8d333bea47bf08facebacdcec54a2c94c0ce2c',
+                                                   'previous': '608076d65fcdc314a83c3082e4e81385203d2754'},
+ 'scripts/prepare-metadata-ignored-audits-baseline.py': {'current': '600c20d20a2d7153e6199a1cd7ccaf987569d56f',
+                                                         'previous': '11054cae78c74e4d58e417b10348bd8f45212444'},
+ 'scripts/prepare-supplier-ignored-audits-baseline.py': {'current': '82d86e10c109f65ed01256f785b8d458fa60ede2',
+                                                         'previous': '336f558657c732be6ebbfb90727c86aae3b7b2d5'}}
+_NET11_AUTH_WORKFLOW_CURRENT = '89fe1cb1512f514319c6efc110ccd8fa693df369'
+
+
+def transformed(root,name):
+    previous=_net11_guard_transformed(root,name)
+    row=_net11_auth_guard_hooks.get(name)
+    if row is None:return previous
+    before=b'from procurement_artifact_transport_consumer import current_workflow_binding\n'
+    after=b'from procurement_dependency_consumer import current_workflow_binding\n'
+    need(blob_bytes(previous)==row['previous'] and previous.count(before)==1,'exact current Auth transport hook preimage: '+name)
+    current=previous.replace(before,after,1)
+    need(blob_bytes(current)==row['current'],'exact current Auth transport hook postimage: '+name)
+    return current
+
+
+def current_workflow_binding(candidate,path,historical,blob,git):
+    from procurement_artifact_transport_consumer import (WORKFLOW, PREVIOUS_BLOB,
+        CURRENT_BLOB, reconstruct_predecessor)
+    if path!=WORKFLOW:return historical
+    need(historical==PREVIOUS_BLOB,'Historical Auth workflow-test binding must remain exact')
+    prior=archived(candidate,path)
+    need(blob_bytes(prior)==CURRENT_BLOB,'exact archived Auth artifact transport current source')
+    reconstruct_predecessor(prior)
+    actual=read(candidate,path)
+    current=transformed(candidate,path)
+    need(actual==current and blob_bytes(current)==_NET11_AUTH_WORKFLOW_CURRENT,'exact native Auth workflow source')
+    need(blob(candidate,path)==_NET11_AUTH_WORKFLOW_CURRENT
+         and git(candidate,'rev-parse','HEAD:'+path).decode().strip()==_NET11_AUTH_WORKFLOW_CURRENT,
+         'Current Auth artifact transport working/HEAD identity differs')
+    return _NET11_AUTH_WORKFLOW_CURRENT
+
+
+def expected_profile(root):
+    active=_net11_guard_profile(root)
+    active['schemaVersion']=5
+    active['net11AuthTransportSuccessor']={
+        'previousProfileGitBlob':'83114857e4abc2055a273c2b4b2aa611db06dac7',
+        'reviewedTransportGitBlob':'69dd38abb2b72f8b295ce1a160a68a47a2dbc89d',
+        'currentWorkflowGitBlob':_NET11_AUTH_WORKFLOW_CURRENT,
+        'candidateHookPostimages':[
+            dict(path=name,previousGitBlob=row['previous'],currentGitBlob=row['current'])
+            for name,row in sorted(_net11_auth_guard_hooks.items())],
+    }
+    return active
+
+
+need(CONTROL_SHA256=='d50f6a61f2e9ab4aa7da855c898c26541afef8e95f4d948ba355fb5f15ef4ee9','Retain exact candidate guard controls')
+CONTROL_SHA256='aa08bd92bb5daa8e92ecdb87c9a2a9fa764e1b26d12f50467897cca2a21ce714'
+
+need(CONTROL_SHA256=='aa08bd92bb5daa8e92ecdb87c9a2a9fa764e1b26d12f50467897cca2a21ce714','Retain exact Auth transport control lineage')
+CONTROL_SHA256='a9d540646c94cf7b469576faa0a0bc1d1d9fd310acf3cb10256a6624783a682f'
+
+# Close the candidate-side compiled-test roster over the already archived native
+# source extensions. The baseline fixtures, expected tests and recorded hashes stay frozen.
+_net11_auth_guard_transformed = transformed
+_net11_auth_guard_profile = expected_profile
+_net11_compiled_guard_hooks = {'scripts/prepare-header-ignored-fields-baseline.py': {'current': '36fe2e78e8272cf8d1a51c47699ea3e3002e0417',
+                                                       'previous': 'ca8d1b3783145e5aa98062f7efa76217fd35e006',
+                                                       'set': 'expected_changes'},
+ 'scripts/prepare-metadata-identity-baseline.py': {'current': 'e3bd37d105a593c11484654657f65b05a5b39d2b',
+                                                   'previous': 'db8d333bea47bf08facebacdcec54a2c94c0ce2c',
+                                                   'set': 'allowed_tests'},
+ 'scripts/prepare-metadata-ignored-audits-baseline.py': {'current': '2d54a849d6d555c5ee8cf13661b3c1267318ab5c',
+                                                         'previous': '600c20d20a2d7153e6199a1cd7ccaf987569d56f',
+                                                         'set': 'expected_changes'},
+ 'scripts/prepare-supplier-ignored-audits-baseline.py': {'current': '201036fdb58172214555d9f6ccec770ccfa85ab7',
+                                                         'previous': '82d86e10c109f65ed01256f785b8d458fa60ede2',
+                                                         'set': 'expected_changes'}}
+_net11_native_compiled_tests = {'Legacy.Maliev.ProcurementService.Tests/Integration/ProcurementAddressAndFileCreateLiteralSourceTests.cs': {'current': 'fb283359d37a54cfdea37f848f42ca78add21d84',
+                                                                                                             'previous': '887aac7c745dd09b7617aa656683c66f0e1f2720'},
+ 'Legacy.Maliev.ProcurementService.Tests/Integration/ProcurementChildLifecycleTests.cs': {'current': '804caf7515435710ca554606ff125b0c8b21f9b5',
+                                                                                          'previous': 'f9b4e2b337d1e2dce1f94a9c68c18f22ab444456'}}
+
+
+def transformed(root,name):
+    previous=_net11_auth_guard_transformed(root,name)
+    row=_net11_compiled_guard_hooks.get(name)
+    if row is None:return previous
+    before=f'    {row["set"]}.update(require_supplier_parent_audit_harnesses(candidate, blob, git))\n'.encode()
+    add=f'    {row["set"]}.update(require_native_compiled_test_successors(candidate, blob, git))\n'.encode()
+    import_before=b'from procurement_dependency_consumer import current_workflow_binding\n'
+    import_after=b'from procurement_dependency_consumer import current_workflow_binding, require_native_compiled_test_successors\n'
+    need(blob_bytes(previous)==row['previous'] and previous.count(before)==1
+         and previous.count(import_before)==1,'exact compiled test successor hook preimage: '+name)
+    current=previous.replace(before,before+add,1).replace(import_before,import_after,1)
+    need(blob_bytes(current)==row['current'],'exact compiled test successor hook postimage: '+name)
+    return current
+
+
+def require_native_compiled_test_successors(candidate,blob,git):
+    for name,row in _net11_native_compiled_tests.items():
+        need(blob_bytes(archived(candidate,name))==row['previous'],'exact compiled test predecessor: '+name)
+        current=transformed(candidate,name)
+        need(read(candidate,name)==current and blob_bytes(current)==row['current']
+             and blob(candidate,name)==row['current']
+             and git(candidate,'rev-parse','HEAD:'+name).decode().strip()==row['current'],
+             'exact native compiled test source and HEAD: '+name)
+    return set(_net11_native_compiled_tests)
+
+
+def expected_profile(root):
+    active=_net11_auth_guard_profile(root)
+    active['schemaVersion']=6
+    active['net11CompiledTestsSuccessor']={
+        'previousProfileGitBlob':'533af4eb15948c65724f467255eab1bd187c8811',
+        'compiledTests':[dict(path=name,previousGitBlob=row['previous'],currentGitBlob=row['current'])
+                         for name,row in sorted(_net11_native_compiled_tests.items())],
+        'candidateHookPostimages':[
+            dict(path=name,previousGitBlob=row['previous'],currentGitBlob=row['current'])
+            for name,row in sorted(_net11_compiled_guard_hooks.items())],
+    }
+    return active
+
+need(CONTROL_SHA256=='a9d540646c94cf7b469576faa0a0bc1d1d9fd310acf3cb10256a6624783a682f','Retain exact reviewed native control lineage')
+CONTROL_SHA256='1d71d2772cc6f1f94b5a5c550a77a5940aea3eecb2ef25e324352a269379e9cf'
+
+# GHSA-ffhp-5cmr-mj35: a candidate-only one-reference servicing update. The
+# immutable archived project and historical RED evidence remain unchanged.
+_mvc_native_transformed = transformed
+_mvc_native_profile = expected_profile
+_MVC_SECURITY_PROJECT = 'Legacy.Maliev.ProcurementService.Api/Legacy.Maliev.ProcurementService.Api.csproj'
+_MVC_SECURITY_BEFORE = '5356feca83f183e1d50f51ced7d6e1c6bac4ca80'
+_MVC_SECURITY_AFTER = '3c478220281a3916a1a68b4b24dd49c72b033b74'
+need(DEPENDENCIES[_MVC_SECURITY_PROJECT]['after']==_MVC_SECURITY_BEFORE,'exact .NET 11 MVC servicing predecessor')
+DEPENDENCIES[_MVC_SECURITY_PROJECT] = {'before':DEPENDENCIES[_MVC_SECURITY_PROJECT]['before'],
+                                       'after':_MVC_SECURITY_AFTER}
+
+
+def transformed(root,name):
+    previous=_mvc_native_transformed(root,name)
+    if name!=_MVC_SECURITY_PROJECT:return previous
+    before=b'    <PackageReference Include="Microsoft.AspNetCore.Mvc.NewtonsoftJson" Version="10.0.12" />\n'
+    after=b'    <PackageReference Include="Microsoft.AspNetCore.Mvc.NewtonsoftJson" Version="10.0.16" />\n'
+    need(blob_bytes(previous)==_MVC_SECURITY_BEFORE and previous.count(before)==1,'exact MVC servicing preimage')
+    current=previous.replace(before,after,1)
+    need(blob_bytes(current)==_MVC_SECURITY_AFTER,'exact MVC servicing postimage')
+    return current
+
+
+def expected_profile(root):
+    active=_mvc_native_profile(root)
+    active['schemaVersion']=7
+    active['mvcSecuritySuccessor']=dict(advisory='GHSA-ffhp-5cmr-mj35',previousProfileGitBlob='afc145103b32afa434215e836ab05a5f146fabf4',
+        path=_MVC_SECURITY_PROJECT,previousGitBlob=_MVC_SECURITY_BEFORE,currentGitBlob=_MVC_SECURITY_AFTER)
+    return active
+
+
+need(CONTROL_SHA256=='1d71d2772cc6f1f94b5a5c550a77a5940aea3eecb2ef25e324352a269379e9cf','Retain exact native source guard control lineage')
+CONTROL_SHA256='046cb600c04a8529e92f12835c1c91a5b97fb70cb36235464b3e1de0369b73e6'
+
+import re
+
+# Versioned live restore provider for the six sequential source-proof lanes.
+# Archived workflow source, baseline commits and Auth/pagination ledgers stay frozen.
+_LIVE_PROVIDER_PARENT = 'ecb05cbbd68717e415f69df2ac488c1d323b1da3'
+_LIVE_PROVIDER_COMMIT = '2ae77236d9c61dbe25b77693e5fd46e9c1867b65'
+_LIVE_PROVIDER_TREE = '7ce41c19b3d28641d0957f9190fa3e6d97a77c92'
+_LIVE_PROVIDER_PROJECT = 'src/Legacy.Maliev.ServiceDefaults/Legacy.Maliev.ServiceDefaults.csproj'
+_LIVE_PROVIDER_BEFORE = '266d6463cc88d7c58177de3df280e3c4f91fa09e'
+_LIVE_PROVIDER_AFTER = '2e1b249901553afc97cea15790bd090323faae90'
+_live_provider_archives = {'.github/workflows/procurement-file-metadata-binding.yml': {'archive': 'scripts/dependency-predecessors/live-provider-file-metadata.bin',
+                                                             'bytes': 5370,
+                                                             'gitBlob': 'a69ec42ad7ca662ed8cbe47b10109ddb30b87ca3',
+                                                             'sha256': '4bd915baad206cfce16b7ac43e7dadb815bc5f6b89ed61421a4f4b068595f2f0'},
+ '.github/workflows/procurement-header-ignored-fields.yml': {'archive': 'scripts/dependency-predecessors/live-provider-header-ignored-fields.bin',
+                                                             'bytes': 6482,
+                                                             'gitBlob': '4bfecc0451accbf0a32e0b1a376a200a23dc90f5',
+                                                             'sha256': '2a5a1d6d8c9ccb57c5adcc7083b2be34127a49e7588ed0cc7c2fad19c86c05db'},
+ '.github/workflows/procurement-metadata-identity.yml': {'archive': 'scripts/dependency-predecessors/live-provider-metadata-identity.bin',
+                                                         'bytes': 6386,
+                                                         'gitBlob': 'def71e595a946d1ff7a7fe74fcc0ba640916872f',
+                                                         'sha256': '153d8b1b9491536ec4aa377c741c1efb42e1d7a381cbeaa42e8b0ee12762df2d'},
+ '.github/workflows/procurement-metadata-ignored-audits.yml': {'archive': 'scripts/dependency-predecessors/live-provider-metadata-ignored-audits.bin',
+                                                               'bytes': 6559,
+                                                               'gitBlob': '2a5864e3f15f97ffd6b8eb5335dda36cc575780e',
+                                                               'sha256': 'f143836d95615d378e28c2c0e5ba58f5c976ddbbbe4f2e9026a30aa7b35a840c'},
+ '.github/workflows/procurement-supplier-identity.yml': {'archive': 'scripts/dependency-predecessors/live-provider-supplier-identity.bin',
+                                                         'bytes': 6468,
+                                                         'gitBlob': 'b85d9a641345b69e0e2cb2f006b80511ed6b45cc',
+                                                         'sha256': '5761be7389a4eb085c84ae2eb9597c167c430c57106a919e733777765160aaa3'},
+ '.github/workflows/procurement-supplier-ignored-audits.yml': {'archive': 'scripts/dependency-predecessors/live-provider-supplier-ignored-audits.bin',
+                                                               'bytes': 6575,
+                                                               'gitBlob': '2a274d3e9c0272a76cdf5516e034a5b314ff2223',
+                                                               'sha256': 'db4acafd90548d1c8f0a11dd14e9e8f0375a799a0b3f8c6976e98372c05f9ffa'}}
+_live_provider_workflows = {'.github/workflows/procurement-file-metadata-binding.yml': 'cddc6c261fa23f253c0d60eb931a7bfea1eadbdf',
+ '.github/workflows/procurement-header-ignored-fields.yml': '7babb24e425c771d0049fb66cfa20c66a6ab2154',
+ '.github/workflows/procurement-metadata-identity.yml': '56ec2415ce00eb2686e7093f253a8dc12d4ee360',
+ '.github/workflows/procurement-metadata-ignored-audits.yml': '0a8a94bc61d790604539bcca54a25b0f4a81e7a3',
+ '.github/workflows/procurement-supplier-identity.yml': '04328bb709422320b28607601af0f45d8e9c6b7f',
+ '.github/workflows/procurement-supplier-ignored-audits.yml': '4f4d24977359f76c3be22eeb4c41e13a6f5bfad4'}
+_live_provider_hooks = {'scripts/prepare-file-metadata-baseline.py': {'current': 'be8dfbfc00ec0d97455e1fa0fde55bc6ece11ce0',
+                                               'previous': '50b4c38282e8450a2f3f63754ce576557363589d'},
+ 'scripts/prepare-header-ignored-fields-baseline.py': {'current': '0bcc8b9ff1c8e0ca3bc6eeb84d06e9d8dc59372a',
+                                                       'previous': '36fe2e78e8272cf8d1a51c47699ea3e3002e0417'},
+ 'scripts/prepare-metadata-identity-baseline.py': {'current': '98b48b359e6889673cf3685eb179267fcce6b7aa',
+                                                   'previous': 'e3bd37d105a593c11484654657f65b05a5b39d2b'},
+ 'scripts/prepare-metadata-ignored-audits-baseline.py': {'current': '356bc35838c02f53ff1f724e9af9f4627936f861',
+                                                         'previous': '2d54a849d6d555c5ee8cf13661b3c1267318ab5c'},
+ 'scripts/prepare-supplier-identity-baseline.py': {'current': 'd28b170f4adf462c00c28018f5ab9bf1d512581a',
+                                                   'previous': '4cb2850ffc64894cae9b72795dfa740ed14295f1'},
+ 'scripts/prepare-supplier-ignored-audits-baseline.py': {'current': '6d9ea2bfeca8c9c3a9df50d4ec4a4c8a39ecc3b9',
+                                                         'previous': '201036fdb58172214555d9f6ccec770ccfa85ab7'}}
+before_ref = b'          ref: ecb05cbbd68717e415f69df2ac488c1d323b1da3\n          path: .dependencies/Legacy.Maliev.ServiceDefaults\n'
+after_ref = b'          ref: 2ae77236d9c61dbe25b77693e5fd46e9c1867b65\n          fetch-depth: 2\n          path: .dependencies/Legacy.Maliev.ServiceDefaults\n'
+need(set(_live_provider_archives)==set(_live_provider_workflows)
+     and not set(_live_provider_archives).intersection(set(ARCHIVES)|set(TRANSFORMS)),
+     'exact nonoverlapping live provider workflow roster')
+for _workflow in _live_provider_workflows:
+    _record=_live_provider_archives[_workflow]
+    need(all(_record[k]==ORIGINAL[_workflow][k] for k in ('bytes','sha256','gitBlob')),
+         'exact live provider predecessor archived: '+_workflow)
+    # The original transform engine consumes an exact checked line replacement.
+    # Read the sealed archived checkout to locate the unique line, then require its
+    # preimage and final content address independently below.
+ARCHIVES.update(_live_provider_archives)
+TRANSFORMS.update({name:[] for name in _live_provider_workflows})
+_previous_live_provider_transform = transformed
+_previous_live_provider_profile = expected_profile
+
+
+def transformed(root,name):
+    previous=_previous_live_provider_transform(root,name)
+    if name in _live_provider_workflows:
+        need(previous.count(before_ref)==1,'exact live provider workflow preimage: '+name)
+        current=previous.replace(before_ref,after_ref,1)
+        need(blob_bytes(current)==_live_provider_workflows[name],'exact live provider workflow postimage: '+name)
+        return current
+    row=_live_provider_hooks.get(name)
+    if row is None:return previous
+    point=b'    candidate = pathlib.Path(__file__).resolve().parents[1]\n    authenticate_dependency(candidate, git)\n'
+    found=re.search(rb'^    (?:target_proof|path) = output / \("source-binding-after.json"',previous,re.MULTILINE)
+    need(blob_bytes(previous)==row['previous'] and previous.count(point)==1 and found is not None,
+         'exact live provider hook preimage: '+name)
+    old_check=f'        "Legacy.Maliev.ServiceDefaults": "{_LIVE_PROVIDER_PARENT}",\n'.encode()
+    current=previous.replace(point,point+b'    live_provider = require_live_restore_provider(candidate, git)\n',1)
+    current=current.replace(found.group(),b'    proof["liveRestoreProvider"] = live_provider\n'+found.group(),1)
+    current=current.replace(old_check,b'',1)
+    current=b'from procurement_dependency_consumer import require_live_restore_provider\n'+current
+    need(blob_bytes(current)==row['current'],'exact live provider hook postimage: '+name)
+    return current
+
+
+def require_live_restore_provider(root,git=None):
+    query=git or metadata_git
+    candidate=Path(root).resolve()
+    provider=candidate/'.dependencies'/'Legacy.Maliev.ServiceDefaults'
+    need(provider.is_dir() and provider.resolve()==provider
+         and not provider.is_symlink() and not (hasattr(provider,'is_junction') and provider.is_junction()),
+         'provider checkout must be inside the authenticated workspace')
+    need(query(provider,'rev-parse','HEAD','HEAD^','HEAD^{tree}').decode().splitlines()
+         == [_LIVE_PROVIDER_COMMIT,_LIVE_PROVIDER_PARENT,_LIVE_PROVIDER_TREE],
+         'live provider commit, exact parent and tree')
+    need(not query(provider,'status','--porcelain','--untracked-files=all'),'clean live provider checkout')
+    need(query(provider,'diff','--name-status','HEAD^','HEAD','--').decode().splitlines()
+         == ['M\t'+_LIVE_PROVIDER_PROJECT],'sole live provider project path changed')
+    need(query(provider,'rev-parse','HEAD^:'+_LIVE_PROVIDER_PROJECT,'HEAD:'+_LIVE_PROVIDER_PROJECT).decode().splitlines()
+         == [_LIVE_PROVIDER_BEFORE,_LIVE_PROVIDER_AFTER],'exact live provider project Git identities')
+    previous=query(provider,'show','HEAD^:'+_LIVE_PROVIDER_PROJECT)
+    current=read(provider,_LIVE_PROVIDER_PROJECT)
+    anchor=b'    <PackageReference Include="System.IdentityModel.Tokens.Jwt" Version="8.23.0" />\n'
+    addition=b'    <PackageReference Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />\n'
+    need(blob_bytes(previous)==_LIVE_PROVIDER_BEFORE and previous.count(anchor)==1
+         and current==previous.replace(anchor,anchor+addition,1)
+         and blob_bytes(current)==_LIVE_PROVIDER_AFTER,'only the exact patched Bcl reference is added')
+    return dict(commit=_LIVE_PROVIDER_COMMIT,parent=_LIVE_PROVIDER_PARENT,tree=_LIVE_PROVIDER_TREE,
+                projectGitBlob=_LIVE_PROVIDER_AFTER,advisory='GHSA-jhxf-6qff-p2jg')
+
+
+def expected_profile(root):
+    active=_previous_live_provider_profile(root)
+    active['schemaVersion']=8
+    active['liveRestoreProviderSuccessor']=dict(previousProfileGitBlob='93e0e56ec2267b2b0a9c0b6968af2cb7b9ae6f58',
+        advisory='GHSA-jhxf-6qff-p2jg',providerCommit=_LIVE_PROVIDER_COMMIT,
+        providerParent=_LIVE_PROVIDER_PARENT,providerTree=_LIVE_PROVIDER_TREE,
+        liveWorkflowPostimages=[dict(path=name,currentGitBlob=value) for name,value in sorted(_live_provider_workflows.items())],
+        candidateHookPostimages=[dict(path=name,previousGitBlob=row['previous'],currentGitBlob=row['current'])
+            for name,row in sorted(_live_provider_hooks.items())])
+    return active
+
+
+need(CONTROL_SHA256=='046cb600c04a8529e92f12835c1c91a5b97fb70cb36235464b3e1de0369b73e6','Retain exact MVC servicing control lineage')
+CONTROL_SHA256='8fe37c2fd25b4c7ab8ec250bac2975fe583d0fdce6c0bca2780dc324b9d206d6'
+
+need(CONTROL_SHA256=='8fe37c2fd25b4c7ab8ec250bac2975fe583d0fdce6c0bca2780dc324b9d206d6','Retain exact provider-source controls')
+CONTROL_SHA256='008f3cd1bdd7e99b8184b84269f72bc3035fffb22eb7408b8b4b7fb401757f80'
+
+# Hosted dual-SDK servicing is independent of tested bytes and provider lineage.
+# Select isolated .NET 10 before historical build/observation and isolated .NET
+# 11 after the immutable RED witness but before candidate admission and execution.
+_dual_sdk_live_transformed = transformed
+_dual_sdk_live_profile = expected_profile
+_dual_sdk_workflows = {'.github/workflows/procurement-file-metadata-binding.yml': {'candidateAnchor': '      - name: Build reviewed '
+                                                                                'candidate before execution\n',
+                                                             'current': 'c3147c9c8814c2ca16001653ab9ccb8b9ed31451',
+                                                             'prior': 'cddc6c261fa23f253c0d60eb931a7bfea1eadbdf'},
+ '.github/workflows/procurement-header-ignored-fields.yml': {'candidateAnchor': '      - name: Require candidate build '
+                                                                                'resource admission\n',
+                                                             'current': '1b18db1f18270720ab5b6c2d4867d275dcd38fdc',
+                                                             'prior': '7babb24e425c771d0049fb66cfa20c66a6ab2154'},
+ '.github/workflows/procurement-metadata-identity.yml': {'candidateAnchor': '      - name: Require candidate build '
+                                                                            'resource admission\n',
+                                                         'current': 'f8da8fcf24898609599bf0a2904d9841eb47acb2',
+                                                         'prior': '56ec2415ce00eb2686e7093f253a8dc12d4ee360'},
+ '.github/workflows/procurement-metadata-ignored-audits.yml': {'candidateAnchor': '      - name: Require candidate '
+                                                                                  'build resource admission\n',
+                                                               'current': 'adb2ca9e4cce427aed5c92dc4fd2dbd6e5729522',
+                                                               'prior': '0a8a94bc61d790604539bcca54a25b0f4a81e7a3'},
+ '.github/workflows/procurement-supplier-identity.yml': {'candidateAnchor': '      - name: Build reviewed candidate '
+                                                                            'before execution\n',
+                                                         'current': '68ec1e3751d454d13f6b0ed6edbb95fdd454b94a',
+                                                         'prior': '04328bb709422320b28607601af0f45d8e9c6b7f'},
+ '.github/workflows/procurement-supplier-ignored-audits.yml': {'candidateAnchor': '      - name: Require candidate '
+                                                                                  'build resource admission\n',
+                                                               'current': '786609c62984f8824d0afe13fccd88f448c6b01a',
+                                                               'prior': '4f4d24977359f76c3be22eeb4c41e13a6f5bfad4'}}
+_DUAL_SDK_BEFORE = b'        with:\n          dotnet-version: 10.0.x\n'
+_DUAL_SDK_HISTORICAL = b'        env:\n          DOTNET_INSTALL_DIR: ${{ runner.temp }}/procurement-dotnet10\n        with:\n          dotnet-version: \'10.0.405\'\n      - name: Verify active historical SDK and security-serviced runtime\n        run: |\n          test "$(command -v dotnet)" = "$RUNNER_TEMP/procurement-dotnet10/dotnet"\n          test "$(dotnet --version)" = "10.0.405"\n          dotnet --list-runtimes | grep -F \'Microsoft.NETCore.App 10.0.16 \'\n          dotnet --list-runtimes | grep -F \'Microsoft.AspNetCore.App 10.0.16 \'\n'
+_DUAL_SDK_CANDIDATE = b'      - name: Set up isolated candidate SDK\n        uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68\n        env:\n          DOTNET_INSTALL_DIR: ${{ runner.temp }}/procurement-dotnet11\n        with:\n          dotnet-version: \'11.0.101\'\n      - name: Verify active candidate SDK and security-serviced runtime\n        run: |\n          test "$(command -v dotnet)" = "$RUNNER_TEMP/procurement-dotnet11/dotnet"\n          test "$(dotnet --version)" = "11.0.101"\n          dotnet --list-runtimes | grep -F \'Microsoft.NETCore.App 11.0.1 \'\n          dotnet --list-runtimes | grep -F \'Microsoft.AspNetCore.App 11.0.1 \'\n'
+
+
+def transformed(root,name):
+    previous=_dual_sdk_live_transformed(root,name)
+    row=_dual_sdk_workflows.get(name)
+    if row is None:return previous
+    anchor=row['candidateAnchor'].encode()
+    need(blob_bytes(previous)==row['prior'] and previous.count(_DUAL_SDK_BEFORE)==1 and previous.count(anchor)==1,
+         'exact dual SDK prior workflow and phase bindings: '+name)
+    current=previous.replace(_DUAL_SDK_BEFORE,_DUAL_SDK_HISTORICAL,1).replace(anchor,_DUAL_SDK_CANDIDATE+anchor,1)
+    need(blob_bytes(current)==row['current'],'exact dual SDK workflow postimage: '+name)
+    return current
+
+
+def expected_profile(root):
+    active=_dual_sdk_live_profile(root)
+    active['schemaVersion']=9
+    active['dualSdkSuccessor']=dict(previousProfileGitBlob='a3c86ba04d9e530f07316085268ab364aaeadc69',
+        historicalSdk='10.0.405',historicalRuntime='10.0.16',candidateSdk='11.0.101',candidateRuntime='11.0.1',
+        liveWorkflowPostimages=[dict(path=name,previousGitBlob=row['prior'],currentGitBlob=row['current'])
+            for name,row in sorted(_dual_sdk_workflows.items())])
+    return active
+
+
+need(CONTROL_SHA256=='008f3cd1bdd7e99b8184b84269f72bc3035fffb22eb7408b8b4b7fb401757f80','Retain exact provider admission controls')
+CONTROL_SHA256='f35f591edfaefb133fa7feea3a01e394e81f4b325d40c6c31075ab9d2980acae'
+
+# Central validation only; the actual Auth workflow and stored test fixtures
+# retain historical producer pins. The native central guard, its two version
+# checks and the C# contract successor are exact and independently archived.
+_CENTRAL_WORKFLOW = '.github/workflows/_build-and-test.yml'
+_CENTRAL_CONTRACT = 'Legacy.Maliev.ProcurementService.Tests/Workflows/WorkflowContractTests.cs'
+_CENTRAL_CONTRACT_CURRENT = 'ec4d915d64b461abc74fae3c77c77e9f5fb015b8'
+_central_workflow_successor = {'.github/workflows/_build-and-test.yml': {'current': '5043f355426b6e71b501141e0e5cccfde954e850',
+                                           'edits': [(b'          ref: ecb05cbbd68717e415f69df2ac488c1d323b1da3\n          pa'
+                                                      b'th: .dependencies/Legacy.Maliev.ServiceDefaults\n',
+                                                      b'          ref: 2ae77236d9c61dbe25b77693e5fd46e9c1867b65\n          fe'
+                                                      b'tch-depth: 2\n          path: .dependencies/Legacy.Maliev.ServiceDefa'
+                                                      b'ults\n',
+                                                      1),
+                                                     (b'dotnet-version: 11.0.x\n', b'dotnet-version: 11.0.101\n', 2),
+                                                     (b'      - name: Build before mandatory focused workflow checks\n       '
+                                                      b' timeout-minutes: 5\n        run: |\n',
+                                                      b'      - name: Build before mandatory focused workflow checks\n       '
+                                                      b' timeout-minutes: 5\n        run: |\n          test "$(dotnet --versio'
+                                                      b'n)" = "11.0.101"\n          dotnet --list-runtimes | grep -F \'Microso'
+                                                      b"ft.NETCore.App 11.0.1 '\n          dotnet --list-runtimes | grep -F '"
+                                                      b"Microsoft.AspNetCore.App 11.0.1 '\n          python3 -B scripts/procu"
+                                                      b'rement_dependency_consumer.py --require-live-restore-provider\n',
+                                                      1)],
+                                           'prior': 'ff18dec3c9e8d2e9c59c6f706c020f086b4d9e7c'},
+ 'Legacy.Maliev.ProcurementService.Tests/Workflows/WorkflowContractTests.cs': {'current': 'ec4d915d64b461abc74fae3c77c77e9f5fb015b8',
+                                                                               'edits': [(b'            "ref: ecb05cbbd68717'
+                                                                                          b'e415f69df2ac488c1d323b1da3",\n   '
+                                                                                          b'         "ref: main # ecb05cbbd6'
+                                                                                          b'8717e415f69df2ac488c1d323b1da3")'
+                                                                                          b';\n',
+                                                                                          b'            "ref: 2ae77236d9c61d'
+                                                                                          b'be25b77693e5fd46e9c1867b65",\n   '
+                                                                                          b'         "ref: main # 2ae77236d9'
+                                                                                          b'c61dbe25b77693e5fd46e9c1867b65")'
+                                                                                          b';\n',
+                                                                                          1),
+                                                                                         (b'        ValidateStep(\n          '
+                                                                                          b'  steps.Children[1],\n           '
+                                                                                          b' CheckoutAction,\n            new'
+                                                                                          b' Dictionary<string, string>(Stri'
+                                                                                          b'ngComparer.Ordinal)\n            '
+                                                                                          b'{\n                ["repository"]'
+                                                                                          b' = "MALIEV-Co-Ltd/Legacy.Maliev.'
+                                                                                          b'ServiceDefaults",\n              '
+                                                                                          b'  ["ref"] = "ecb05cbbd68717e415f'
+                                                                                          b'69df2ac488c1d323b1da3",\n        '
+                                                                                          b'        ["path"] = ".dependencie'
+                                                                                          b's/Legacy.Maliev.ServiceDefaults"'
+                                                                                          b',\n                ["persist-cred'
+                                                                                          b'entials"] = "false",\n           '
+                                                                                          b' });\n',
+                                                                                          b'        var defaultsInputs = new'
+                                                                                          b' Dictionary<string, string>(Stri'
+                                                                                          b'ngComparer.Ordinal)\n        {\n  '
+                                                                                          b'          ["repository"] = "MALI'
+                                                                                          b'EV-Co-Ltd/Legacy.Maliev.ServiceD'
+                                                                                          b'efaults",\n            ["ref"] = '
+                                                                                          b'historicalFixture ? "ecb05cbbd68'
+                                                                                          b'717e415f69df2ac488c1d323b1da3" :'
+                                                                                          b' "2ae77236d9c61dbe25b77693e5fd46'
+                                                                                          b'e9c1867b65",\n            ["path"'
+                                                                                          b'] = ".dependencies/Legacy.Maliev'
+                                                                                          b'.ServiceDefaults",\n            ['
+                                                                                          b'"persist-credentials"] = "false"'
+                                                                                          b',\n        };\n        if (!histor'
+                                                                                          b'icalFixture)\n            default'
+                                                                                          b'sInputs.Add("fetch-depth", "2");'
+                                                                                          b'\n        ValidateStep(steps.Chil'
+                                                                                          b'dren[1], CheckoutAction, default'
+                                                                                          b'sInputs);\n',
+                                                                                          1),
+                                                                                         (b'"11.0.x"', b'"11.0.101"', 2),
+                                                                                         (b'        RequireCommands(build, "'
+                                                                                          b'export GITHUB_ACTIONS=false\\n"\n',
+                                                                                          b'        RequireCommands(build, "'
+                                                                                          b'test \\"$(dotnet --version)\\" = \\'
+                                                                                          b'"11.0.101\\"\\n"\n            + "do'
+                                                                                          b"tnet --list-runtimes | grep -F '"
+                                                                                          b"Microsoft.NETCore.App 11.0.1 '\\n"
+                                                                                          b'"\n            + "dotnet --list-r'
+                                                                                          b"untimes | grep -F 'Microsoft.Asp"
+                                                                                          b'NetCore.App 11.0.1 \'\\n"\n        '
+                                                                                          b'    + "python3 -B scripts/procur'
+                                                                                          b'ement_dependency_consumer.py --r'
+                                                                                          b'equire-live-restore-provider\\n"\n'
+                                                                                          b'            + "export GITHUB_ACT'
+                                                                                          b'IONS=false\\n"\n',
+                                                                                          1)],
+                                                                               'prior': '89fe1cb1512f514319c6efc110ccd8fa693df369'}}
+_central_previous_transform = transformed
+_central_previous_profile = expected_profile
+
+
+def transformed(root,name):
+    previous=_central_previous_transform(root,name)
+    row=_central_workflow_successor.get(name)
+    if row is None:return previous
+    need(blob_bytes(previous)==row['prior'],'exact central validation workflow predecessor: '+name)
+    current=previous
+    for before,after,count in row['edits']:
+        need(current.count(before)==count,'exact central validation transform preimage: '+name)
+        current=current.replace(before,after,count)
+    need(blob_bytes(current)==row['current'],'exact central validation transform postimage: '+name)
+    return current
+
+
+def current_workflow_binding(candidate,path,historical,blob,git):
+    from procurement_artifact_transport_consumer import (WORKFLOW, PREVIOUS_BLOB,
+        CURRENT_BLOB, reconstruct_predecessor)
+    if path!=WORKFLOW:return historical
+    need(historical==PREVIOUS_BLOB,'Historical Auth workflow-test binding must remain exact')
+    old=archived(candidate,path)
+    need(blob_bytes(old)==CURRENT_BLOB,'exact archived Auth artifact transport current source')
+    reconstruct_predecessor(old)
+    need(blob_bytes(_central_previous_transform(candidate,path))==_NET11_AUTH_WORKFLOW_CURRENT,
+         'exact reviewed pre-central native workflow source')
+    before=read(candidate,path)
+    expected=transformed(candidate,path)
+    need(before==expected and blob_bytes(expected)==_CENTRAL_CONTRACT_CURRENT,'exact native Auth workflow source')
+    need(blob(candidate,path)==_CENTRAL_CONTRACT_CURRENT
+         and git(candidate,'rev-parse','HEAD:'+path).decode().strip()==_CENTRAL_CONTRACT_CURRENT,
+         'Current Auth artifact transport working/HEAD identity differs')
+    return _CENTRAL_CONTRACT_CURRENT
+
+
+def expected_profile(root):
+    active=_central_previous_profile(root)
+    active['schemaVersion']=10
+    active['centralWorkflowSuccessor']=dict(previousProfileGitBlob='7266a73b6ef748eafd97f5836bff08be70ce45af',
+        candidateSdk='11.0.101',candidateRuntime='11.0.1',providerCommit=_LIVE_PROVIDER_COMMIT,
+        scopedPostimages=[dict(path=name,previousGitBlob=row['prior'],currentGitBlob=row['current'])
+                          for name,row in sorted(_central_workflow_successor.items())])
+    return active
+
+
+need(CONTROL_SHA256=='f35f591edfaefb133fa7feea3a01e394e81f4b325d40c6c31075ab9d2980acae','Retain exact dual SDK control lineage')
+CONTROL_SHA256='964365804091c70207940d46859c16b1460a46a977f512781de5261b3b8fc0a4'
+
+
+
+# Pair the native test project's direct MVC package with the already verified API
+# servicing pin. Retain the original Tests archive and use the exact source and
+# restore maps; this never changes a frozen RED project or grants runtime scope.
+_TEST_MVC_PREDECESSOR='e6a61a84f1d8b44d71915700cc2e0c57364d5fae'
+_TEST_MVC_CURRENT='9a12b2553d633aef669b85dd3694a5d4aea0eaa8'
+_test_mvc_previous_transform=transformed
+_test_mvc_previous_profile=expected_profile
+_test_mvc_original,_test_mvc_native=_net11_consumer_map_successor[_NET11_GUARD_TEST_PROJECT]
+need(_test_mvc_native==_TEST_MVC_PREDECESSOR,'exact current native Tests servicing predecessor')
+_net11_consumer_map_successor[_NET11_GUARD_TEST_PROJECT]=(_test_mvc_original,_TEST_MVC_CURRENT)
+
+
+def transformed(root,name):
+    previous=_test_mvc_previous_transform(root,name)
+    if name!=_NET11_GUARD_TEST_PROJECT:return previous
+    before=b'    <PackageReference Include="Microsoft.AspNetCore.Mvc.NewtonsoftJson" Version="10.0.12" />\n'
+    after=b'    <PackageReference Include="Microsoft.AspNetCore.Mvc.NewtonsoftJson" Version="10.0.16" />\n'
+    need(blob_bytes(previous)==_TEST_MVC_PREDECESSOR and previous.count(before)==1,'exact Tests MVC servicing preimage')
+    current=previous.replace(before,after,1)
+    need(blob_bytes(current)==_TEST_MVC_CURRENT,'exact Tests MVC servicing postimage')
+    return current
+
+
+def expected_profile(root):
+    active=_test_mvc_previous_profile(root)
+    active['schemaVersion']=11
+    active['testMvcSecuritySuccessor']=dict(previousProfileGitBlob='66cf70e2b206053e39d2a634349f5d84f69387a9',
+        advisory='GHSA-ffhp-5cmr-mj35',path=_NET11_GUARD_TEST_PROJECT,
+        previousGitBlob=_TEST_MVC_PREDECESSOR,currentGitBlob=_TEST_MVC_CURRENT)
+    return active
+
+
+need(CONTROL_SHA256=='964365804091c70207940d46859c16b1460a46a977f512781de5261b3b8fc0a4','Retain exact R7 central controls')
+CONTROL_SHA256='68f8af77fc01030f87b0943cb4d5a5775fbb2ce73618a1f0310d4697c7eac67f'
+
+
+
+# Legacy inverse controls use their exact archived transport-era workflow bytes.
+# The distinct native adapter, its proof, and the historic inverse stay unchanged.
+_FROZEN_TRANSPORT_TEST='scripts/test_procurement_artifact_transport_consumer.py'
+_FROZEN_TRANSPORT_TEST_CURRENT='128db1fb1311a5d76fac62a8f2ea38be755081e7'
+_frozen_transport_archive={'archive': 'scripts/dependency-predecessors/frozen-artifact-transport-test.bin',
+ 'bytes': 4233,
+ 'gitBlob': 'f31d246ebe95b6ef82035c3b479068a0188ba0bb',
+ 'sha256': '58f7d1b5d144ed760947da987bf6cb84a5e05861c7bd1eb417d4b225231be9dc'}
+_frozen_transport_edits=[(b'import procurement_artifact_transport_consumer as transport\n',
+  b'import procurement_artifact_transport_consumer as transport\nimport procurement_dependency_consumer as dependency'
+  b'\n'),
+ (b'        self.source = (Path(__file__).resolve().parents[1] / transport.WORKFLOW).read_bytes()\n',
+  b'        # This suite proves the old transport-only inverse, not the active native workflow adapter.\n        self'
+  b'.source = dependency.archived(Path(__file__).resolve().parents[1], transport.WORKFLOW)\n        self.assertEqual('
+  b'transport.git_blob(self.source), transport.CURRENT_BLOB)\n')]
+need(_FROZEN_TRANSPORT_TEST not in (set(TRANSFORMS)|set(ARCHIVES))
+     and all(_frozen_transport_archive[k]==ORIGINAL[_FROZEN_TRANSPORT_TEST][k]
+             for k in ('bytes','sha256','gitBlob')),'exact legacy transport test archive')
+ARCHIVES[_FROZEN_TRANSPORT_TEST]=_frozen_transport_archive
+TRANSFORMS[_FROZEN_TRANSPORT_TEST]=[]
+_frozen_transport_previous_transform=transformed
+_frozen_transport_previous_profile=expected_profile
+
+
+def transformed(root,name):
+    previous=_frozen_transport_previous_transform(root,name)
+    if name!=_FROZEN_TRANSPORT_TEST:return previous
+    need(blob_bytes(previous)==ORIGINAL[name]['gitBlob'],'exact legacy artifact transport tests before fixture swap')
+    current=previous
+    for before,after in _frozen_transport_edits:
+        need(current.count(before)==1,'exact legacy artifact transport fixture edit')
+        current=current.replace(before,after,1)
+    need(blob_bytes(current)==_FROZEN_TRANSPORT_TEST_CURRENT,'exact legacy transport fixture successor')
+    return current
+
+
+def expected_profile(root):
+    active=_frozen_transport_previous_profile(root)
+    active['schemaVersion']=12
+    active['frozenArtifactTransportFixtureSuccessor']=dict(previousProfileGitBlob='c3397c4482b682ca944fb9a5dc6523d79eaa8f31',
+        path=_FROZEN_TRANSPORT_TEST,previousGitBlob=ORIGINAL[_FROZEN_TRANSPORT_TEST]['gitBlob'],
+        currentGitBlob=_FROZEN_TRANSPORT_TEST_CURRENT,verifiedTransportGitBlob='69dd38abb2b72f8b295ce1a160a68a47a2dbc89d')
+    return active
+
+
+need(CONTROL_SHA256=='68f8af77fc01030f87b0943cb4d5a5775fbb2ce73618a1f0310d4697c7eac67f','Retain exact test MVC controls')
+CONTROL_SHA256='e4e402b2d00b444e2a093bcc215db54d6603695ae8992bae619c58cd98a52e82'
+
+
+
+# Hosted native SDK 11.0.101 / runtime 11.0.1 independently witnessed the same
+# nine RED identities and outcomes. Its type-level diagnostic explicitly targets
+# System.String, while the original exact archived DTO-level evidence stays intact.
+_NATIVE_RED_VERIFY_PATH='scripts/verify-po-header-hosted-red.py'
+_NATIVE_RED_VERIFY_PREVIOUS='09bd9ff15acb1332c1986512643a8d5a16f0cedb'
+_NATIVE_RED_VERIFY_CURRENT='3fbda7b9315f54e7a5c6e5b7b4208bd5d8abb6d6'
+_native_red_edits=[(b'def binder_failure(message, stack, category, expected_failure):\n',
+  b'NATIVE_RED_SDK = "11.0.101"\nNATIVE_RED_RUNTIME = "11.0.1"\nNATIVE_RED_WORKSPACE = Path("/home/runner/work/Legacy.'
+  b'Maliev.ProcurementService/Legacy.Maliev.ProcurementService")\nNATIVE_RED_ASSEMBLY = NATIVE_RED_WORKSPACE.as_posix'
+  b'() + "/Legacy.Maliev.ProcurementService.Tests/bin/Release/net11.0/Legacy.Maliev.ProcurementService.Tests.dll"\nNA'
+  b'TIVE_RED_ADAPTER = "executor://xunit/VsTestRunner3/netcore/"\n\n\ndef require_native_red_runtime(root):\n    req'
+  b'uire(root == NATIVE_RED_WORKSPACE, "Exact native RED workspace")\n    version = subprocess.check_output(["dotnet"'
+  b', "--version"], cwd=root, timeout=10).decode().strip()\n    runtimes = subprocess.check_output(["dotnet", "--list'
+  b'-runtimes"], cwd=root, timeout=10).decode().splitlines()\n    require(version == NATIVE_RED_SDK and all(any(\n    '
+  b'    line.startswith(framework + " " + NATIVE_RED_RUNTIME + " [") for line in runtimes)\n        for framework in '
+  b'("Microsoft.NETCore.App", "Microsoft.AspNetCore.App")),\n        "Exact native SDK and serviced RED runtimes are '
+  b'required")\n    return NATIVE_RED_RUNTIME\n\n\ndef binder_failure(message, stack, category, expected_failure, na'
+  b'tive_runtime=None):\n    require(native_runtime in (None, NATIVE_RED_RUNTIME), "Only the witnessed native RED pro'
+  b'file is admitted")\n    outer_target = "System.String" if native_runtime == NATIVE_RED_RUNTIME else category["out'
+  b'erTarget"]\n'),
+ (b'+ category["outerTarget"] + ". Path: " + category["propertyPath"]\n',
+  b'+ outer_target + ". Path: " + category["propertyPath"]\n'),
+ (b'def verify_trx(root, contract):\n',
+  b'def verify_trx(root, contract, *, native_runtime=None):\n    require(native_runtime in (None, NATIVE_RED_RUNTIME)'
+  b', "Only the witnessed native RED profile is admitted")\n'),
+ (b'        method = one(definition, "./t:TestMethod")\n        require(method.get("className", "").split(",")[0] == '
+  b'contract["className"]\n',
+  b'        method = one(definition, "./t:TestMethod")\n        if native_runtime == NATIVE_RED_RUNTIME:\n            '
+  b'require(definition.get("storage") == NATIVE_RED_ASSEMBLY.lower()\n                    and method.get("codeBase") '
+  b'== NATIVE_RED_ASSEMBLY\n                    and method.get("adapterTypeName") == NATIVE_RED_ADAPTER,\n            '
+  b'        "Exact native RED assembly and adapter")\n        require(method.get("className", "").split(",")[0] == co'
+  b'ntract["className"]\n'),
+ (b'binder_failure(message_node.text or "", stack_node.text or "", category, expected_cases[name]["bindingFailure"])',
+  b'binder_failure(message_node.text or "", stack_node.text or "", category, expected_cases[name]["bindingFailure"],'
+  b' native_runtime)'),
+ (b'    require(not evidence.exists(), "Use fresh isolated RED evidence directory")\n',
+  b'    native_runtime = require_native_red_runtime(root)\n    require(not evidence.exists(), "Use fresh isolated RED'
+  b' evidence directory")\n'),
+ (b'        proof = verify_trx(evidence / "baseline-trx", contract)\n        save(evidence / "baseline-proof.json", {'
+  b'"head": head, **proof})\n',
+  b'        proof = verify_trx(evidence / "baseline-trx", contract, native_runtime=native_runtime)\n        save(evid'
+  b'ence / "baseline-proof.json", {"head": head, "nativeRedRuntime": native_runtime, **proof})\n')]
+_native_red_previous_transformed=transformed
+_native_red_previous_profile=expected_profile
+
+
+def transformed(root,name):
+    previous=_native_red_previous_transformed(root,name)
+    if name!=_NATIVE_RED_VERIFY_PATH:return previous
+    need(blob_bytes(previous)==_NATIVE_RED_VERIFY_PREVIOUS,'exact native RED evidence verifier predecessor')
+    current=previous
+    for before,after in _native_red_edits:
+        need(current.count(before)==1,'exact native RED evidence verifier transform anchor')
+        current=current.replace(before,after,1)
+    need(blob_bytes(current)==_NATIVE_RED_VERIFY_CURRENT,'exact native RED evidence verifier postimage')
+    return current
+
+
+def expected_profile(root):
+    active=_native_red_previous_profile(root)
+    active['schemaVersion']=13
+    active['nativeRedWitnessSuccessor']=dict(previousProfileGitBlob='90baf55656aa701ed578f77233ac984642f722eb',nativeSdk='11.0.101',
+        nativeRuntime='11.0.1',nativeOuterTarget='System.String',path=_NATIVE_RED_VERIFY_PATH,
+        previousGitBlob=_NATIVE_RED_VERIFY_PREVIOUS,currentGitBlob=_NATIVE_RED_VERIFY_CURRENT,
+        hostedRun='48923713168',hostedJob='150468903727',
+        nativeWitnessTrxSha256='9715b269b9adfa637468196451899ef6ae9ec622c855b4bf36d7970569c1adbc')
+    return active
+
+
+need(CONTROL_SHA256=='e4e402b2d00b444e2a093bcc215db54d6603695ae8992bae619c58cd98a52e82','Retain exact archived transport controls')
+CONTROL_SHA256='6f22c193ad126ad49ffb73b33019036bea195b1b53446c59fd91b6ec30e4bda1'
+
+
+
+# The baseline and frozen net10 receipt keep their exact recorded assembly.
+# The live candidate binds only the witnessed net11 path with the same adapter.
+_HEADER_PHASE_VERIFIER='scripts/verify-header-ignored-fields-results.py'
+_header_phase_archive={'archive': 'scripts/dependency-predecessors/header-assembly-verifier-original.bin',
+ 'bytes': 13571,
+ 'gitBlob': '009579c8ec2790bd0d0338a4fd61cb083cfdbcd6',
+ 'sha256': '8b864d1b74f500e4f64e267a533fcae775389485cb22731d1e42a8557f014b3b'}
+_header_phase_edits={'scripts/prepare-header-ignored-fields-baseline.py': {'current': 'b9bed31ba8e2cd204d0732b328c762b59e7946ef',
+                                                       'edits': [(b'                                     output / "basel'
+                                                                  b'ine-header" if phase == "candidate" else None,\n     '
+                                                                  b'                                record_proof=False)\n',
+                                                                  b'                                     output / "basel'
+                                                                  b'ine-header" if phase == "candidate" else None,\n     '
+                                                                  b'                                record_proof=False, '
+                                                                  b'native_candidate=(phase == "candidate"))\n')],
+                                                       'previous': '0bcc8b9ff1c8e0ca3bc6eeb84d06e9d8dc59372a'},
+ 'scripts/verify-header-ignored-fields-results.py': {'current': '673d971a63684fdfc23258e94ac0d6698e6d4ee6',
+                                                     'edits': [(b'def require_assembly(definition, method, manifest, phase'
+                                                                b'):\n',
+                                                                b'NATIVE_CANDIDATE_ASSEMBLY_SUFFIX = "Legacy.Maliev.Procur'
+                                                                b'ementService.Tests/bin/Release/net11.0/Legacy.Maliev.Pro'
+                                                                b'curementService.Tests.dll"\n\n\ndef require_assembly(de'
+                                                                b'finition, method, manifest, phase, *, native_candidate=F'
+                                                                b'alse):\n    require(not native_candidate or phase == "can'
+                                                                b'didate", "Native header assembly is candidate-only")\n'),
+                                                               (b'    require(bindings[phase] == expected, "Reviewed Relea'
+                                                                b'se assembly binding changed")\n    require(definition.get'
+                                                                b'("storage") == expected["storage"]\n',
+                                                                b'    require(bindings[phase] == expected, "Reviewed Relea'
+                                                                b'se assembly binding changed")\n    if native_candidat'
+                                                                b'e:\n        code_base = ASSEMBLY_WORKSPACE + "/" + NATIVE'
+                                                                b'_CANDIDATE_ASSEMBLY_SUFFIX\n        expected = {"storage"'
+                                                                b': code_base.lower(), "codeBase": code_base, "adapterType'
+                                                                b'Name": ASSEMBLY_ADAPTER}\n    require(definition.get("sto'
+                                                                b'rage") == expected["storage"]\n'),
+                                                               (b'            "Actual definition must bind exact reviewed '
+                                                                b'Release/net10.0 test assembly and adapter")\n',
+                                                                b'            "Actual definition must bind exact reviewed '
+                                                                b'Release test assembly and adapter for its immutable phas'
+                                                                b'e")\n'),
+                                                               (b'def verify(directory, manifest, phase, family, exit_code'
+                                                                b', baseline_directory=None, record_proof=True):\n',
+                                                                b'def verify(directory, manifest, phase, family, exit_code'
+                                                                b', baseline_directory=None, record_proof=True, *, native_'
+                                                                b'candidate=False):\n    require(not native_candidate or ph'
+                                                                b'ase == "candidate", "Native header assembly is candidate'
+                                                                b'-only")\n'),
+                                                               (b'        require_assembly(definition, method, manifest, p'
+                                                                b'hase)\n',
+                                                                b'        require_assembly(definition, method, manifest, p'
+                                                                b'hase, native_candidate=native_candidate)\n'),
+                                                               (b'    if record_proof:\n        path = directory / "header-'
+                                                                b'ignored-fields-proof.json"\n',
+                                                                b'    if native_candidate:\n        proof["nativeCandidateA'
+                                                                b'ssembly"] = NATIVE_CANDIDATE_ASSEMBLY_SUFFIX\n    if reco'
+                                                                b'rd_proof:\n        path = directory / "header-ignored-fie'
+                                                                b'lds-proof.json"\n'),
+                                                               (b'    proof = verify(directory, manifest, phase, family, c'
+                                                                b'ode, prior)\n',
+                                                                b'    proof = verify(directory, manifest, phase, family, c'
+                                                                b'ode, prior, native_candidate=(phase == "candidate"))\n')],
+                                                     'previous': '009579c8ec2790bd0d0338a4fd61cb083cfdbcd6'}}
+need(_HEADER_PHASE_VERIFIER not in (set(TRANSFORMS)|set(ARCHIVES))
+     and all(_header_phase_archive[k]==ORIGINAL[_HEADER_PHASE_VERIFIER][k]
+             for k in ('bytes','sha256','gitBlob')),'exact legacy header assembly verifier archive')
+ARCHIVES[_HEADER_PHASE_VERIFIER]=_header_phase_archive
+TRANSFORMS[_HEADER_PHASE_VERIFIER]=[]
+_header_phase_previous_transform=transformed
+_header_phase_previous_profile=expected_profile
+
+
+def transformed(root,name):
+    previous=_header_phase_previous_transform(root,name)
+    row=_header_phase_edits.get(name)
+    if row is None:return previous
+    need(blob_bytes(previous)==row['previous'],'exact header phase witness predecessor: '+name)
+    current=previous
+    for before,after in row['edits']:
+        need(current.count(before)==1,'exact header phase witness transform: '+name)
+        current=current.replace(before,after,1)
+    need(blob_bytes(current)==row['current'],'exact header phase witness postimage: '+name)
+    return current
+
+
+def expected_profile(root):
+    active=_header_phase_previous_profile(root)
+    active['schemaVersion']=14
+    active['headerAssemblyPhaseSuccessor']=dict(previousProfileGitBlob='198db91b28fdfb8549550ac586296725b8bdd6f6',
+        baselineFramework='net10.0',candidateFramework='net11.0',hostedRun='48923713434',hostedJob='150468904508',
+        baselineTrxSha256='de4cb20f896b4d349f00f79e1b34718643bc07587793af6d03cb9f3bca907884',
+        candidateTrxSha256='9797d44799931624c8204ddaf8155d4cd23f7c1e18852c537bef3afd982d0643',
+        postimages=[dict(path=name,previousGitBlob=row['previous'],currentGitBlob=row['current'])
+            for name,row in sorted(_header_phase_edits.items())])
+    return active
+
+
+need(CONTROL_SHA256=='6f22c193ad126ad49ffb73b33019036bea195b1b53446c59fd91b6ec30e4bda1','Retain exact native RED diagnostic controls')
+CONTROL_SHA256='6f93ede4d9d45dac83b89a9a8535cd1a4c89712218fa5c1935913b3fbd0afe8b'
+
+
+if __name__=='__main__':
+    import sys
+    need(sys.argv[1:]==['--require-live-restore-provider'],'one source-only provider proof command')
+    root=Path(__file__).resolve().parents[1]
+    authenticate_dependency(root)
+    print(json.dumps(require_live_restore_provider(root),sort_keys=True))
