@@ -55,7 +55,7 @@ class DependencyConsumerControls(unittest.TestCase):
 
     def test_exact_current_source_and_mock_metadata_admission(self):
         self.assertIs(False,self.check()['executionGranted'])
-        self.assertEqual(35,len(d.TRANSFORMS));self.assertEqual(3,len(d.DEPENDENCIES))
+        self.assertEqual(36,len(d.TRANSFORMS));self.assertEqual(3,len(d.DEPENDENCIES))
         additions={
             '.github/workflows/_build-and-test.yml',
             'Legacy.Maliev.ProcurementService.Api/Dockerfile',
@@ -69,7 +69,7 @@ class DependencyConsumerControls(unittest.TestCase):
         }
         self.assertEqual(additions,set(d._net11_archives))
         self.assertEqual(additions,set(d._net11_transform_roster))
-        self.assertEqual(35,len(d.ARCHIVES))
+        self.assertEqual(36,len(d.ARCHIVES))
         for name in additions:
             self.assertEqual(d.ORIGINAL[name],d.record(d.archived(self.root,name)))
 
@@ -180,6 +180,16 @@ class DependencyConsumerControls(unittest.TestCase):
                 self.fail('Reached unexpected provider Git command: '+str(args))
             with self.subTest(control=kind), self.assertRaisesRegex(ValueError,message):
                 d.require_live_restore_provider(self.root,git)
+
+    def test_transport_fixture_successor_keeps_archive_and_native_binding_separate(self):
+        import procurement_artifact_transport_consumer as transport
+        name=d._FROZEN_TRANSPORT_TEST
+        self.assertEqual(d.blob_bytes(d.transformed(self.root,name)),d._FROZEN_TRANSPORT_TEST_CURRENT)
+        self.assertEqual(d.record(d.archived(self.root,name)),d.ORIGINAL[name])
+        self.assertEqual(transport.git_blob(d.archived(self.root,transport.WORKFLOW)),transport.CURRENT_BLOB)
+        self.assertEqual(d.blob_bytes(d.read(self.root,transport.WORKFLOW)),d._CENTRAL_CONTRACT_CURRENT)
+        self.assertNotEqual(d._CENTRAL_CONTRACT_CURRENT,transport.CURRENT_BLOB)
+        self.assertIs(False,self.check()['executionGranted'])
 
     def test_candidate_test_project_servicing_matches_api_and_retains_archived_identity(self):
         name=d._NET11_GUARD_TEST_PROJECT

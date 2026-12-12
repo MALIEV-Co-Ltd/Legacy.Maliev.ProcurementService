@@ -2754,6 +2754,56 @@ need(CONTROL_SHA256=='964365804091c70207940d46859c16b1460a46a977f512781de5261b3b
 CONTROL_SHA256='68f8af77fc01030f87b0943cb4d5a5775fbb2ce73618a1f0310d4697c7eac67f'
 
 
+
+# Legacy inverse controls use their exact archived transport-era workflow bytes.
+# The distinct native adapter, its proof, and the historic inverse stay unchanged.
+_FROZEN_TRANSPORT_TEST='scripts/test_procurement_artifact_transport_consumer.py'
+_FROZEN_TRANSPORT_TEST_CURRENT='128db1fb1311a5d76fac62a8f2ea38be755081e7'
+_frozen_transport_archive={'archive': 'scripts/dependency-predecessors/frozen-artifact-transport-test.bin',
+ 'bytes': 4233,
+ 'gitBlob': 'f31d246ebe95b6ef82035c3b479068a0188ba0bb',
+ 'sha256': '58f7d1b5d144ed760947da987bf6cb84a5e05861c7bd1eb417d4b225231be9dc'}
+_frozen_transport_edits=[(b'import procurement_artifact_transport_consumer as transport\n',
+  b'import procurement_artifact_transport_consumer as transport\nimport procurement_dependency_consumer as dependency'
+  b'\n'),
+ (b'        self.source = (Path(__file__).resolve().parents[1] / transport.WORKFLOW).read_bytes()\n',
+  b'        # This suite proves the old transport-only inverse, not the active native workflow adapter.\n        self'
+  b'.source = dependency.archived(Path(__file__).resolve().parents[1], transport.WORKFLOW)\n        self.assertEqual('
+  b'transport.git_blob(self.source), transport.CURRENT_BLOB)\n')]
+need(_FROZEN_TRANSPORT_TEST not in (set(TRANSFORMS)|set(ARCHIVES))
+     and all(_frozen_transport_archive[k]==ORIGINAL[_FROZEN_TRANSPORT_TEST][k]
+             for k in ('bytes','sha256','gitBlob')),'exact legacy transport test archive')
+ARCHIVES[_FROZEN_TRANSPORT_TEST]=_frozen_transport_archive
+TRANSFORMS[_FROZEN_TRANSPORT_TEST]=[]
+_frozen_transport_previous_transform=transformed
+_frozen_transport_previous_profile=expected_profile
+
+
+def transformed(root,name):
+    previous=_frozen_transport_previous_transform(root,name)
+    if name!=_FROZEN_TRANSPORT_TEST:return previous
+    need(blob_bytes(previous)==ORIGINAL[name]['gitBlob'],'exact legacy artifact transport tests before fixture swap')
+    current=previous
+    for before,after in _frozen_transport_edits:
+        need(current.count(before)==1,'exact legacy artifact transport fixture edit')
+        current=current.replace(before,after,1)
+    need(blob_bytes(current)==_FROZEN_TRANSPORT_TEST_CURRENT,'exact legacy transport fixture successor')
+    return current
+
+
+def expected_profile(root):
+    active=_frozen_transport_previous_profile(root)
+    active['schemaVersion']=12
+    active['frozenArtifactTransportFixtureSuccessor']=dict(previousProfileGitBlob='c3397c4482b682ca944fb9a5dc6523d79eaa8f31',
+        path=_FROZEN_TRANSPORT_TEST,previousGitBlob=ORIGINAL[_FROZEN_TRANSPORT_TEST]['gitBlob'],
+        currentGitBlob=_FROZEN_TRANSPORT_TEST_CURRENT,verifiedTransportGitBlob='69dd38abb2b72f8b295ce1a160a68a47a2dbc89d')
+    return active
+
+
+need(CONTROL_SHA256=='68f8af77fc01030f87b0943cb4d5a5775fbb2ce73618a1f0310d4697c7eac67f','Retain exact test MVC controls')
+CONTROL_SHA256='e4e402b2d00b444e2a093bcc215db54d6603695ae8992bae619c58cd98a52e82'
+
+
 if __name__=='__main__':
     import sys
     need(sys.argv[1:]==['--require-live-restore-provider'],'one source-only provider proof command')

@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 11,
+  "schemaVersion": 12,
   "profile": "procurement-ef15-net11-current-consumer",
   "predecessorMain": "ebf0b2d77c5afde5844fdecdbb7dc53adf77393f",
   "currentChanges": [
@@ -381,6 +381,19 @@
       }
     },
     {
+      "path": "scripts/test_procurement_artifact_transport_consumer.py",
+      "predecessor": {
+        "bytes": 4233,
+        "gitBlob": "f31d246ebe95b6ef82035c3b479068a0188ba0bb",
+        "sha256": "58f7d1b5d144ed760947da987bf6cb84a5e05861c7bd1eb417d4b225231be9dc"
+      },
+      "current": {
+        "bytes": 4473,
+        "sha256": "37a0fb63d9e257f1c0026eef3d01a9a58d60d65c1f17f2c4799155454fe80ba7",
+        "gitBlob": "128db1fb1311a5d76fac62a8f2ea38be755081e7"
+      }
+    },
+    {
       "path": "scripts/test_procurement_auth_program_inputs.py",
       "predecessor": {
         "bytes": 25546,
@@ -460,6 +473,12 @@
     }
   ],
   "additionalInputs": [
+    {
+      "path": "scripts/dependency-predecessors/frozen-artifact-transport-test.bin",
+      "bytes": 4233,
+      "sha256": "58f7d1b5d144ed760947da987bf6cb84a5e05861c7bd1eb417d4b225231be9dc",
+      "gitBlob": "f31d246ebe95b6ef82035c3b479068a0188ba0bb"
+    },
     {
       "path": "scripts/dependency-predecessors/live-provider-file-metadata.bin",
       "bytes": 5370,
@@ -672,15 +691,15 @@
     },
     {
       "path": "scripts/procurement_dependency_consumer.py",
-      "bytes": 283351,
-      "sha256": "5719de32d5af4ef4883baafed913ab96a6e2263ee19f2fa06ca71caf27d02606",
-      "gitBlob": "c52fec83021f0d0eb281b9e7368aeaf58a2318d6"
+      "bytes": 286266,
+      "sha256": "43806dbe53d442efaca06791071f1d19096dfe2bdc5efd5bbfd48f1b79e66f6e",
+      "gitBlob": "9dbc333a1a72c4d73707e6f31e4722ff3f5aac99"
     },
     {
       "path": "scripts/test_procurement_dependency_consumer.py",
-      "bytes": 29768,
-      "sha256": "68f8af77fc01030f87b0943cb4d5a5775fbb2ce73618a1f0310d4697c7eac67f",
-      "gitBlob": "7ecfe74f435a2dcb0bd8910a41303fdc753e029c"
+      "bytes": 30505,
+      "sha256": "e4e402b2d00b444e2a093bcc215db54d6603695ae8992bae619c58cd98a52e82",
+      "gitBlob": "b1d9834faf5d24a90081bcccb1f77cd5a3277331"
     }
   ],
   "executionGranted": false,
@@ -986,5 +1005,12 @@
     "path": "Legacy.Maliev.ProcurementService.Tests/Legacy.Maliev.ProcurementService.Tests.csproj",
     "previousGitBlob": "e6a61a84f1d8b44d71915700cc2e0c57364d5fae",
     "currentGitBlob": "9a12b2553d633aef669b85dd3694a5d4aea0eaa8"
+  },
+  "frozenArtifactTransportFixtureSuccessor": {
+    "previousProfileGitBlob": "c3397c4482b682ca944fb9a5dc6523d79eaa8f31",
+    "path": "scripts/test_procurement_artifact_transport_consumer.py",
+    "previousGitBlob": "f31d246ebe95b6ef82035c3b479068a0188ba0bb",
+    "currentGitBlob": "128db1fb1311a5d76fac62a8f2ea38be755081e7",
+    "verifiedTransportGitBlob": "69dd38abb2b72f8b295ce1a160a68a47a2dbc89d"
   }
 }
