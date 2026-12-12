@@ -2577,3 +2577,149 @@ def expected_profile(root):
 
 need(CONTROL_SHA256=='008f3cd1bdd7e99b8184b84269f72bc3035fffb22eb7408b8b4b7fb401757f80','Retain exact provider admission controls')
 CONTROL_SHA256='f35f591edfaefb133fa7feea3a01e394e81f4b325d40c6c31075ab9d2980acae'
+
+# Central validation only; the actual Auth workflow and stored test fixtures
+# retain historical producer pins. The native central guard, its two version
+# checks and the C# contract successor are exact and independently archived.
+_CENTRAL_WORKFLOW = '.github/workflows/_build-and-test.yml'
+_CENTRAL_CONTRACT = 'Legacy.Maliev.ProcurementService.Tests/Workflows/WorkflowContractTests.cs'
+_CENTRAL_CONTRACT_CURRENT = 'ec4d915d64b461abc74fae3c77c77e9f5fb015b8'
+_central_workflow_successor = {'.github/workflows/_build-and-test.yml': {'current': '5043f355426b6e71b501141e0e5cccfde954e850',
+                                           'edits': [(b'          ref: ecb05cbbd68717e415f69df2ac488c1d323b1da3\n          pa'
+                                                      b'th: .dependencies/Legacy.Maliev.ServiceDefaults\n',
+                                                      b'          ref: 2ae77236d9c61dbe25b77693e5fd46e9c1867b65\n          fe'
+                                                      b'tch-depth: 2\n          path: .dependencies/Legacy.Maliev.ServiceDefa'
+                                                      b'ults\n',
+                                                      1),
+                                                     (b'dotnet-version: 11.0.x\n', b'dotnet-version: 11.0.101\n', 2),
+                                                     (b'      - name: Build before mandatory focused workflow checks\n       '
+                                                      b' timeout-minutes: 5\n        run: |\n',
+                                                      b'      - name: Build before mandatory focused workflow checks\n       '
+                                                      b' timeout-minutes: 5\n        run: |\n          test "$(dotnet --versio'
+                                                      b'n)" = "11.0.101"\n          dotnet --list-runtimes | grep -F \'Microso'
+                                                      b"ft.NETCore.App 11.0.1 '\n          dotnet --list-runtimes | grep -F '"
+                                                      b"Microsoft.AspNetCore.App 11.0.1 '\n          python3 -B scripts/procu"
+                                                      b'rement_dependency_consumer.py --require-live-restore-provider\n',
+                                                      1)],
+                                           'prior': 'ff18dec3c9e8d2e9c59c6f706c020f086b4d9e7c'},
+ 'Legacy.Maliev.ProcurementService.Tests/Workflows/WorkflowContractTests.cs': {'current': 'ec4d915d64b461abc74fae3c77c77e9f5fb015b8',
+                                                                               'edits': [(b'            "ref: ecb05cbbd68717'
+                                                                                          b'e415f69df2ac488c1d323b1da3",\n   '
+                                                                                          b'         "ref: main # ecb05cbbd6'
+                                                                                          b'8717e415f69df2ac488c1d323b1da3")'
+                                                                                          b';\n',
+                                                                                          b'            "ref: 2ae77236d9c61d'
+                                                                                          b'be25b77693e5fd46e9c1867b65",\n   '
+                                                                                          b'         "ref: main # 2ae77236d9'
+                                                                                          b'c61dbe25b77693e5fd46e9c1867b65")'
+                                                                                          b';\n',
+                                                                                          1),
+                                                                                         (b'        ValidateStep(\n          '
+                                                                                          b'  steps.Children[1],\n           '
+                                                                                          b' CheckoutAction,\n            new'
+                                                                                          b' Dictionary<string, string>(Stri'
+                                                                                          b'ngComparer.Ordinal)\n            '
+                                                                                          b'{\n                ["repository"]'
+                                                                                          b' = "MALIEV-Co-Ltd/Legacy.Maliev.'
+                                                                                          b'ServiceDefaults",\n              '
+                                                                                          b'  ["ref"] = "ecb05cbbd68717e415f'
+                                                                                          b'69df2ac488c1d323b1da3",\n        '
+                                                                                          b'        ["path"] = ".dependencie'
+                                                                                          b's/Legacy.Maliev.ServiceDefaults"'
+                                                                                          b',\n                ["persist-cred'
+                                                                                          b'entials"] = "false",\n           '
+                                                                                          b' });\n',
+                                                                                          b'        var defaultsInputs = new'
+                                                                                          b' Dictionary<string, string>(Stri'
+                                                                                          b'ngComparer.Ordinal)\n        {\n  '
+                                                                                          b'          ["repository"] = "MALI'
+                                                                                          b'EV-Co-Ltd/Legacy.Maliev.ServiceD'
+                                                                                          b'efaults",\n            ["ref"] = '
+                                                                                          b'historicalFixture ? "ecb05cbbd68'
+                                                                                          b'717e415f69df2ac488c1d323b1da3" :'
+                                                                                          b' "2ae77236d9c61dbe25b77693e5fd46'
+                                                                                          b'e9c1867b65",\n            ["path"'
+                                                                                          b'] = ".dependencies/Legacy.Maliev'
+                                                                                          b'.ServiceDefaults",\n            ['
+                                                                                          b'"persist-credentials"] = "false"'
+                                                                                          b',\n        };\n        if (!histor'
+                                                                                          b'icalFixture)\n            default'
+                                                                                          b'sInputs.Add("fetch-depth", "2");'
+                                                                                          b'\n        ValidateStep(steps.Chil'
+                                                                                          b'dren[1], CheckoutAction, default'
+                                                                                          b'sInputs);\n',
+                                                                                          1),
+                                                                                         (b'"11.0.x"', b'"11.0.101"', 2),
+                                                                                         (b'        RequireCommands(build, "'
+                                                                                          b'export GITHUB_ACTIONS=false\\n"\n',
+                                                                                          b'        RequireCommands(build, "'
+                                                                                          b'test \\"$(dotnet --version)\\" = \\'
+                                                                                          b'"11.0.101\\"\\n"\n            + "do'
+                                                                                          b"tnet --list-runtimes | grep -F '"
+                                                                                          b"Microsoft.NETCore.App 11.0.1 '\\n"
+                                                                                          b'"\n            + "dotnet --list-r'
+                                                                                          b"untimes | grep -F 'Microsoft.Asp"
+                                                                                          b'NetCore.App 11.0.1 \'\\n"\n        '
+                                                                                          b'    + "python3 -B scripts/procur'
+                                                                                          b'ement_dependency_consumer.py --r'
+                                                                                          b'equire-live-restore-provider\\n"\n'
+                                                                                          b'            + "export GITHUB_ACT'
+                                                                                          b'IONS=false\\n"\n',
+                                                                                          1)],
+                                                                               'prior': '89fe1cb1512f514319c6efc110ccd8fa693df369'}}
+_central_previous_transform = transformed
+_central_previous_profile = expected_profile
+
+
+def transformed(root,name):
+    previous=_central_previous_transform(root,name)
+    row=_central_workflow_successor.get(name)
+    if row is None:return previous
+    need(blob_bytes(previous)==row['prior'],'exact central validation workflow predecessor: '+name)
+    current=previous
+    for before,after,count in row['edits']:
+        need(current.count(before)==count,'exact central validation transform preimage: '+name)
+        current=current.replace(before,after,count)
+    need(blob_bytes(current)==row['current'],'exact central validation transform postimage: '+name)
+    return current
+
+
+def current_workflow_binding(candidate,path,historical,blob,git):
+    from procurement_artifact_transport_consumer import (WORKFLOW, PREVIOUS_BLOB,
+        CURRENT_BLOB, reconstruct_predecessor)
+    if path!=WORKFLOW:return historical
+    need(historical==PREVIOUS_BLOB,'Historical Auth workflow-test binding must remain exact')
+    old=archived(candidate,path)
+    need(blob_bytes(old)==CURRENT_BLOB,'exact archived Auth artifact transport current source')
+    reconstruct_predecessor(old)
+    need(blob_bytes(_central_previous_transform(candidate,path))==_NET11_AUTH_WORKFLOW_CURRENT,
+         'exact reviewed pre-central native workflow source')
+    before=read(candidate,path)
+    expected=transformed(candidate,path)
+    need(before==expected and blob_bytes(expected)==_CENTRAL_CONTRACT_CURRENT,'exact native Auth workflow source')
+    need(blob(candidate,path)==_CENTRAL_CONTRACT_CURRENT
+         and git(candidate,'rev-parse','HEAD:'+path).decode().strip()==_CENTRAL_CONTRACT_CURRENT,
+         'Current Auth artifact transport working/HEAD identity differs')
+    return _CENTRAL_CONTRACT_CURRENT
+
+
+def expected_profile(root):
+    active=_central_previous_profile(root)
+    active['schemaVersion']=10
+    active['centralWorkflowSuccessor']=dict(previousProfileGitBlob='7266a73b6ef748eafd97f5836bff08be70ce45af',
+        candidateSdk='11.0.101',candidateRuntime='11.0.1',providerCommit=_LIVE_PROVIDER_COMMIT,
+        scopedPostimages=[dict(path=name,previousGitBlob=row['prior'],currentGitBlob=row['current'])
+                          for name,row in sorted(_central_workflow_successor.items())])
+    return active
+
+
+need(CONTROL_SHA256=='f35f591edfaefb133fa7feea3a01e394e81f4b325d40c6c31075ab9d2980acae','Retain exact dual SDK control lineage')
+CONTROL_SHA256='964365804091c70207940d46859c16b1460a46a977f512781de5261b3b8fc0a4'
+
+
+if __name__=='__main__':
+    import sys
+    need(sys.argv[1:]==['--require-live-restore-provider'],'one source-only provider proof command')
+    root=Path(__file__).resolve().parents[1]
+    authenticate_dependency(root)
+    print(json.dumps(require_live_restore_provider(root),sort_keys=True))

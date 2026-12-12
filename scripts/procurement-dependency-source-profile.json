@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 9,
+  "schemaVersion": 10,
   "profile": "procurement-ef15-net11-current-consumer",
   "predecessorMain": "ebf0b2d77c5afde5844fdecdbb7dc53adf77393f",
   "currentChanges": [
@@ -11,9 +11,9 @@
         "sha256": "426f4a7e5b36a52f23b6799860b3115605af51e567659289ac27c13c982af1ad"
       },
       "current": {
-        "bytes": 10596,
-        "sha256": "c3ca1b6a8cdf4cb074eeced4cbb92956eca2c5edf6723e9fd2d80922b85e1241",
-        "gitBlob": "ff18dec3c9e8d2e9c59c6f706c020f086b4d9e7c"
+        "bytes": 10924,
+        "sha256": "d9390e2ed8f2378030cca7e99a367b57ae75d95e938cd09bca928cc4cb80d78b",
+        "gitBlob": "5043f355426b6e71b501141e0e5cccfde954e850"
       }
     },
     {
@@ -219,9 +219,9 @@
         "sha256": "8ff79ccc9e5c516d493b3295cf1dfaaf5a2ddf5156cfc452e289b9a9ccf0adfd"
       },
       "current": {
-        "bytes": 54514,
-        "sha256": "9c485fc26c0f9648d1286d465ba9abc8d94d74478cf23e84045cd09a1b74fabe",
-        "gitBlob": "89fe1cb1512f514319c6efc110ccd8fa693df369"
+        "bytes": 54986,
+        "sha256": "f246f3a939f495190aa88b23fadbea73c33665715af230f42d55e08947f5205b",
+        "gitBlob": "ec4d915d64b461abc74fae3c77c77e9f5fb015b8"
       }
     },
     {
@@ -672,15 +672,15 @@
     },
     {
       "path": "scripts/procurement_dependency_consumer.py",
-      "bytes": 268094,
-      "sha256": "6eb86abe3373c9568a23fe0e31fd253a9c1cf1e0dc8e26128bfd761e92e66262",
-      "gitBlob": "d6964a1fae16c2ca5b40353a213fc9a1fabe8068"
+      "bytes": 281388,
+      "sha256": "5e9128940dac34f0ab9d65bf99152fff939681bf2b0f75da618546f60cd40419",
+      "gitBlob": "0a039dd9f61c6972f221ecc87f3762d6416123e3"
     },
     {
       "path": "scripts/test_procurement_dependency_consumer.py",
-      "bytes": 27419,
-      "sha256": "f35f591edfaefb133fa7feea3a01e394e81f4b325d40c6c31075ab9d2980acae",
-      "gitBlob": "d4f6943cfada1ca6b93c2a3abce43202cd8bbbfe"
+      "bytes": 28605,
+      "sha256": "964365804091c70207940d46859c16b1460a46a977f512781de5261b3b8fc0a4",
+      "gitBlob": "ad8eb78167927fc88fa121aee00f3724aa76eb54"
     }
   ],
   "executionGranted": false,
@@ -959,6 +959,24 @@
         "path": ".github/workflows/procurement-supplier-ignored-audits.yml",
         "previousGitBlob": "4f4d24977359f76c3be22eeb4c41e13a6f5bfad4",
         "currentGitBlob": "786609c62984f8824d0afe13fccd88f448c6b01a"
+      }
+    ]
+  },
+  "centralWorkflowSuccessor": {
+    "previousProfileGitBlob": "7266a73b6ef748eafd97f5836bff08be70ce45af",
+    "candidateSdk": "11.0.101",
+    "candidateRuntime": "11.0.1",
+    "providerCommit": "2ae77236d9c61dbe25b77693e5fd46e9c1867b65",
+    "scopedPostimages": [
+      {
+        "path": ".github/workflows/_build-and-test.yml",
+        "previousGitBlob": "ff18dec3c9e8d2e9c59c6f706c020f086b4d9e7c",
+        "currentGitBlob": "5043f355426b6e71b501141e0e5cccfde954e850"
+      },
+      {
+        "path": "Legacy.Maliev.ProcurementService.Tests/Workflows/WorkflowContractTests.cs",
+        "previousGitBlob": "89fe1cb1512f514319c6efc110ccd8fa693df369",
+        "currentGitBlob": "ec4d915d64b461abc74fae3c77c77e9f5fb015b8"
       }
     ]
   }

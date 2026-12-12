@@ -83,7 +83,7 @@ class DependencyConsumerControls(unittest.TestCase):
 
     def test_auth_workflow_transport_requires_exact_predecessor_and_current_git(self):
         from procurement_artifact_transport_consumer import PREVIOUS_BLOB, CURRENT_BLOB, WORKFLOW
-        runtime=d._NET11_AUTH_WORKFLOW_CURRENT
+        runtime=d._CENTRAL_CONTRACT_CURRENT
         def current(root,path):return d.record(d.read(root,path))['gitBlob']
         def tree(root,*cmd):return (runtime+'\n').encode()
         self.assertEqual(runtime,d.current_workflow_binding(self.root,WORKFLOW,PREVIOUS_BLOB,current,tree))
@@ -100,6 +100,24 @@ class DependencyConsumerControls(unittest.TestCase):
                 d.current_workflow_binding(self.root,WORKFLOW,PREVIOUS_BLOB,current,tree)
         finally:
             (self.root/WORKFLOW).write_bytes(live)
+
+    def test_central_workflow_matches_exact_reviewed_provider_and_sdk_contract(self):
+        for name, row in d._central_workflow_successor.items():
+            self.assertEqual(d.record(d.archived(self.root,name)),d.ORIGINAL[name])
+            self.assertEqual(d.blob_bytes(d.transformed(self.root,name)),row['current'])
+            prior=d._central_previous_transform(self.root,name)
+            self.assertEqual(d.blob_bytes(prior),row['prior'])
+            result=d.read(self.root,name)
+            for before,after,count in reversed(row['edits']):
+                self.assertEqual(result.count(after),count)
+                result=result.replace(after,before,count)
+            self.assertEqual(result,prior)
+        workflow=d.read(self.root,d._CENTRAL_WORKFLOW)
+        self.assertIn(b'python3 -B scripts/procurement_dependency_consumer.py --require-live-restore-provider',workflow)
+        self.assertIn(b'--filter "FullyQualifiedName~ProcurementPurchaseOrderHeaderBindingTests"',workflow)
+        self.assertEqual(workflow.count(b'dotnet-version: 11.0.101'),2)
+        self.assertNotIn(b'NuGetAudit=false',workflow)
+        self.assertIs(False,self.check()['executionGranted'])
 
     def test_dual_sdk_successor_preserves_historical_source_and_case_order(self):
         self.assertEqual(set(d._dual_sdk_workflows), set(d._live_provider_workflows))

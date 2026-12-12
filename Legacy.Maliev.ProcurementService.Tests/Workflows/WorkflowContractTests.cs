@@ -215,8 +215,8 @@ public sealed class WorkflowContractTests
     public void BuildAndTest_RejectsCommentedDependencySha()
     {
         AssertMutationRejected(
-            "ref: ecb05cbbd68717e415f69df2ac488c1d323b1da3",
-            "ref: main # ecb05cbbd68717e415f69df2ac488c1d323b1da3");
+            "ref: 2ae77236d9c61dbe25b77693e5fd46e9c1867b65",
+            "ref: main # 2ae77236d9c61dbe25b77693e5fd46e9c1867b65");
     }
 
     [Fact]
@@ -555,16 +555,16 @@ internal static partial class WorkflowContractValidator
             {
                 ["persist-credentials"] = "false",
             });
-        ValidateStep(
-            steps.Children[1],
-            CheckoutAction,
-            new Dictionary<string, string>(StringComparer.Ordinal)
-            {
-                ["repository"] = "MALIEV-Co-Ltd/Legacy.Maliev.ServiceDefaults",
-                ["ref"] = "ecb05cbbd68717e415f69df2ac488c1d323b1da3",
-                ["path"] = ".dependencies/Legacy.Maliev.ServiceDefaults",
-                ["persist-credentials"] = "false",
-            });
+        var defaultsInputs = new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            ["repository"] = "MALIEV-Co-Ltd/Legacy.Maliev.ServiceDefaults",
+            ["ref"] = historicalFixture ? "ecb05cbbd68717e415f69df2ac488c1d323b1da3" : "2ae77236d9c61dbe25b77693e5fd46e9c1867b65",
+            ["path"] = ".dependencies/Legacy.Maliev.ServiceDefaults",
+            ["persist-credentials"] = "false",
+        };
+        if (!historicalFixture)
+            defaultsInputs.Add("fetch-depth", "2");
+        ValidateStep(steps.Children[1], CheckoutAction, defaultsInputs);
         ValidateStep(
             steps.Children[2],
             CheckoutAction,
@@ -581,7 +581,7 @@ internal static partial class WorkflowContractValidator
             ["use-local-maliev-dependencies"] = "true",
         };
         if (!historicalFixture)
-            sharedInputs.Add("dotnet-version", "11.0.x");
+            sharedInputs.Add("dotnet-version", "11.0.101");
         ValidateStep(steps.Children[3], SharedValidationAction, sharedInputs);
     }
 
@@ -755,13 +755,17 @@ internal static partial class WorkflowContractValidator
         if (steps.Children.Count != 11)
             throw new InvalidOperationException("Primary validation must retain the mandatory focused workflow group.");
         ValidateStep(steps.Children[3], "actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68",
-            new Dictionary<string, string>(StringComparer.Ordinal) { ["dotnet-version"] = "11.0.x" });
+            new Dictionary<string, string>(StringComparer.Ordinal) { ["dotnet-version"] = "11.0.101" });
         RequireScalarValue(RequireMapping(steps.Children[3], "focused SDK"), "name", "Set up SDK for mandatory focused workflow checks");
         var build = RequireMapping(steps.Children[4], "focused build");
         RequireStepKeys(build, "name", "timeout-minutes", "run");
         RequireScalarValue(build, "name", "Build before mandatory focused workflow checks");
         RequireScalarValue(build, "timeout-minutes", "5");
-        RequireCommands(build, "export GITHUB_ACTIONS=false\n"
+        RequireCommands(build, "test \"$(dotnet --version)\" = \"11.0.101\"\n"
+            + "dotnet --list-runtimes | grep -F 'Microsoft.NETCore.App 11.0.1 '\n"
+            + "dotnet --list-runtimes | grep -F 'Microsoft.AspNetCore.App 11.0.1 '\n"
+            + "python3 -B scripts/procurement_dependency_consumer.py --require-live-restore-provider\n"
+            + "export GITHUB_ACTIONS=false\n"
             + "dotnet restore Legacy.Maliev.ProcurementService.slnx -p:UseLocalMalievDependencies=true\n"
             + "dotnet build Legacy.Maliev.ProcurementService.slnx --configuration Release --no-restore -warnaserror -p:UseLocalMalievDependencies=true");
         var test = RequireMapping(steps.Children[5], "focused tests");
