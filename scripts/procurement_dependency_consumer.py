@@ -2382,3 +2382,139 @@ def expected_profile(root):
 
 need(CONTROL_SHA256=='1d71d2772cc6f1f94b5a5c550a77a5940aea3eecb2ef25e324352a269379e9cf','Retain exact native source guard control lineage')
 CONTROL_SHA256='046cb600c04a8529e92f12835c1c91a5b97fb70cb36235464b3e1de0369b73e6'
+
+import re
+
+# Versioned live restore provider for the six sequential source-proof lanes.
+# Archived workflow source, baseline commits and Auth/pagination ledgers stay frozen.
+_LIVE_PROVIDER_PARENT = 'ecb05cbbd68717e415f69df2ac488c1d323b1da3'
+_LIVE_PROVIDER_COMMIT = '2ae77236d9c61dbe25b77693e5fd46e9c1867b65'
+_LIVE_PROVIDER_TREE = '7ce41c19b3d28641d0957f9190fa3e6d97a77c92'
+_LIVE_PROVIDER_PROJECT = 'src/Legacy.Maliev.ServiceDefaults/Legacy.Maliev.ServiceDefaults.csproj'
+_LIVE_PROVIDER_BEFORE = '266d6463cc88d7c58177de3df280e3c4f91fa09e'
+_LIVE_PROVIDER_AFTER = '2e1b249901553afc97cea15790bd090323faae90'
+_live_provider_archives = {'.github/workflows/procurement-file-metadata-binding.yml': {'archive': 'scripts/dependency-predecessors/live-provider-file-metadata.bin',
+                                                             'bytes': 5370,
+                                                             'gitBlob': 'a69ec42ad7ca662ed8cbe47b10109ddb30b87ca3',
+                                                             'sha256': '4bd915baad206cfce16b7ac43e7dadb815bc5f6b89ed61421a4f4b068595f2f0'},
+ '.github/workflows/procurement-header-ignored-fields.yml': {'archive': 'scripts/dependency-predecessors/live-provider-header-ignored-fields.bin',
+                                                             'bytes': 6482,
+                                                             'gitBlob': '4bfecc0451accbf0a32e0b1a376a200a23dc90f5',
+                                                             'sha256': '2a5a1d6d8c9ccb57c5adcc7083b2be34127a49e7588ed0cc7c2fad19c86c05db'},
+ '.github/workflows/procurement-metadata-identity.yml': {'archive': 'scripts/dependency-predecessors/live-provider-metadata-identity.bin',
+                                                         'bytes': 6386,
+                                                         'gitBlob': 'def71e595a946d1ff7a7fe74fcc0ba640916872f',
+                                                         'sha256': '153d8b1b9491536ec4aa377c741c1efb42e1d7a381cbeaa42e8b0ee12762df2d'},
+ '.github/workflows/procurement-metadata-ignored-audits.yml': {'archive': 'scripts/dependency-predecessors/live-provider-metadata-ignored-audits.bin',
+                                                               'bytes': 6559,
+                                                               'gitBlob': '2a5864e3f15f97ffd6b8eb5335dda36cc575780e',
+                                                               'sha256': 'f143836d95615d378e28c2c0e5ba58f5c976ddbbbe4f2e9026a30aa7b35a840c'},
+ '.github/workflows/procurement-supplier-identity.yml': {'archive': 'scripts/dependency-predecessors/live-provider-supplier-identity.bin',
+                                                         'bytes': 6468,
+                                                         'gitBlob': 'b85d9a641345b69e0e2cb2f006b80511ed6b45cc',
+                                                         'sha256': '5761be7389a4eb085c84ae2eb9597c167c430c57106a919e733777765160aaa3'},
+ '.github/workflows/procurement-supplier-ignored-audits.yml': {'archive': 'scripts/dependency-predecessors/live-provider-supplier-ignored-audits.bin',
+                                                               'bytes': 6575,
+                                                               'gitBlob': '2a274d3e9c0272a76cdf5516e034a5b314ff2223',
+                                                               'sha256': 'db4acafd90548d1c8f0a11dd14e9e8f0375a799a0b3f8c6976e98372c05f9ffa'}}
+_live_provider_workflows = {'.github/workflows/procurement-file-metadata-binding.yml': 'cddc6c261fa23f253c0d60eb931a7bfea1eadbdf',
+ '.github/workflows/procurement-header-ignored-fields.yml': '7babb24e425c771d0049fb66cfa20c66a6ab2154',
+ '.github/workflows/procurement-metadata-identity.yml': '56ec2415ce00eb2686e7093f253a8dc12d4ee360',
+ '.github/workflows/procurement-metadata-ignored-audits.yml': '0a8a94bc61d790604539bcca54a25b0f4a81e7a3',
+ '.github/workflows/procurement-supplier-identity.yml': '04328bb709422320b28607601af0f45d8e9c6b7f',
+ '.github/workflows/procurement-supplier-ignored-audits.yml': '4f4d24977359f76c3be22eeb4c41e13a6f5bfad4'}
+_live_provider_hooks = {'scripts/prepare-file-metadata-baseline.py': {'current': 'be8dfbfc00ec0d97455e1fa0fde55bc6ece11ce0',
+                                               'previous': '50b4c38282e8450a2f3f63754ce576557363589d'},
+ 'scripts/prepare-header-ignored-fields-baseline.py': {'current': '0bcc8b9ff1c8e0ca3bc6eeb84d06e9d8dc59372a',
+                                                       'previous': '36fe2e78e8272cf8d1a51c47699ea3e3002e0417'},
+ 'scripts/prepare-metadata-identity-baseline.py': {'current': '98b48b359e6889673cf3685eb179267fcce6b7aa',
+                                                   'previous': 'e3bd37d105a593c11484654657f65b05a5b39d2b'},
+ 'scripts/prepare-metadata-ignored-audits-baseline.py': {'current': '356bc35838c02f53ff1f724e9af9f4627936f861',
+                                                         'previous': '2d54a849d6d555c5ee8cf13661b3c1267318ab5c'},
+ 'scripts/prepare-supplier-identity-baseline.py': {'current': 'd28b170f4adf462c00c28018f5ab9bf1d512581a',
+                                                   'previous': '4cb2850ffc64894cae9b72795dfa740ed14295f1'},
+ 'scripts/prepare-supplier-ignored-audits-baseline.py': {'current': '6d9ea2bfeca8c9c3a9df50d4ec4a4c8a39ecc3b9',
+                                                         'previous': '201036fdb58172214555d9f6ccec770ccfa85ab7'}}
+before_ref = b'          ref: ecb05cbbd68717e415f69df2ac488c1d323b1da3\n          path: .dependencies/Legacy.Maliev.ServiceDefaults\n'
+after_ref = b'          ref: 2ae77236d9c61dbe25b77693e5fd46e9c1867b65\n          fetch-depth: 2\n          path: .dependencies/Legacy.Maliev.ServiceDefaults\n'
+need(set(_live_provider_archives)==set(_live_provider_workflows)
+     and not set(_live_provider_archives).intersection(set(ARCHIVES)|set(TRANSFORMS)),
+     'exact nonoverlapping live provider workflow roster')
+for _workflow in _live_provider_workflows:
+    _record=_live_provider_archives[_workflow]
+    need(all(_record[k]==ORIGINAL[_workflow][k] for k in ('bytes','sha256','gitBlob')),
+         'exact live provider predecessor archived: '+_workflow)
+    # The original transform engine consumes an exact checked line replacement.
+    # Read the sealed archived checkout to locate the unique line, then require its
+    # preimage and final content address independently below.
+ARCHIVES.update(_live_provider_archives)
+TRANSFORMS.update({name:[] for name in _live_provider_workflows})
+_previous_live_provider_transform = transformed
+_previous_live_provider_profile = expected_profile
+
+
+def transformed(root,name):
+    previous=_previous_live_provider_transform(root,name)
+    if name in _live_provider_workflows:
+        need(previous.count(before_ref)==1,'exact live provider workflow preimage: '+name)
+        current=previous.replace(before_ref,after_ref,1)
+        need(blob_bytes(current)==_live_provider_workflows[name],'exact live provider workflow postimage: '+name)
+        return current
+    row=_live_provider_hooks.get(name)
+    if row is None:return previous
+    point=b'    candidate = pathlib.Path(__file__).resolve().parents[1]\n    authenticate_dependency(candidate, git)\n'
+    found=re.search(rb'^    (?:target_proof|path) = output / \("source-binding-after.json"',previous,re.MULTILINE)
+    need(blob_bytes(previous)==row['previous'] and previous.count(point)==1 and found is not None,
+         'exact live provider hook preimage: '+name)
+    old_check=f'        "Legacy.Maliev.ServiceDefaults": "{_LIVE_PROVIDER_PARENT}",\n'.encode()
+    current=previous.replace(point,point+b'    live_provider = require_live_restore_provider(candidate, git)\n',1)
+    current=current.replace(found.group(),b'    proof["liveRestoreProvider"] = live_provider\n'+found.group(),1)
+    current=current.replace(old_check,b'',1)
+    current=b'from procurement_dependency_consumer import require_live_restore_provider\n'+current
+    need(blob_bytes(current)==row['current'],'exact live provider hook postimage: '+name)
+    return current
+
+
+def require_live_restore_provider(root,git=None):
+    query=git or metadata_git
+    candidate=Path(root).resolve()
+    provider=candidate/'.dependencies'/'Legacy.Maliev.ServiceDefaults'
+    need(provider.is_dir() and provider.resolve()==provider
+         and not provider.is_symlink() and not (hasattr(provider,'is_junction') and provider.is_junction()),
+         'provider checkout must be inside the authenticated workspace')
+    need(query(provider,'rev-parse','HEAD','HEAD^','HEAD^{tree}').decode().splitlines()
+         == [_LIVE_PROVIDER_COMMIT,_LIVE_PROVIDER_PARENT,_LIVE_PROVIDER_TREE],
+         'live provider commit, exact parent and tree')
+    need(not query(provider,'status','--porcelain','--untracked-files=all'),'clean live provider checkout')
+    need(query(provider,'diff','--name-status','HEAD^','HEAD','--').decode().splitlines()
+         == ['M\t'+_LIVE_PROVIDER_PROJECT],'sole live provider project path changed')
+    need(query(provider,'rev-parse','HEAD^:'+_LIVE_PROVIDER_PROJECT,'HEAD:'+_LIVE_PROVIDER_PROJECT).decode().splitlines()
+         == [_LIVE_PROVIDER_BEFORE,_LIVE_PROVIDER_AFTER],'exact live provider project Git identities')
+    previous=query(provider,'show','HEAD^:'+_LIVE_PROVIDER_PROJECT)
+    current=read(provider,_LIVE_PROVIDER_PROJECT)
+    anchor=b'    <PackageReference Include="System.IdentityModel.Tokens.Jwt" Version="8.23.0" />\n'
+    addition=b'    <PackageReference Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />\n'
+    need(blob_bytes(previous)==_LIVE_PROVIDER_BEFORE and previous.count(anchor)==1
+         and current==previous.replace(anchor,anchor+addition,1)
+         and blob_bytes(current)==_LIVE_PROVIDER_AFTER,'only the exact patched Bcl reference is added')
+    return dict(commit=_LIVE_PROVIDER_COMMIT,parent=_LIVE_PROVIDER_PARENT,tree=_LIVE_PROVIDER_TREE,
+                projectGitBlob=_LIVE_PROVIDER_AFTER,advisory='GHSA-jhxf-6qff-p2jg')
+
+
+def expected_profile(root):
+    active=_previous_live_provider_profile(root)
+    active['schemaVersion']=8
+    active['liveRestoreProviderSuccessor']=dict(previousProfileGitBlob='93e0e56ec2267b2b0a9c0b6968af2cb7b9ae6f58',
+        advisory='GHSA-jhxf-6qff-p2jg',providerCommit=_LIVE_PROVIDER_COMMIT,
+        providerParent=_LIVE_PROVIDER_PARENT,providerTree=_LIVE_PROVIDER_TREE,
+        liveWorkflowPostimages=[dict(path=name,currentGitBlob=value) for name,value in sorted(_live_provider_workflows.items())],
+        candidateHookPostimages=[dict(path=name,previousGitBlob=row['previous'],currentGitBlob=row['current'])
+            for name,row in sorted(_live_provider_hooks.items())])
+    return active
+
+
+need(CONTROL_SHA256=='046cb600c04a8529e92f12835c1c91a5b97fb70cb36235464b3e1de0369b73e6','Retain exact MVC servicing control lineage')
+CONTROL_SHA256='8fe37c2fd25b4c7ab8ec250bac2975fe583d0fdce6c0bca2780dc324b9d206d6'
+
+need(CONTROL_SHA256=='8fe37c2fd25b4c7ab8ec250bac2975fe583d0fdce6c0bca2780dc324b9d206d6','Retain exact provider-source controls')
+CONTROL_SHA256='008f3cd1bdd7e99b8184b84269f72bc3035fffb22eb7408b8b4b7fb401757f80'

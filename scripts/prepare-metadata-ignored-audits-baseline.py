@@ -1,3 +1,4 @@
+from procurement_dependency_consumer import require_live_restore_provider
 from procurement_dependency_consumer import (dependency_runtime_blob, dependency_consumer_inputs,
     require_dependency_runtime, current_dependency_script_binding, authenticate_dependency)
 from procurement_dependency_consumer import current_workflow_binding, require_native_compiled_test_successors
@@ -262,6 +263,7 @@ def require_bucket_test(candidate, baseline):
 def prepare(baseline, manifest_path, verify_only=False):
     candidate = pathlib.Path(__file__).resolve().parents[1]
     authenticate_dependency(candidate, git)
+    live_provider = require_live_restore_provider(candidate, git)
     budget = [MAX_OPERATION_BYTES]
     raw_manifest = read_bounded(manifest_path, MAX_JSON_BYTES, budget)
     require(raw_manifest == git(candidate, "show", "HEAD:docs/procurement-metadata-ignored-audits-contract.json"),
@@ -367,7 +369,6 @@ def prepare(baseline, manifest_path, verify_only=False):
                 "Accepted owned resource/admission implementation changed")
     require_script_bindings(candidate, manifest)
     for dependency, expected in {
-        "Legacy.Maliev.ServiceDefaults": "ecb05cbbd68717e415f69df2ac488c1d323b1da3",
         "Legacy.Maliev.CompatibilityContracts": "78e48ffc4ee000df0510cba5e7c7a3c4c4d539d7",
     }.items():
         require(git(candidate / ".dependencies" / dependency, "rev-parse", "HEAD").decode().strip() == expected,
@@ -406,6 +407,7 @@ def prepare(baseline, manifest_path, verify_only=False):
                                      record_proof=False)
             require(decode_json(read_bounded(directory / "metadata-ignored-audits-proof.json", MAX_JSON_BYTES, budget)) == actual,
                     "Final raw strict result proof changed after qualification")
+    proof["liveRestoreProvider"] = live_provider
     target_proof = output / ("source-binding-after.json" if verify_only else "source-binding-before.json")
     if target_proof.exists():
         require(decode_json(read_bounded(target_proof, MAX_JSON_BYTES, budget)) == proof,

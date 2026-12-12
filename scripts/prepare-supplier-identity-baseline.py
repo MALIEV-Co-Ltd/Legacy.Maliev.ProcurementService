@@ -1,3 +1,4 @@
+from procurement_dependency_consumer import require_live_restore_provider
 from procurement_dependency_consumer import (dependency_runtime_blob, dependency_consumer_inputs,
     require_dependency_runtime, current_dependency_script_binding, authenticate_dependency)
 """Bind the original supplier identity harnesses to immutable e885 main."""
@@ -156,6 +157,7 @@ def require_phase(output, phase, family, budget):
 def prepare(baseline, manifest_path, verify_only=False):
     candidate = pathlib.Path(__file__).resolve().parents[1]
     authenticate_dependency(candidate, git)
+    live_provider = require_live_restore_provider(candidate, git)
     budget = [MAX_OPERATION_BYTES]
     raw_manifest = read_bounded(manifest_path, MAX_JSON_BYTES, budget)
     require(raw_manifest == git(candidate, "show", "HEAD:docs/procurement-supplier-identity-contract.json"), "Manifest differs from candidate HEAD")
@@ -222,6 +224,7 @@ def prepare(baseline, manifest_path, verify_only=False):
     if verify_only:
         proof["phases"] = [require_phase(output, phase, family, budget)
                            for phase in ("baseline", "candidate") for family in TESTS]
+    proof["liveRestoreProvider"] = live_provider
     path = output / ("source-binding-after.json" if verify_only else "source-binding-before.json")
     if path.exists():
         require(decode_json(read_bounded(path, MAX_JSON_BYTES, budget)) == proof, "Preserved source proof changed")

@@ -55,7 +55,7 @@ class DependencyConsumerControls(unittest.TestCase):
 
     def test_exact_current_source_and_mock_metadata_admission(self):
         self.assertIs(False,self.check()['executionGranted'])
-        self.assertEqual(29,len(d.TRANSFORMS));self.assertEqual(3,len(d.DEPENDENCIES))
+        self.assertEqual(35,len(d.TRANSFORMS));self.assertEqual(3,len(d.DEPENDENCIES))
         additions={
             '.github/workflows/_build-and-test.yml',
             'Legacy.Maliev.ProcurementService.Api/Dockerfile',
@@ -69,7 +69,7 @@ class DependencyConsumerControls(unittest.TestCase):
         }
         self.assertEqual(additions,set(d._net11_archives))
         self.assertEqual(additions,set(d._net11_transform_roster))
-        self.assertEqual(29,len(d.ARCHIVES))
+        self.assertEqual(35,len(d.ARCHIVES))
         for name in additions:
             self.assertEqual(d.ORIGINAL[name],d.record(d.archived(self.root,name)))
 
@@ -100,6 +100,49 @@ class DependencyConsumerControls(unittest.TestCase):
                 d.current_workflow_binding(self.root,WORKFLOW,PREVIOUS_BLOB,current,tree)
         finally:
             (self.root/WORKFLOW).write_bytes(live)
+
+    def test_live_provider_hook_and_workflow_use_separate_exact_build_input(self):
+        prior = d._LIVE_PROVIDER_PARENT
+        active = d._LIVE_PROVIDER_COMMIT
+        self.assertNotEqual(prior, active)
+        self.assertEqual(6, len(d._live_provider_workflows))
+        for name, current in d._live_provider_workflows.items():
+            with self.subTest(path=name):
+                self.assertIn(prior.encode(), d.archived(self.root, name))
+                self.assertNotIn(active.encode(), d.archived(self.root, name))
+                self.assertEqual(current, d.blob_bytes(d.transformed(self.root, name)))
+                self.assertNotIn(prior.encode(), d.read(self.root, name))
+                self.assertEqual(d.record(d.archived(self.root, name)),d.ORIGINAL[name])
+        self.assertEqual(6, len(d._live_provider_hooks))
+        for name in d._live_provider_hooks:
+            current=d.read(self.root,name)
+            self.assertIn(b'proof["liveRestoreProvider"] = live_provider',current)
+            self.assertIn(b'live_provider = require_live_restore_provider(candidate, git)',current)
+        with self.assertRaisesRegex(ValueError,'provider checkout must be inside'):
+            d.require_live_restore_provider(self.root,lambda *_: b'')
+
+    def test_live_provider_fails_closed_on_wrong_parent_dirty_or_extra_change(self):
+        root=self.root/'.dependencies'/'Legacy.Maliev.ServiceDefaults'
+        root.mkdir(parents=True)
+        expected={
+            'parent': 'live provider commit, exact parent and tree',
+            'dirty': 'clean live provider checkout',
+            'extra': 'sole live provider project path changed',
+        }
+        for kind,message in expected.items():
+            def git(repo,*args):
+                self.assertEqual(repo,root.resolve())
+                if args[0]=='rev-parse':
+                    parent='0'*40 if kind=='parent' else d._LIVE_PROVIDER_PARENT
+                    return ('\n'.join((d._LIVE_PROVIDER_COMMIT,parent,d._LIVE_PROVIDER_TREE))+'\n').encode()
+                if args[0]=='status':
+                    return b'?? unexpected\n' if kind=='dirty' else b''
+                if args[0]=='diff':
+                    self.assertEqual(kind,'extra')
+                    return ('M\t'+d._LIVE_PROVIDER_PROJECT+'\nA\tunrelated\n').encode()
+                self.fail('Reached unexpected provider Git command: '+str(args))
+            with self.subTest(control=kind), self.assertRaisesRegex(ValueError,message):
+                d.require_live_restore_provider(self.root,git)
 
     def test_mvc_security_successor_keeps_exact_runtime_and_historical_inputs(self):
         name=d._MVC_SECURITY_PROJECT
