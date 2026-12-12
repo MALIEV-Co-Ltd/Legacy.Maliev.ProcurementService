@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 3,
+  "schemaVersion": 4,
   "profile": "procurement-ef15-net11-current-consumer",
   "predecessorMain": "ebf0b2d77c5afde5844fdecdbb7dc53adf77393f",
   "currentChanges": [
@@ -167,9 +167,9 @@
         "sha256": "e9c5f5a94e6555e055907187bbc792ade61c0f863441b1b798a0c8c6f2d82d82"
       },
       "current": {
-        "bytes": 29838,
-        "sha256": "fb73123da0b5ecd2d24c0def16d3e350d7b12797ce66b24c962e2f573be85410",
-        "gitBlob": "182211e0f316cae20d36c4e79381c1f559a49db1"
+        "bytes": 29877,
+        "sha256": "9be8f8b7be10840aba5986d48377db2cf571e75384916c149877e463aae1f075",
+        "gitBlob": "bded35ad91c628421417363e018fb66e3b48d7ad"
       }
     },
     {
@@ -193,9 +193,9 @@
         "sha256": "783ef496eca1ac96bc440b77d26ac797a3f4b6f32bc4cece834d2815b9f96381"
       },
       "current": {
-        "bytes": 27885,
-        "sha256": "58f7731f0f9e3c0e9ad81eeadc7f74d577e8822cf522fe6f4258bccbd2bfa419",
-        "gitBlob": "11113a69f002f65087b0866a0c1d014c3f6e76ad"
+        "bytes": 27924,
+        "sha256": "9eef7d539663927cea25444a62fe54e19a1f33675058ca16bb75e7d4d583a067",
+        "gitBlob": "11054cae78c74e4d58e417b10348bd8f45212444"
       }
     },
     {
@@ -219,9 +219,9 @@
         "sha256": "9e06de12b2d0c995a57f1a081b3c21fc3bf8c08059a76e5557c0c671a550e7cf"
       },
       "current": {
-        "bytes": 28650,
-        "sha256": "141bc40458e69c8daff0a61f6e9015f99e724cf96c01f64015452fa283544320",
-        "gitBlob": "aac9f469ae5e34f6da480c7126ee0fddae56e1bd"
+        "bytes": 28689,
+        "sha256": "03032a352c5bf99d6a53065a8c93200661980e683d0f63dd278b12479aad78fd",
+        "gitBlob": "336f558657c732be6ebbfb90727c86aae3b7b2d5"
       }
     },
     {
@@ -558,15 +558,15 @@
     },
     {
       "path": "scripts/procurement_dependency_consumer.py",
-      "bytes": 237617,
-      "sha256": "41c24766e9491517d83e76317fd9c3460d51f006ec4a15d49dde0e51b1487d0c",
-      "gitBlob": "58f197bcc1de8b4f61d1986451f006372eba1378"
+      "bytes": 240877,
+      "sha256": "7677d352c98a5f18c8f1e08add70b5de1477ad5da93f7e8b9bd9e428cc9981e3",
+      "gitBlob": "cbcf4c71530cf23df1fd8fb4d473ec76c3a06b0f"
     },
     {
       "path": "scripts/test_procurement_dependency_consumer.py",
-      "bytes": 17041,
-      "sha256": "366f0bc51dc3fcfc9c7141e0109ea4a40b0b7fbe9223a61a16c389fe5324673f",
-      "gitBlob": "2f9f1669acae0170d3f78201a5a5740879f52fd4"
+      "bytes": 19231,
+      "sha256": "d50f6a61f2e9ab4aa7da855c898c26541afef8e95f4d948ba355fb5f15ef4ee9",
+      "gitBlob": "a090343e7bb03b69390d8dc85d0992198ddaab76"
     }
   ],
   "executionGranted": false,
@@ -641,6 +641,35 @@
         "path": "Legacy.Maliev.ProcurementService.Tests/Legacy.Maliev.ProcurementService.Tests.csproj",
         "previousGitBlob": "af7ca6ae938ae85cac598a75852e38863fa6912a",
         "currentGitBlob": "e6a61a84f1d8b44d71915700cc2e0c57364d5fae"
+      }
+    ]
+  },
+  "net11CandidateGuardSuccessor": {
+    "previousProfileGitBlob": "a245895214ef9ecc4a583d4ba1fa0e8861180e9b",
+    "candidateTestProject": {
+      "previousGitBlob": "af7ca6ae938ae85cac598a75852e38863fa6912a",
+      "currentGitBlob": "e6a61a84f1d8b44d71915700cc2e0c57364d5fae"
+    },
+    "productionRosterAdditions": [
+      "Legacy.Maliev.ProcurementService.Api/Dockerfile",
+      "Legacy.Maliev.ProcurementService.Application/Legacy.Maliev.ProcurementService.Application.csproj",
+      "Legacy.Maliev.ProcurementService.Domain/Legacy.Maliev.ProcurementService.Domain.csproj"
+    ],
+    "candidateHookPostimages": [
+      {
+        "path": "scripts/prepare-header-ignored-fields-baseline.py",
+        "previousGitBlob": "182211e0f316cae20d36c4e79381c1f559a49db1",
+        "currentGitBlob": "bded35ad91c628421417363e018fb66e3b48d7ad"
+      },
+      {
+        "path": "scripts/prepare-metadata-ignored-audits-baseline.py",
+        "previousGitBlob": "11113a69f002f65087b0866a0c1d014c3f6e76ad",
+        "currentGitBlob": "11054cae78c74e4d58e417b10348bd8f45212444"
+      },
+      {
+        "path": "scripts/prepare-supplier-ignored-audits-baseline.py",
+        "previousGitBlob": "aac9f469ae5e34f6da480c7126ee0fddae56e1bd",
+        "currentGitBlob": "336f558657c732be6ebbfb90727c86aae3b7b2d5"
       }
     ]
   }

@@ -73,6 +73,30 @@ class DependencyConsumerControls(unittest.TestCase):
         for name in additions:
             self.assertEqual(d.ORIGINAL[name],d.record(d.archived(self.root,name)))
 
+    def test_current_candidate_test_project_accepts_only_reviewed_predecessor(self):
+        path='Legacy.Maliev.ProcurementService.Tests/Legacy.Maliev.ProcurementService.Tests.csproj'
+        prior,current=d._net11_consumer_map_successor[path]
+        self.assertEqual(current,d.dependency_runtime_blob(path,prior))
+        for bad in (current,'69b4ebf74c1a85d0949321360e81105db0f671a6','0'*40,None):
+            with self.assertRaisesRegex(ValueError,'exact current candidate test project preimage'):
+                d.dependency_runtime_blob(path,bad)
+
+    def test_candidate_guard_successor_hooks_cannot_be_resealed(self):
+        for name in d._net11_guard_successor:
+            with self.subTest(path=name):
+                current=d.read(self.root,name)
+                profile=self.profile()
+                head=self.git_rows[name]
+                try:
+                    self.reseal(name,current.replace(b'dependency_runtime_blob(TEST_PROJECT, manifest["joinTestProject"]["gitBlob"])',b'manifest["joinTestProject"]["gitBlob"]'))
+                    with self.assertRaisesRegex(ValueError,'fixed current source'):
+                        self.check()
+                finally:
+                    (self.root/name).write_bytes(current)
+                    self.git_rows[name]=head
+                    self.save(profile)
+                self.assertNotEqual(d.archived(self.root,name),current)
+
     def test_new_transform_paths_reject_resealed_working_edits_and_wrong_head(self):
         for path in sorted(d._net11_archives):
             with self.subTest(path=path):
@@ -119,7 +143,18 @@ class DependencyConsumerControls(unittest.TestCase):
                     for path,value in current.items():self.assertEqual(value.split()[-1],d.canonical_blob(path,d.read(self.root,path)))
                     api=guard.BUILD_PROJECT
                     self.assertEqual(d.DEPENDENCIES[api]['after'],d.dependency_runtime_blob(api,manifest['buildProject']['gitBlob']))
-                self.assertEqual({'Legacy.Maliev.ProcurementService.Data/Legacy.Maliev.ProcurementService.Data.csproj'},d.require_dependency_runtime(self.root,actual,self.git))
+                runtime=d.require_dependency_runtime(self.root,actual,self.git)
+                self.assertEqual({
+                    'Legacy.Maliev.ProcurementService.Api/Dockerfile',
+                    'Legacy.Maliev.ProcurementService.Application/Legacy.Maliev.ProcurementService.Application.csproj',
+                    'Legacy.Maliev.ProcurementService.Data/Legacy.Maliev.ProcurementService.Data.csproj',
+                    'Legacy.Maliev.ProcurementService.Domain/Legacy.Maliev.ProcurementService.Domain.csproj',
+                },runtime)
+                project='Legacy.Maliev.ProcurementService.Tests/Legacy.Maliev.ProcurementService.Tests.csproj'
+                self.assertNotIn(project,runtime)
+                binding=manifest.get('candidateJoinTestProject',manifest.get('joinTestProject'))
+                if binding is not None:
+                    self.assertEqual(actual(self.root,project),d.dependency_runtime_blob(project,binding['gitBlob']))
                 if hasattr(guard,'require_script_bindings'):
                     # Original function also queries rev-parse; use a bounded
                     # pure fixture callback for those exact paths, not real HEAD.

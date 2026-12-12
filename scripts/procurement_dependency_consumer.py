@@ -2161,3 +2161,62 @@ def expected_profile(root):
 
 need(CONTROL_SHA256=='0fcd3f3210f3d7fbde4e84a3e3cf015ea789f380eeac7ee643a6da1ea1a9647e','Retain the exact .NET 11 control lineage')
 CONTROL_SHA256='366f0bc51dc3fcfc9c7141e0109ea4a40b0b7fbe9223a61a16c389fe5324673f'
+
+
+# Bind the authenticated native candidate at the six predecessor proof lanes.
+# Reuse the original archived scripts; their historical views never invoke this adapter.
+_net11_guard_successor = {'scripts/prepare-header-ignored-fields-baseline.py': {'current': 'bded35ad91c628421417363e018fb66e3b48d7ad',
+                                                       'prior': '182211e0f316cae20d36c4e79381c1f559a49db1'},
+ 'scripts/prepare-metadata-ignored-audits-baseline.py': {'current': '11054cae78c74e4d58e417b10348bd8f45212444',
+                                                         'prior': '11113a69f002f65087b0866a0c1d014c3f6e76ad'},
+ 'scripts/prepare-supplier-ignored-audits-baseline.py': {'current': '336f558657c732be6ebbfb90727c86aae3b7b2d5',
+                                                         'prior': 'aac9f469ae5e34f6da480c7126ee0fddae56e1bd'}}
+_net11_consumer_transformed = transformed
+_net11_consumer_profile = expected_profile
+_net11_package_runtime_blob = dependency_runtime_blob
+_net11_package_runtime_paths = require_dependency_runtime
+_NET11_GUARD_TEST_PROJECT = 'Legacy.Maliev.ProcurementService.Tests/Legacy.Maliev.ProcurementService.Tests.csproj'
+
+
+def transformed(root,name):
+    previous=_net11_consumer_transformed(root,name)
+    row=_net11_guard_successor.get(name)
+    if row is None:return previous
+    before=b'    require(blob(candidate, TEST_PROJECT) == manifest["joinTestProject"]["gitBlob"]\n'
+    after=b'    require(blob(candidate, TEST_PROJECT) == dependency_runtime_blob(TEST_PROJECT, manifest["joinTestProject"]["gitBlob"])\n'
+    need(blob_bytes(previous)==row['prior'] and previous.count(before)==1,'exact candidate guard hook preimage: '+name)
+    current=previous.replace(before,after,1)
+    need(blob_bytes(current)==row['current'],'exact candidate guard hook postimage: '+name)
+    return current
+
+
+def dependency_runtime_blob(path,previous):
+    if path!=_NET11_GUARD_TEST_PROJECT:return _net11_package_runtime_blob(path,previous)
+    before,after=_net11_consumer_map_successor[path]
+    need(previous==before,'exact current candidate test project preimage')
+    return after
+
+
+def require_dependency_runtime(candidate,blob=None,git=None):
+    existing=_net11_package_runtime_paths(candidate,blob,git)
+    return existing | (set(_net11_consumer_map_successor)-{_NET11_GUARD_TEST_PROJECT})
+
+
+def expected_profile(root):
+    active=_net11_consumer_profile(root)
+    active['schemaVersion']=4
+    active['net11CandidateGuardSuccessor']={
+        'previousProfileGitBlob':'a245895214ef9ecc4a583d4ba1fa0e8861180e9b',
+        'candidateTestProject': dict(zip(('previousGitBlob','currentGitBlob'),_net11_consumer_map_successor[_NET11_GUARD_TEST_PROJECT])),
+        'productionRosterAdditions': sorted(set(_net11_consumer_map_successor)-{_NET11_GUARD_TEST_PROJECT}),
+        'candidateHookPostimages': [
+            dict(path=name,previousGitBlob=row['prior'],currentGitBlob=row['current'])
+            for name,row in sorted(_net11_guard_successor.items())
+        ],
+    }
+    return active
+
+
+need(CONTROL_SHA256=='366f0bc51dc3fcfc9c7141e0109ea4a40b0b7fbe9223a61a16c389fe5324673f',
+     'Retain exact .NET 11 inventory control lineage')
+CONTROL_SHA256='d50f6a61f2e9ab4aa7da855c898c26541afef8e95f4d948ba355fb5f15ef4ee9'

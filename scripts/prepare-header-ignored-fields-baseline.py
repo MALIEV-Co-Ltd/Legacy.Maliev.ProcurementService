@@ -343,7 +343,7 @@ def prepare(baseline, manifest_path, verify_only=False):
             and read_bounded(candidate / FIXTURE, MAX_SOURCE_BYTES, budget)
             == read_bounded(baseline / FIXTURE, MAX_SOURCE_BYTES, budget)
             == git(baseline, "show", BASE + ":" + FIXTURE), "Frozen public fixture differs")
-    require(blob(candidate, TEST_PROJECT) == manifest["joinTestProject"]["gitBlob"]
+    require(blob(candidate, TEST_PROJECT) == dependency_runtime_blob(TEST_PROJECT, manifest["joinTestProject"]["gitBlob"])
             and blob(baseline, TEST_PROJECT) == manifest["baseInputs"][TEST_PROJECT].split()[-1]
             and read_bounded(baseline / TEST_PROJECT, MAX_SOURCE_BYTES, budget)
             == git(baseline, "show", BASE + ":" + TEST_PROJECT),
