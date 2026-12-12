@@ -58,8 +58,16 @@ jobs:
           persist-credentials: false
       - name: Set up accepted SDK
         uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68
+        env:
+          DOTNET_INSTALL_DIR: ${{ runner.temp }}/procurement-dotnet10
         with:
-          dotnet-version: 10.0.x
+          dotnet-version: '10.0.405'
+      - name: Verify active historical SDK and security-serviced runtime
+        run: |
+          test "$(command -v dotnet)" = "$RUNNER_TEMP/procurement-dotnet10/dotnet"
+          test "$(dotnet --version)" = "10.0.405"
+          dotnet --list-runtimes | grep -F 'Microsoft.NETCore.App 10.0.16 '
+          dotnet --list-runtimes | grep -F 'Microsoft.AspNetCore.App 10.0.16 '
       - name: Require result and source-receipt controls in both Python modes
         timeout-minutes: 2
         run: |
@@ -83,6 +91,18 @@ jobs:
       - name: Require exact baseline6 passes and10 typed source failures
         timeout-minutes: 2
         run: python3 -B scripts/verify-file-metadata-binding-results.py file-metadata-results/baseline baseline "$(cat file-metadata-results/baseline/test-exit-code.txt)"
+      - name: Set up isolated candidate SDK
+        uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68
+        env:
+          DOTNET_INSTALL_DIR: ${{ runner.temp }}/procurement-dotnet11
+        with:
+          dotnet-version: '11.0.101'
+      - name: Verify active candidate SDK and security-serviced runtime
+        run: |
+          test "$(command -v dotnet)" = "$RUNNER_TEMP/procurement-dotnet11/dotnet"
+          test "$(dotnet --version)" = "11.0.101"
+          dotnet --list-runtimes | grep -F 'Microsoft.NETCore.App 11.0.1 '
+          dotnet --list-runtimes | grep -F 'Microsoft.AspNetCore.App 11.0.1 '
       - name: Build reviewed candidate before execution
         timeout-minutes: 5
         run: |

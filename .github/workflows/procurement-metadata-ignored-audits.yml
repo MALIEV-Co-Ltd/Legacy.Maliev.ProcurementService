@@ -62,8 +62,16 @@ jobs:
           persist-credentials: false
       - name: Set up accepted SDK
         uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68
+        env:
+          DOTNET_INSTALL_DIR: ${{ runner.temp }}/procurement-dotnet10
         with:
-          dotnet-version: 10.0.x
+          dotnet-version: '10.0.405'
+      - name: Verify active historical SDK and security-serviced runtime
+        run: |
+          test "$(command -v dotnet)" = "$RUNNER_TEMP/procurement-dotnet10/dotnet"
+          test "$(dotnet --version)" = "10.0.405"
+          dotnet --list-runtimes | grep -F 'Microsoft.NETCore.App 10.0.16 '
+          dotnet --list-runtimes | grep -F 'Microsoft.AspNetCore.App 10.0.16 '
       - name: Bind identical332 harness and exact source inputs
         timeout-minutes: 2
         run: python3 -B scripts/prepare-metadata-ignored-audits-baseline.py .metadata-ignored-audits-baseline docs/procurement-metadata-ignored-audits-contract.json
@@ -91,6 +99,18 @@ jobs:
       - name: Require exact source-forecast baseline identities and causal failures
         timeout-minutes: 2
         run: python3 -B scripts/verify-metadata-ignored-audits-results.py metadata-ignored-audits-results/baseline-audits baseline audits "$(cat metadata-ignored-audits-results/baseline-audits/test-exit-code.txt)"
+      - name: Set up isolated candidate SDK
+        uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68
+        env:
+          DOTNET_INSTALL_DIR: ${{ runner.temp }}/procurement-dotnet11
+        with:
+          dotnet-version: '11.0.101'
+      - name: Verify active candidate SDK and security-serviced runtime
+        run: |
+          test "$(command -v dotnet)" = "$RUNNER_TEMP/procurement-dotnet11/dotnet"
+          test "$(dotnet --version)" = "11.0.101"
+          dotnet --list-runtimes | grep -F 'Microsoft.NETCore.App 11.0.1 '
+          dotnet --list-runtimes | grep -F 'Microsoft.AspNetCore.App 11.0.1 '
       - name: Require candidate build resource admission
         timeout-minutes: 1
         run: python3 -B scripts/require-metadata-identity-admission.py metadata-ignored-audits-results candidate-build

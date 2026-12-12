@@ -101,6 +101,25 @@ class DependencyConsumerControls(unittest.TestCase):
         finally:
             (self.root/WORKFLOW).write_bytes(live)
 
+    def test_dual_sdk_successor_preserves_historical_source_and_case_order(self):
+        self.assertEqual(set(d._dual_sdk_workflows), set(d._live_provider_workflows))
+        self.assertIs(False,self.check()['executionGranted'])
+        for name, row in d._dual_sdk_workflows.items():
+            with self.subTest(workflow=name):
+                old=d.archived(self.root,name)
+                active=d.read(self.root,name)
+                self.assertEqual(d.record(old),d.ORIGINAL[name])
+                self.assertEqual(d.blob_bytes(active),row['current'])
+                self.assertIn(b'          dotnet-version: 10.0.x',old)
+                self.assertEqual(active.count(d._DUAL_SDK_HISTORICAL),1)
+                self.assertEqual(active.count(d._DUAL_SDK_CANDIDATE),1)
+                self.assertLess(active.index(d._DUAL_SDK_HISTORICAL),active.index(b'Build immutable baseline before execution'))
+                self.assertLess(active.index(d._DUAL_SDK_CANDIDATE),active.index(b'Build reviewed candidate before execution'))
+                restored=active.replace(d._DUAL_SDK_CANDIDATE,b'',1).replace(d._DUAL_SDK_HISTORICAL,d._DUAL_SDK_BEFORE,1)
+                self.assertEqual(d.blob_bytes(restored),row['prior'])
+                self.assertNotIn(b'NuGetAudit=false',active)
+                self.assertEqual(restored.replace(d.after_ref,d.before_ref,1),old)
+
     def test_live_provider_hook_and_workflow_use_separate_exact_build_input(self):
         prior = d._LIVE_PROVIDER_PARENT
         active = d._LIVE_PROVIDER_COMMIT
@@ -110,7 +129,7 @@ class DependencyConsumerControls(unittest.TestCase):
             with self.subTest(path=name):
                 self.assertIn(prior.encode(), d.archived(self.root, name))
                 self.assertNotIn(active.encode(), d.archived(self.root, name))
-                self.assertEqual(current, d.blob_bytes(d.transformed(self.root, name)))
+                self.assertEqual(current, d._dual_sdk_workflows[name]["prior"])
                 self.assertNotIn(prior.encode(), d.read(self.root, name))
                 self.assertEqual(d.record(d.archived(self.root, name)),d.ORIGINAL[name])
         self.assertEqual(6, len(d._live_provider_hooks))

@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 8,
+  "schemaVersion": 9,
   "profile": "procurement-ef15-net11-current-consumer",
   "predecessorMain": "ebf0b2d77c5afde5844fdecdbb7dc53adf77393f",
   "currentChanges": [
@@ -24,9 +24,9 @@
         "sha256": "4bd915baad206cfce16b7ac43e7dadb815bc5f6b89ed61421a4f4b068595f2f0"
       },
       "current": {
-        "bytes": 5395,
-        "sha256": "f86e4ac8efcd2f1bb8b72d2e9a39b00b463f540b3b2583b6041b1e07b99565ab",
-        "gitBlob": "cddc6c261fa23f253c0d60eb931a7bfea1eadbdf"
+        "bytes": 6485,
+        "sha256": "7ffa5d6521787589b2691639c83924a6bfc92387c31fb0bdd79f56c8090c11db",
+        "gitBlob": "c3147c9c8814c2ca16001653ab9ccb8b9ed31451"
       }
     },
     {
@@ -37,9 +37,9 @@
         "sha256": "2a5a1d6d8c9ccb57c5adcc7083b2be34127a49e7588ed0cc7c2fad19c86c05db"
       },
       "current": {
-        "bytes": 6507,
-        "sha256": "08c75ad1d5c38a49975c158a3b114ff54d550bdc920eff954eb7b3910c34e894",
-        "gitBlob": "7babb24e425c771d0049fb66cfa20c66a6ab2154"
+        "bytes": 7597,
+        "sha256": "48e04d8bd12828cdcab1cdb6255f0ac10794119630b849d02bd1b838a1aed4eb",
+        "gitBlob": "1b18db1f18270720ab5b6c2d4867d275dcd38fdc"
       }
     },
     {
@@ -50,9 +50,9 @@
         "sha256": "153d8b1b9491536ec4aa377c741c1efb42e1d7a381cbeaa42e8b0ee12762df2d"
       },
       "current": {
-        "bytes": 6411,
-        "sha256": "da9be4e6e77310545a631b044a0fb55d9c92e5ea628724a287d4890844f6d081",
-        "gitBlob": "56ec2415ce00eb2686e7093f253a8dc12d4ee360"
+        "bytes": 7501,
+        "sha256": "c136dbd225736c6af4a82b53e37d97181abeb8b22762e18ff382cd1c00bf98fb",
+        "gitBlob": "f8da8fcf24898609599bf0a2904d9841eb47acb2"
       }
     },
     {
@@ -63,9 +63,9 @@
         "sha256": "f143836d95615d378e28c2c0e5ba58f5c976ddbbbe4f2e9026a30aa7b35a840c"
       },
       "current": {
-        "bytes": 6584,
-        "sha256": "95d4347161f1c0a2ef1608385978390f074929665766b1c66ede320dc17918a1",
-        "gitBlob": "0a8a94bc61d790604539bcca54a25b0f4a81e7a3"
+        "bytes": 7674,
+        "sha256": "91512a8349ec2f28da1e2caff006949a1fe985f4cb1bf915cb0acc426680490b",
+        "gitBlob": "adb2ca9e4cce427aed5c92dc4fd2dbd6e5729522"
       }
     },
     {
@@ -76,9 +76,9 @@
         "sha256": "5761be7389a4eb085c84ae2eb9597c167c430c57106a919e733777765160aaa3"
       },
       "current": {
-        "bytes": 6493,
-        "sha256": "4e60c00a066c2a47a568ed60844fa96b5486e0fdf9b7b6f709b76400dcee2e71",
-        "gitBlob": "04328bb709422320b28607601af0f45d8e9c6b7f"
+        "bytes": 7583,
+        "sha256": "3aaf2d768c587dda5b4109c359c8c943af05b5a8b868179dff7c15a605feb1fa",
+        "gitBlob": "68ec1e3751d454d13f6b0ed6edbb95fdd454b94a"
       }
     },
     {
@@ -89,9 +89,9 @@
         "sha256": "db4acafd90548d1c8f0a11dd14e9e8f0375a799a0b3f8c6976e98372c05f9ffa"
       },
       "current": {
-        "bytes": 6600,
-        "sha256": "29d52d611825c330659d85f6bc4d724381decac7b25f15c935dc0ff124c159a6",
-        "gitBlob": "4f4d24977359f76c3be22eeb4c41e13a6f5bfad4"
+        "bytes": 7690,
+        "sha256": "36d9a2e1f5e9cf005a0215c970509ae3909f58f1a007a4514f9ddff9ff68a07c",
+        "gitBlob": "786609c62984f8824d0afe13fccd88f448c6b01a"
       }
     },
     {
@@ -672,15 +672,15 @@
     },
     {
       "path": "scripts/procurement_dependency_consumer.py",
-      "bytes": 262405,
-      "sha256": "3f24ac3ab4d37d7d7fde79a3d6c81332833db19042523a8764d805533e88376e",
-      "gitBlob": "c1527518d84e6b9d2e20dea7887f6b80101dda62"
+      "bytes": 268094,
+      "sha256": "6eb86abe3373c9568a23fe0e31fd253a9c1cf1e0dc8e26128bfd761e92e66262",
+      "gitBlob": "d6964a1fae16c2ca5b40353a213fc9a1fabe8068"
     },
     {
       "path": "scripts/test_procurement_dependency_consumer.py",
-      "bytes": 26057,
-      "sha256": "008f3cd1bdd7e99b8184b84269f72bc3035fffb22eb7408b8b4b7fb401757f80",
-      "gitBlob": "439b436adf2a04a170ef46dc50077b6401b8b42d"
+      "bytes": 27419,
+      "sha256": "f35f591edfaefb133fa7feea3a01e394e81f4b325d40c6c31075ab9d2980acae",
+      "gitBlob": "d4f6943cfada1ca6b93c2a3abce43202cd8bbbfe"
     }
   ],
   "executionGranted": false,
@@ -920,6 +920,45 @@
         "path": "scripts/prepare-supplier-ignored-audits-baseline.py",
         "previousGitBlob": "201036fdb58172214555d9f6ccec770ccfa85ab7",
         "currentGitBlob": "6d9ea2bfeca8c9c3a9df50d4ec4a4c8a39ecc3b9"
+      }
+    ]
+  },
+  "dualSdkSuccessor": {
+    "previousProfileGitBlob": "a3c86ba04d9e530f07316085268ab364aaeadc69",
+    "historicalSdk": "10.0.405",
+    "historicalRuntime": "10.0.16",
+    "candidateSdk": "11.0.101",
+    "candidateRuntime": "11.0.1",
+    "liveWorkflowPostimages": [
+      {
+        "path": ".github/workflows/procurement-file-metadata-binding.yml",
+        "previousGitBlob": "cddc6c261fa23f253c0d60eb931a7bfea1eadbdf",
+        "currentGitBlob": "c3147c9c8814c2ca16001653ab9ccb8b9ed31451"
+      },
+      {
+        "path": ".github/workflows/procurement-header-ignored-fields.yml",
+        "previousGitBlob": "7babb24e425c771d0049fb66cfa20c66a6ab2154",
+        "currentGitBlob": "1b18db1f18270720ab5b6c2d4867d275dcd38fdc"
+      },
+      {
+        "path": ".github/workflows/procurement-metadata-identity.yml",
+        "previousGitBlob": "56ec2415ce00eb2686e7093f253a8dc12d4ee360",
+        "currentGitBlob": "f8da8fcf24898609599bf0a2904d9841eb47acb2"
+      },
+      {
+        "path": ".github/workflows/procurement-metadata-ignored-audits.yml",
+        "previousGitBlob": "0a8a94bc61d790604539bcca54a25b0f4a81e7a3",
+        "currentGitBlob": "adb2ca9e4cce427aed5c92dc4fd2dbd6e5729522"
+      },
+      {
+        "path": ".github/workflows/procurement-supplier-identity.yml",
+        "previousGitBlob": "04328bb709422320b28607601af0f45d8e9c6b7f",
+        "currentGitBlob": "68ec1e3751d454d13f6b0ed6edbb95fdd454b94a"
+      },
+      {
+        "path": ".github/workflows/procurement-supplier-ignored-audits.yml",
+        "previousGitBlob": "4f4d24977359f76c3be22eeb4c41e13a6f5bfad4",
+        "currentGitBlob": "786609c62984f8824d0afe13fccd88f448c6b01a"
       }
     ]
   }

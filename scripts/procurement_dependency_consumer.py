@@ -2518,3 +2518,62 @@ CONTROL_SHA256='8fe37c2fd25b4c7ab8ec250bac2975fe583d0fdce6c0bca2780dc324b9d206d6
 
 need(CONTROL_SHA256=='8fe37c2fd25b4c7ab8ec250bac2975fe583d0fdce6c0bca2780dc324b9d206d6','Retain exact provider-source controls')
 CONTROL_SHA256='008f3cd1bdd7e99b8184b84269f72bc3035fffb22eb7408b8b4b7fb401757f80'
+
+# Hosted dual-SDK servicing is independent of tested bytes and provider lineage.
+# Select isolated .NET 10 before historical build/observation and isolated .NET
+# 11 after the immutable RED witness but before candidate admission and execution.
+_dual_sdk_live_transformed = transformed
+_dual_sdk_live_profile = expected_profile
+_dual_sdk_workflows = {'.github/workflows/procurement-file-metadata-binding.yml': {'candidateAnchor': '      - name: Build reviewed '
+                                                                                'candidate before execution\n',
+                                                             'current': 'c3147c9c8814c2ca16001653ab9ccb8b9ed31451',
+                                                             'prior': 'cddc6c261fa23f253c0d60eb931a7bfea1eadbdf'},
+ '.github/workflows/procurement-header-ignored-fields.yml': {'candidateAnchor': '      - name: Require candidate build '
+                                                                                'resource admission\n',
+                                                             'current': '1b18db1f18270720ab5b6c2d4867d275dcd38fdc',
+                                                             'prior': '7babb24e425c771d0049fb66cfa20c66a6ab2154'},
+ '.github/workflows/procurement-metadata-identity.yml': {'candidateAnchor': '      - name: Require candidate build '
+                                                                            'resource admission\n',
+                                                         'current': 'f8da8fcf24898609599bf0a2904d9841eb47acb2',
+                                                         'prior': '56ec2415ce00eb2686e7093f253a8dc12d4ee360'},
+ '.github/workflows/procurement-metadata-ignored-audits.yml': {'candidateAnchor': '      - name: Require candidate '
+                                                                                  'build resource admission\n',
+                                                               'current': 'adb2ca9e4cce427aed5c92dc4fd2dbd6e5729522',
+                                                               'prior': '0a8a94bc61d790604539bcca54a25b0f4a81e7a3'},
+ '.github/workflows/procurement-supplier-identity.yml': {'candidateAnchor': '      - name: Build reviewed candidate '
+                                                                            'before execution\n',
+                                                         'current': '68ec1e3751d454d13f6b0ed6edbb95fdd454b94a',
+                                                         'prior': '04328bb709422320b28607601af0f45d8e9c6b7f'},
+ '.github/workflows/procurement-supplier-ignored-audits.yml': {'candidateAnchor': '      - name: Require candidate '
+                                                                                  'build resource admission\n',
+                                                               'current': '786609c62984f8824d0afe13fccd88f448c6b01a',
+                                                               'prior': '4f4d24977359f76c3be22eeb4c41e13a6f5bfad4'}}
+_DUAL_SDK_BEFORE = b'        with:\n          dotnet-version: 10.0.x\n'
+_DUAL_SDK_HISTORICAL = b'        env:\n          DOTNET_INSTALL_DIR: ${{ runner.temp }}/procurement-dotnet10\n        with:\n          dotnet-version: \'10.0.405\'\n      - name: Verify active historical SDK and security-serviced runtime\n        run: |\n          test "$(command -v dotnet)" = "$RUNNER_TEMP/procurement-dotnet10/dotnet"\n          test "$(dotnet --version)" = "10.0.405"\n          dotnet --list-runtimes | grep -F \'Microsoft.NETCore.App 10.0.16 \'\n          dotnet --list-runtimes | grep -F \'Microsoft.AspNetCore.App 10.0.16 \'\n'
+_DUAL_SDK_CANDIDATE = b'      - name: Set up isolated candidate SDK\n        uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68\n        env:\n          DOTNET_INSTALL_DIR: ${{ runner.temp }}/procurement-dotnet11\n        with:\n          dotnet-version: \'11.0.101\'\n      - name: Verify active candidate SDK and security-serviced runtime\n        run: |\n          test "$(command -v dotnet)" = "$RUNNER_TEMP/procurement-dotnet11/dotnet"\n          test "$(dotnet --version)" = "11.0.101"\n          dotnet --list-runtimes | grep -F \'Microsoft.NETCore.App 11.0.1 \'\n          dotnet --list-runtimes | grep -F \'Microsoft.AspNetCore.App 11.0.1 \'\n'
+
+
+def transformed(root,name):
+    previous=_dual_sdk_live_transformed(root,name)
+    row=_dual_sdk_workflows.get(name)
+    if row is None:return previous
+    anchor=row['candidateAnchor'].encode()
+    need(blob_bytes(previous)==row['prior'] and previous.count(_DUAL_SDK_BEFORE)==1 and previous.count(anchor)==1,
+         'exact dual SDK prior workflow and phase bindings: '+name)
+    current=previous.replace(_DUAL_SDK_BEFORE,_DUAL_SDK_HISTORICAL,1).replace(anchor,_DUAL_SDK_CANDIDATE+anchor,1)
+    need(blob_bytes(current)==row['current'],'exact dual SDK workflow postimage: '+name)
+    return current
+
+
+def expected_profile(root):
+    active=_dual_sdk_live_profile(root)
+    active['schemaVersion']=9
+    active['dualSdkSuccessor']=dict(previousProfileGitBlob='a3c86ba04d9e530f07316085268ab364aaeadc69',
+        historicalSdk='10.0.405',historicalRuntime='10.0.16',candidateSdk='11.0.101',candidateRuntime='11.0.1',
+        liveWorkflowPostimages=[dict(path=name,previousGitBlob=row['prior'],currentGitBlob=row['current'])
+            for name,row in sorted(_dual_sdk_workflows.items())])
+    return active
+
+
+need(CONTROL_SHA256=='008f3cd1bdd7e99b8184b84269f72bc3035fffb22eb7408b8b4b7fb401757f80','Retain exact provider admission controls')
+CONTROL_SHA256='f35f591edfaefb133fa7feea3a01e394e81f4b325d40c6c31075ab9d2980acae'

@@ -59,8 +59,16 @@ jobs:
           persist-credentials: false
       - name: Set up accepted SDK
         uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68
+        env:
+          DOTNET_INSTALL_DIR: ${{ runner.temp }}/procurement-dotnet10
         with:
-          dotnet-version: 10.0.x
+          dotnet-version: '10.0.405'
+      - name: Verify active historical SDK and security-serviced runtime
+        run: |
+          test "$(command -v dotnet)" = "$RUNNER_TEMP/procurement-dotnet10/dotnet"
+          test "$(dotnet --version)" = "10.0.405"
+          dotnet --list-runtimes | grep -F 'Microsoft.NETCore.App 10.0.16 '
+          dotnet --list-runtimes | grep -F 'Microsoft.AspNetCore.App 10.0.16 '
       - name: Bind identical original107 harnesses and reviewed production inputs
         timeout-minutes: 2
         run: python3 -B scripts/prepare-supplier-identity-baseline.py .supplier-identity-baseline docs/procurement-supplier-identity-contract.json
@@ -88,6 +96,18 @@ jobs:
       - name: Require exact AddressId baseline30 passes and22 causal failures
         timeout-minutes: 2
         run: python3 -B scripts/verify-supplier-identity-results.py supplier-identity-results/baseline-address baseline address "$(cat supplier-identity-results/baseline-address/test-exit-code.txt)"
+      - name: Set up isolated candidate SDK
+        uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68
+        env:
+          DOTNET_INSTALL_DIR: ${{ runner.temp }}/procurement-dotnet11
+        with:
+          dotnet-version: '11.0.101'
+      - name: Verify active candidate SDK and security-serviced runtime
+        run: |
+          test "$(command -v dotnet)" = "$RUNNER_TEMP/procurement-dotnet11/dotnet"
+          test "$(dotnet --version)" = "11.0.101"
+          dotnet --list-runtimes | grep -F 'Microsoft.NETCore.App 11.0.1 '
+          dotnet --list-runtimes | grep -F 'Microsoft.AspNetCore.App 11.0.1 '
       - name: Build reviewed candidate before execution
         timeout-minutes: 5
         run: |
