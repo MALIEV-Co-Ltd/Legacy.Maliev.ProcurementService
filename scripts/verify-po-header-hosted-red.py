@@ -465,9 +465,29 @@ def read_trx(path):
     return doc, digest(raw)
 
 
-def binder_failure(message, stack, category, expected_failure):
+NATIVE_RED_SDK = "11.0.101"
+NATIVE_RED_RUNTIME = "11.0.1"
+NATIVE_RED_WORKSPACE = Path("/home/runner/work/Legacy.Maliev.ProcurementService/Legacy.Maliev.ProcurementService")
+NATIVE_RED_ASSEMBLY = NATIVE_RED_WORKSPACE.as_posix() + "/Legacy.Maliev.ProcurementService.Tests/bin/Release/net11.0/Legacy.Maliev.ProcurementService.Tests.dll"
+NATIVE_RED_ADAPTER = "executor://xunit/VsTestRunner3/netcore/"
+
+
+def require_native_red_runtime(root):
+    require(root == NATIVE_RED_WORKSPACE, "Exact native RED workspace")
+    version = subprocess.check_output(["dotnet", "--version"], cwd=root, timeout=10).decode().strip()
+    runtimes = subprocess.check_output(["dotnet", "--list-runtimes"], cwd=root, timeout=10).decode().splitlines()
+    require(version == NATIVE_RED_SDK and all(any(
+        line.startswith(framework + " " + NATIVE_RED_RUNTIME + " [") for line in runtimes)
+        for framework in ("Microsoft.NETCore.App", "Microsoft.AspNetCore.App")),
+        "Exact native SDK and serviced RED runtimes are required")
+    return NATIVE_RED_RUNTIME
+
+
+def binder_failure(message, stack, category, expected_failure, native_runtime=None):
+    require(native_runtime in (None, NATIVE_RED_RUNTIME), "Only the witnessed native RED profile is admitted")
+    outer_target = "System.String" if native_runtime == NATIVE_RED_RUNTIME else category["outerTarget"]
     expected_outer = (category["outerType"] + " : The JSON value could not be converted to "
-                      + category["outerTarget"] + ". Path: " + category["propertyPath"]
+                      + outer_target + ". Path: " + category["propertyPath"]
                       + " | LineNumber: 0 | BytePositionInLine: " + str(expected_failure["bytePosition"]) + ".")
     expected_inner = ("---- " + category["innerType"]
                       + " : Cannot get the value of a token type '" + expected_failure["tokenType"] + "' as a string.")
@@ -502,7 +522,8 @@ def verify_fail_notices(summary, failures):
     require(observed == set(expected), "Reporter failures do not biject with validated failed rows")
 
 
-def verify_trx(root, contract):
+def verify_trx(root, contract, *, native_runtime=None):
+    require(native_runtime in (None, NATIVE_RED_RUNTIME), "Only the witnessed native RED profile is admitted")
     reports = []
     for path in root.rglob("*.trx"):
         reports.append(path)
@@ -541,6 +562,11 @@ def verify_trx(root, contract):
         require(defined_execution.get("id") == execution and joins.get(test_id) == execution,
                 "Definition/result/entry execution mismatch")
         method = one(definition, "./t:TestMethod")
+        if native_runtime == NATIVE_RED_RUNTIME:
+            require(definition.get("storage") == NATIVE_RED_ASSEMBLY.lower()
+                    and method.get("codeBase") == NATIVE_RED_ASSEMBLY
+                    and method.get("adapterTypeName") == NATIVE_RED_ADAPTER,
+                    "Exact native RED assembly and adapter")
         require(method.get("className", "").split(",")[0] == contract["className"]
                 and method.get("name") == contract["methodName"], "Wrong test class/method")
         require(result.get("outcome") == expected[name], "Wrong outcome for exact baseline case")
@@ -552,7 +578,7 @@ def verify_trx(root, contract):
             message_node, stack_node = one(errors[0], "./t:Message"), one(errors[0], "./t:StackTrace")
             require(len(message_node) == len(stack_node) == 0, "Nested failure text is forbidden")
             category = contract["failureCategory"]
-            binder_failure(message_node.text or "", stack_node.text or "", category, expected_cases[name]["bindingFailure"])
+            binder_failure(message_node.text or "", stack_node.text or "", category, expected_cases[name]["bindingFailure"], native_runtime)
             failures.append({"name": name, "testId": test_id, "executionId": execution,
                              "category": category["outerType"]})
         else:
@@ -569,6 +595,7 @@ def verify_trx(root, contract):
 
 
 def run_red(root, contract, contract_bytes, evidence):
+    native_runtime = require_native_red_runtime(root)
     require(not evidence.exists(), "Use fresh isolated RED evidence directory")
     evidence.mkdir(parents=True)
     require(not git(root, "status", "--porcelain", "--untracked-files=no").strip(), "Candidate checkout not clean")
@@ -595,8 +622,8 @@ def run_red(root, contract, contract_bytes, evidence):
                               "--results-directory", str(evidence / "baseline-trx")],
                        evidence, "baseline-test", 180)
         require(code == 1, "RED needs the test-failure exit, not success/arbitrary nonzero")
-        proof = verify_trx(evidence / "baseline-trx", contract)
-        save(evidence / "baseline-proof.json", {"head": head, **proof})
+        proof = verify_trx(evidence / "baseline-trx", contract, native_runtime=native_runtime)
+        save(evidence / "baseline-proof.json", {"head": head, "nativeRedRuntime": native_runtime, **proof})
     except BaseException as error:
         primary = error
         raise

@@ -181,6 +181,29 @@ class DependencyConsumerControls(unittest.TestCase):
             with self.subTest(control=kind), self.assertRaisesRegex(ValueError,message):
                 d.require_live_restore_provider(self.root,git)
 
+    def test_native_red_diagnostic_rejects_cross_profile_and_wrong_token(self):
+        path=self.root/d._NATIVE_RED_VERIFY_PATH
+        spec=importlib.util.spec_from_file_location("_native_red_evidence_tests",path)
+        red=importlib.util.module_from_spec(spec);spec.loader.exec_module(red)
+        contract=d.parse(d.read(self.root,'docs/procurement-po-header-hosted-red-contract.json'))
+        category=contract['failureCategory']
+        case=next(case for case in contract['cases'] if case['token']=='-42')['bindingFailure']
+        stack='\n'.join('   at '+frame+'(String token)' for frame in category['requiredFrames'])
+        diagnostic=("System.Text.Json.JsonException : The JSON value could not be converted to System.String."
+                    " Path: $.SupplierContactPerson | LineNumber: 0 | BytePositionInLine: 28.\n"
+                    "---- System.InvalidOperationException : Cannot get the value of a token type 'Number' as a string.")
+        red.binder_failure(diagnostic,stack,category,case,red.NATIVE_RED_RUNTIME)
+        historical=diagnostic.replace('converted to System.String','converted to '+category['outerTarget'])
+        red.binder_failure(historical,stack,category,case)
+        for message,runtime,bound_stack in [
+            (diagnostic,None,stack),(historical,red.NATIVE_RED_RUNTIME,stack),
+            (diagnostic,'11.0.2',stack),(diagnostic.replace("token type 'Number'","token type 'False'"),red.NATIVE_RED_RUNTIME,stack),
+            (diagnostic.replace('PositionInLine: 28','PositionInLine: 30'),red.NATIVE_RED_RUNTIME,stack),
+            (diagnostic,red.NATIVE_RED_RUNTIME,'bogus frame'),
+        ]:
+            with self.subTest(runtime=runtime,message=message),self.assertRaises(ValueError):
+                red.binder_failure(message,bound_stack,category,case,runtime)
+
     def test_transport_fixture_successor_keeps_archive_and_native_binding_separate(self):
         import procurement_artifact_transport_consumer as transport
         name=d._FROZEN_TRANSPORT_TEST

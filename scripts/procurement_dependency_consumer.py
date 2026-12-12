@@ -2804,6 +2804,80 @@ need(CONTROL_SHA256=='68f8af77fc01030f87b0943cb4d5a5775fbb2ce73618a1f0310d4697c7
 CONTROL_SHA256='e4e402b2d00b444e2a093bcc215db54d6603695ae8992bae619c58cd98a52e82'
 
 
+
+# Hosted native SDK 11.0.101 / runtime 11.0.1 independently witnessed the same
+# nine RED identities and outcomes. Its type-level diagnostic explicitly targets
+# System.String, while the original exact archived DTO-level evidence stays intact.
+_NATIVE_RED_VERIFY_PATH='scripts/verify-po-header-hosted-red.py'
+_NATIVE_RED_VERIFY_PREVIOUS='09bd9ff15acb1332c1986512643a8d5a16f0cedb'
+_NATIVE_RED_VERIFY_CURRENT='3fbda7b9315f54e7a5c6e5b7b4208bd5d8abb6d6'
+_native_red_edits=[(b'def binder_failure(message, stack, category, expected_failure):\n',
+  b'NATIVE_RED_SDK = "11.0.101"\nNATIVE_RED_RUNTIME = "11.0.1"\nNATIVE_RED_WORKSPACE = Path("/home/runner/work/Legacy.'
+  b'Maliev.ProcurementService/Legacy.Maliev.ProcurementService")\nNATIVE_RED_ASSEMBLY = NATIVE_RED_WORKSPACE.as_posix'
+  b'() + "/Legacy.Maliev.ProcurementService.Tests/bin/Release/net11.0/Legacy.Maliev.ProcurementService.Tests.dll"\nNA'
+  b'TIVE_RED_ADAPTER = "executor://xunit/VsTestRunner3/netcore/"\n\n\ndef require_native_red_runtime(root):\n    req'
+  b'uire(root == NATIVE_RED_WORKSPACE, "Exact native RED workspace")\n    version = subprocess.check_output(["dotnet"'
+  b', "--version"], cwd=root, timeout=10).decode().strip()\n    runtimes = subprocess.check_output(["dotnet", "--list'
+  b'-runtimes"], cwd=root, timeout=10).decode().splitlines()\n    require(version == NATIVE_RED_SDK and all(any(\n    '
+  b'    line.startswith(framework + " " + NATIVE_RED_RUNTIME + " [") for line in runtimes)\n        for framework in '
+  b'("Microsoft.NETCore.App", "Microsoft.AspNetCore.App")),\n        "Exact native SDK and serviced RED runtimes are '
+  b'required")\n    return NATIVE_RED_RUNTIME\n\n\ndef binder_failure(message, stack, category, expected_failure, na'
+  b'tive_runtime=None):\n    require(native_runtime in (None, NATIVE_RED_RUNTIME), "Only the witnessed native RED pro'
+  b'file is admitted")\n    outer_target = "System.String" if native_runtime == NATIVE_RED_RUNTIME else category["out'
+  b'erTarget"]\n'),
+ (b'+ category["outerTarget"] + ". Path: " + category["propertyPath"]\n',
+  b'+ outer_target + ". Path: " + category["propertyPath"]\n'),
+ (b'def verify_trx(root, contract):\n',
+  b'def verify_trx(root, contract, *, native_runtime=None):\n    require(native_runtime in (None, NATIVE_RED_RUNTIME)'
+  b', "Only the witnessed native RED profile is admitted")\n'),
+ (b'        method = one(definition, "./t:TestMethod")\n        require(method.get("className", "").split(",")[0] == '
+  b'contract["className"]\n',
+  b'        method = one(definition, "./t:TestMethod")\n        if native_runtime == NATIVE_RED_RUNTIME:\n            '
+  b'require(definition.get("storage") == NATIVE_RED_ASSEMBLY.lower()\n                    and method.get("codeBase") '
+  b'== NATIVE_RED_ASSEMBLY\n                    and method.get("adapterTypeName") == NATIVE_RED_ADAPTER,\n            '
+  b'        "Exact native RED assembly and adapter")\n        require(method.get("className", "").split(",")[0] == co'
+  b'ntract["className"]\n'),
+ (b'binder_failure(message_node.text or "", stack_node.text or "", category, expected_cases[name]["bindingFailure"])',
+  b'binder_failure(message_node.text or "", stack_node.text or "", category, expected_cases[name]["bindingFailure"],'
+  b' native_runtime)'),
+ (b'    require(not evidence.exists(), "Use fresh isolated RED evidence directory")\n',
+  b'    native_runtime = require_native_red_runtime(root)\n    require(not evidence.exists(), "Use fresh isolated RED'
+  b' evidence directory")\n'),
+ (b'        proof = verify_trx(evidence / "baseline-trx", contract)\n        save(evidence / "baseline-proof.json", {'
+  b'"head": head, **proof})\n',
+  b'        proof = verify_trx(evidence / "baseline-trx", contract, native_runtime=native_runtime)\n        save(evid'
+  b'ence / "baseline-proof.json", {"head": head, "nativeRedRuntime": native_runtime, **proof})\n')]
+_native_red_previous_transformed=transformed
+_native_red_previous_profile=expected_profile
+
+
+def transformed(root,name):
+    previous=_native_red_previous_transformed(root,name)
+    if name!=_NATIVE_RED_VERIFY_PATH:return previous
+    need(blob_bytes(previous)==_NATIVE_RED_VERIFY_PREVIOUS,'exact native RED evidence verifier predecessor')
+    current=previous
+    for before,after in _native_red_edits:
+        need(current.count(before)==1,'exact native RED evidence verifier transform anchor')
+        current=current.replace(before,after,1)
+    need(blob_bytes(current)==_NATIVE_RED_VERIFY_CURRENT,'exact native RED evidence verifier postimage')
+    return current
+
+
+def expected_profile(root):
+    active=_native_red_previous_profile(root)
+    active['schemaVersion']=13
+    active['nativeRedWitnessSuccessor']=dict(previousProfileGitBlob='90baf55656aa701ed578f77233ac984642f722eb',nativeSdk='11.0.101',
+        nativeRuntime='11.0.1',nativeOuterTarget='System.String',path=_NATIVE_RED_VERIFY_PATH,
+        previousGitBlob=_NATIVE_RED_VERIFY_PREVIOUS,currentGitBlob=_NATIVE_RED_VERIFY_CURRENT,
+        hostedRun='48923713168',hostedJob='150468903727',
+        nativeWitnessTrxSha256='9715b269b9adfa637468196451899ef6ae9ec622c855b4bf36d7970569c1adbc')
+    return active
+
+
+need(CONTROL_SHA256=='e4e402b2d00b444e2a093bcc215db54d6603695ae8992bae619c58cd98a52e82','Retain exact archived transport controls')
+CONTROL_SHA256='6f22c193ad126ad49ffb73b33019036bea195b1b53446c59fd91b6ec30e4bda1'
+
+
 if __name__=='__main__':
     import sys
     need(sys.argv[1:]==['--require-live-restore-provider'],'one source-only provider proof command')
