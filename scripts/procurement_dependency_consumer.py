@@ -2348,3 +2348,37 @@ def expected_profile(root):
 
 need(CONTROL_SHA256=='a9d540646c94cf7b469576faa0a0bc1d1d9fd310acf3cb10256a6624783a682f','Retain exact reviewed native control lineage')
 CONTROL_SHA256='1d71d2772cc6f1f94b5a5c550a77a5940aea3eecb2ef25e324352a269379e9cf'
+
+# GHSA-ffhp-5cmr-mj35: a candidate-only one-reference servicing update. The
+# immutable archived project and historical RED evidence remain unchanged.
+_mvc_native_transformed = transformed
+_mvc_native_profile = expected_profile
+_MVC_SECURITY_PROJECT = 'Legacy.Maliev.ProcurementService.Api/Legacy.Maliev.ProcurementService.Api.csproj'
+_MVC_SECURITY_BEFORE = '5356feca83f183e1d50f51ced7d6e1c6bac4ca80'
+_MVC_SECURITY_AFTER = '3c478220281a3916a1a68b4b24dd49c72b033b74'
+need(DEPENDENCIES[_MVC_SECURITY_PROJECT]['after']==_MVC_SECURITY_BEFORE,'exact .NET 11 MVC servicing predecessor')
+DEPENDENCIES[_MVC_SECURITY_PROJECT] = {'before':DEPENDENCIES[_MVC_SECURITY_PROJECT]['before'],
+                                       'after':_MVC_SECURITY_AFTER}
+
+
+def transformed(root,name):
+    previous=_mvc_native_transformed(root,name)
+    if name!=_MVC_SECURITY_PROJECT:return previous
+    before=b'    <PackageReference Include="Microsoft.AspNetCore.Mvc.NewtonsoftJson" Version="10.0.12" />\n'
+    after=b'    <PackageReference Include="Microsoft.AspNetCore.Mvc.NewtonsoftJson" Version="10.0.16" />\n'
+    need(blob_bytes(previous)==_MVC_SECURITY_BEFORE and previous.count(before)==1,'exact MVC servicing preimage')
+    current=previous.replace(before,after,1)
+    need(blob_bytes(current)==_MVC_SECURITY_AFTER,'exact MVC servicing postimage')
+    return current
+
+
+def expected_profile(root):
+    active=_mvc_native_profile(root)
+    active['schemaVersion']=7
+    active['mvcSecuritySuccessor']=dict(advisory='GHSA-ffhp-5cmr-mj35',previousProfileGitBlob='afc145103b32afa434215e836ab05a5f146fabf4',
+        path=_MVC_SECURITY_PROJECT,previousGitBlob=_MVC_SECURITY_BEFORE,currentGitBlob=_MVC_SECURITY_AFTER)
+    return active
+
+
+need(CONTROL_SHA256=='1d71d2772cc6f1f94b5a5c550a77a5940aea3eecb2ef25e324352a269379e9cf','Retain exact native source guard control lineage')
+CONTROL_SHA256='046cb600c04a8529e92f12835c1c91a5b97fb70cb36235464b3e1de0369b73e6'

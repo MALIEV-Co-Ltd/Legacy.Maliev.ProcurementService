@@ -101,6 +101,23 @@ class DependencyConsumerControls(unittest.TestCase):
         finally:
             (self.root/WORKFLOW).write_bytes(live)
 
+    def test_mvc_security_successor_keeps_exact_runtime_and_historical_inputs(self):
+        name=d._MVC_SECURITY_PROJECT
+        self.assertEqual(d.blob_bytes(d.transformed(self.root,name)),d._MVC_SECURITY_AFTER)
+        self.assertEqual(d.dependency_runtime_blob(name,d.ORIGINAL[name]['gitBlob']),d._MVC_SECURITY_AFTER)
+        with self.assertRaisesRegex(ValueError,'exact dependency preimage'):
+            d.dependency_runtime_blob(name,d._MVC_SECURITY_BEFORE)
+        self.assertIn(b'Microsoft.AspNetCore.Mvc.NewtonsoftJson" Version="10.0.16',d.read(self.root,name))
+        self.assertEqual(d.record(d.archived(self.root,name)),d.ORIGINAL[name])
+        original=d.read(self.root,name)
+        try:
+            (self.root/name).write_bytes(original.replace(b'Microsoft.AspNetCore.Mvc.NewtonsoftJson" Version="10.0.16',
+                                                         b'Microsoft.AspNetCore.Mvc.NewtonsoftJson" Version="10.0.17'))
+            with self.assertRaisesRegex(ValueError,'fixed current source: '+name):
+                self.check()
+        finally:
+            (self.root/name).write_bytes(original)
+
     def test_compiled_roster_adds_only_two_exact_candidates(self):
         expected={
             'Legacy.Maliev.ProcurementService.Tests/Integration/ProcurementAddressAndFileCreateLiteralSourceTests.cs',
