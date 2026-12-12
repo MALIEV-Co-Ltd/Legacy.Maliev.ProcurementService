@@ -1,6 +1,6 @@
 from procurement_dependency_consumer import (dependency_runtime_blob, dependency_consumer_inputs,
     require_dependency_runtime, current_dependency_script_binding, authenticate_dependency)
-from procurement_artifact_transport_consumer import current_workflow_binding
+from procurement_dependency_consumer import current_workflow_binding
 """Bind exact metadata audit332 source/actual phase proofs; no original binary or deployment claim."""
 import datetime
 import fnmatch

@@ -81,6 +81,26 @@ class DependencyConsumerControls(unittest.TestCase):
             with self.assertRaisesRegex(ValueError,'exact current candidate test project preimage'):
                 d.dependency_runtime_blob(path,bad)
 
+    def test_auth_workflow_transport_requires_exact_predecessor_and_current_git(self):
+        from procurement_artifact_transport_consumer import PREVIOUS_BLOB, CURRENT_BLOB, WORKFLOW
+        runtime=d._NET11_AUTH_WORKFLOW_CURRENT
+        def current(root,path):return d.record(d.read(root,path))['gitBlob']
+        def tree(root,*cmd):return (runtime+'\n').encode()
+        self.assertEqual(runtime,d.current_workflow_binding(self.root,WORKFLOW,PREVIOUS_BLOB,current,tree))
+        self.assertEqual('non-target',d.current_workflow_binding(self.root,'other.cs','non-target',current,tree))
+        with self.assertRaisesRegex(ValueError,'binding must remain exact'):
+            d.current_workflow_binding(self.root,WORKFLOW,CURRENT_BLOB,current,tree)
+        with self.assertRaisesRegex(ValueError,'working/HEAD identity differs'):
+            d.current_workflow_binding(self.root,WORKFLOW,PREVIOUS_BLOB,current,lambda *_:(CURRENT_BLOB+'\n').encode())
+        prior=d.archived(self.root,WORKFLOW)
+        live=d.read(self.root,WORKFLOW)
+        try:
+            (self.root/WORKFLOW).write_bytes(prior)
+            with self.assertRaisesRegex(ValueError,'exact native Auth workflow source'):
+                d.current_workflow_binding(self.root,WORKFLOW,PREVIOUS_BLOB,current,tree)
+        finally:
+            (self.root/WORKFLOW).write_bytes(live)
+
     def test_candidate_guard_successor_hooks_cannot_be_resealed(self):
         for name in d._net11_guard_successor:
             with self.subTest(path=name):

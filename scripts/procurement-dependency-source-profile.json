@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 4,
+  "schemaVersion": 5,
   "profile": "procurement-ef15-net11-current-consumer",
   "predecessorMain": "ebf0b2d77c5afde5844fdecdbb7dc53adf77393f",
   "currentChanges": [
@@ -167,9 +167,9 @@
         "sha256": "e9c5f5a94e6555e055907187bbc792ade61c0f863441b1b798a0c8c6f2d82d82"
       },
       "current": {
-        "bytes": 29877,
-        "sha256": "9be8f8b7be10840aba5986d48377db2cf571e75384916c149877e463aae1f075",
-        "gitBlob": "bded35ad91c628421417363e018fb66e3b48d7ad"
+        "bytes": 29869,
+        "sha256": "b420f368f3b6f78948315122b7a4da7b215ed735fc3bf7d61b4d0e83f8337c7d",
+        "gitBlob": "ca8d1b3783145e5aa98062f7efa76217fd35e006"
       }
     },
     {
@@ -180,9 +180,9 @@
         "sha256": "35285329daf1a2b877b3ef51c68a5de04648cc0e02174fb647e8909547f53f2f"
       },
       "current": {
-        "bytes": 27129,
-        "sha256": "36b2762a5f44e42be75bd79561bff8828a415937735dba760c89388ba9317878",
-        "gitBlob": "608076d65fcdc314a83c3082e4e81385203d2754"
+        "bytes": 27121,
+        "sha256": "1d92a2b6d055b0ca41e9341f88d8e3fc26c9bcd8d58f333056ece08285a760e7",
+        "gitBlob": "db8d333bea47bf08facebacdcec54a2c94c0ce2c"
       }
     },
     {
@@ -193,9 +193,9 @@
         "sha256": "783ef496eca1ac96bc440b77d26ac797a3f4b6f32bc4cece834d2815b9f96381"
       },
       "current": {
-        "bytes": 27924,
-        "sha256": "9eef7d539663927cea25444a62fe54e19a1f33675058ca16bb75e7d4d583a067",
-        "gitBlob": "11054cae78c74e4d58e417b10348bd8f45212444"
+        "bytes": 27916,
+        "sha256": "c3080cf87844ae531701d532ca0fd7699752034f56813a631ef6062a0046fcb0",
+        "gitBlob": "600c20d20a2d7153e6199a1cd7ccaf987569d56f"
       }
     },
     {
@@ -219,9 +219,9 @@
         "sha256": "9e06de12b2d0c995a57f1a081b3c21fc3bf8c08059a76e5557c0c671a550e7cf"
       },
       "current": {
-        "bytes": 28689,
-        "sha256": "03032a352c5bf99d6a53065a8c93200661980e683d0f63dd278b12479aad78fd",
-        "gitBlob": "336f558657c732be6ebbfb90727c86aae3b7b2d5"
+        "bytes": 28681,
+        "sha256": "0d991e0895fad4f11846d994a09f794671e5c4352699d1a10181052342f1144f",
+        "gitBlob": "82d86e10c109f65ed01256f785b8d458fa60ede2"
       }
     },
     {
@@ -558,15 +558,15 @@
     },
     {
       "path": "scripts/procurement_dependency_consumer.py",
-      "bytes": 240877,
-      "sha256": "7677d352c98a5f18c8f1e08add70b5de1477ad5da93f7e8b9bd9e428cc9981e3",
-      "gitBlob": "cbcf4c71530cf23df1fd8fb4d473ec76c3a06b0f"
+      "bytes": 244484,
+      "sha256": "c9d27d171f6c916189121f5ef099870a86fc7f63629429821e84c6c6ae6ccf55",
+      "gitBlob": "a2bd2faee7ad142bc8b28d322fe73370b9e9618c"
     },
     {
       "path": "scripts/test_procurement_dependency_consumer.py",
-      "bytes": 19231,
-      "sha256": "d50f6a61f2e9ab4aa7da855c898c26541afef8e95f4d948ba355fb5f15ef4ee9",
-      "gitBlob": "a090343e7bb03b69390d8dc85d0992198ddaab76"
+      "bytes": 20582,
+      "sha256": "aa08bd92bb5daa8e92ecdb87c9a2a9fa764e1b26d12f50467897cca2a21ce714",
+      "gitBlob": "def125d5468cfe59f8bcb19c7a301851e2fe9a44"
     }
   ],
   "executionGranted": false,
@@ -670,6 +670,33 @@
         "path": "scripts/prepare-supplier-ignored-audits-baseline.py",
         "previousGitBlob": "aac9f469ae5e34f6da480c7126ee0fddae56e1bd",
         "currentGitBlob": "336f558657c732be6ebbfb90727c86aae3b7b2d5"
+      }
+    ]
+  },
+  "net11AuthTransportSuccessor": {
+    "previousProfileGitBlob": "83114857e4abc2055a273c2b4b2aa611db06dac7",
+    "reviewedTransportGitBlob": "69dd38abb2b72f8b295ce1a160a68a47a2dbc89d",
+    "currentWorkflowGitBlob": "89fe1cb1512f514319c6efc110ccd8fa693df369",
+    "candidateHookPostimages": [
+      {
+        "path": "scripts/prepare-header-ignored-fields-baseline.py",
+        "previousGitBlob": "bded35ad91c628421417363e018fb66e3b48d7ad",
+        "currentGitBlob": "ca8d1b3783145e5aa98062f7efa76217fd35e006"
+      },
+      {
+        "path": "scripts/prepare-metadata-identity-baseline.py",
+        "previousGitBlob": "608076d65fcdc314a83c3082e4e81385203d2754",
+        "currentGitBlob": "db8d333bea47bf08facebacdcec54a2c94c0ce2c"
+      },
+      {
+        "path": "scripts/prepare-metadata-ignored-audits-baseline.py",
+        "previousGitBlob": "11054cae78c74e4d58e417b10348bd8f45212444",
+        "currentGitBlob": "600c20d20a2d7153e6199a1cd7ccaf987569d56f"
+      },
+      {
+        "path": "scripts/prepare-supplier-ignored-audits-baseline.py",
+        "previousGitBlob": "336f558657c732be6ebbfb90727c86aae3b7b2d5",
+        "currentGitBlob": "82d86e10c109f65ed01256f785b8d458fa60ede2"
       }
     ]
   }

@@ -1,6 +1,6 @@
 from procurement_dependency_consumer import (dependency_runtime_blob, dependency_consumer_inputs,
     require_dependency_runtime, current_dependency_script_binding, authenticate_dependency)
-from procurement_artifact_transport_consumer import current_workflow_binding
+from procurement_dependency_consumer import current_workflow_binding
 """Bind only the new171 harness to accepted9005; require exact source and normal hosted disposal."""
 import datetime
 from procurement_address_null_consumer import (health_alias_previous_inputs,

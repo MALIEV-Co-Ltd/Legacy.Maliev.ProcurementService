@@ -2220,3 +2220,64 @@ def expected_profile(root):
 need(CONTROL_SHA256=='366f0bc51dc3fcfc9c7141e0109ea4a40b0b7fbe9223a61a16c389fe5324673f',
      'Retain exact .NET 11 inventory control lineage')
 CONTROL_SHA256='d50f6a61f2e9ab4aa7da855c898c26541afef8e95f4d948ba355fb5f15ef4ee9'
+
+# Bind the current .NET 11 Auth workflow test without rewriting the reviewed
+# artifact-transport history; the previous transport adapter remains immutable.
+_net11_guard_transformed = transformed
+_net11_guard_profile = expected_profile
+_net11_auth_guard_hooks = {'scripts/prepare-header-ignored-fields-baseline.py': {'current': 'ca8d1b3783145e5aa98062f7efa76217fd35e006',
+                                                       'previous': 'bded35ad91c628421417363e018fb66e3b48d7ad'},
+ 'scripts/prepare-metadata-identity-baseline.py': {'current': 'db8d333bea47bf08facebacdcec54a2c94c0ce2c',
+                                                   'previous': '608076d65fcdc314a83c3082e4e81385203d2754'},
+ 'scripts/prepare-metadata-ignored-audits-baseline.py': {'current': '600c20d20a2d7153e6199a1cd7ccaf987569d56f',
+                                                         'previous': '11054cae78c74e4d58e417b10348bd8f45212444'},
+ 'scripts/prepare-supplier-ignored-audits-baseline.py': {'current': '82d86e10c109f65ed01256f785b8d458fa60ede2',
+                                                         'previous': '336f558657c732be6ebbfb90727c86aae3b7b2d5'}}
+_NET11_AUTH_WORKFLOW_CURRENT = '89fe1cb1512f514319c6efc110ccd8fa693df369'
+
+
+def transformed(root,name):
+    previous=_net11_guard_transformed(root,name)
+    row=_net11_auth_guard_hooks.get(name)
+    if row is None:return previous
+    before=b'from procurement_artifact_transport_consumer import current_workflow_binding\n'
+    after=b'from procurement_dependency_consumer import current_workflow_binding\n'
+    need(blob_bytes(previous)==row['previous'] and previous.count(before)==1,'exact current Auth transport hook preimage: '+name)
+    current=previous.replace(before,after,1)
+    need(blob_bytes(current)==row['current'],'exact current Auth transport hook postimage: '+name)
+    return current
+
+
+def current_workflow_binding(candidate,path,historical,blob,git):
+    from procurement_artifact_transport_consumer import (WORKFLOW, PREVIOUS_BLOB,
+        CURRENT_BLOB, reconstruct_predecessor)
+    if path!=WORKFLOW:return historical
+    need(historical==PREVIOUS_BLOB,'Historical Auth workflow-test binding must remain exact')
+    prior=archived(candidate,path)
+    need(blob_bytes(prior)==CURRENT_BLOB,'exact archived Auth artifact transport current source')
+    reconstruct_predecessor(prior)
+    actual=read(candidate,path)
+    current=transformed(candidate,path)
+    need(actual==current and blob_bytes(current)==_NET11_AUTH_WORKFLOW_CURRENT,'exact native Auth workflow source')
+    need(blob(candidate,path)==_NET11_AUTH_WORKFLOW_CURRENT
+         and git(candidate,'rev-parse','HEAD:'+path).decode().strip()==_NET11_AUTH_WORKFLOW_CURRENT,
+         'Current Auth artifact transport working/HEAD identity differs')
+    return _NET11_AUTH_WORKFLOW_CURRENT
+
+
+def expected_profile(root):
+    active=_net11_guard_profile(root)
+    active['schemaVersion']=5
+    active['net11AuthTransportSuccessor']={
+        'previousProfileGitBlob':'83114857e4abc2055a273c2b4b2aa611db06dac7',
+        'reviewedTransportGitBlob':'69dd38abb2b72f8b295ce1a160a68a47a2dbc89d',
+        'currentWorkflowGitBlob':_NET11_AUTH_WORKFLOW_CURRENT,
+        'candidateHookPostimages':[
+            dict(path=name,previousGitBlob=row['previous'],currentGitBlob=row['current'])
+            for name,row in sorted(_net11_auth_guard_hooks.items())],
+    }
+    return active
+
+
+need(CONTROL_SHA256=='d50f6a61f2e9ab4aa7da855c898c26541afef8e95f4d948ba355fb5f15ef4ee9','Retain exact candidate guard controls')
+CONTROL_SHA256='aa08bd92bb5daa8e92ecdb87c9a2a9fa764e1b26d12f50467897cca2a21ce714'
