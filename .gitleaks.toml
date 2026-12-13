@@ -1,0 +1,14 @@
+# The exact value below is an immutable Git blob ID for a C# test file.
+# Do not widen this exception to other values, lines, files or rules.
+[extend]
+useDefault = true
+
+[[rules]]
+id = "generic-api-key"
+
+  [[rules.allowlists]]
+  description = "Exact reviewed Auth workflow contract-test Git blob pin"
+  condition = "AND"
+  paths = ['''^scripts/procurement_dependency_consumer\.py$''']
+  regexTarget = "line"
+  regexes = ['''^[ \t]*_NET11_AUTH_WORKFLOW_CURRENT[ \t]*=[ \t]*'89fe1cb1512f514319c6efc110ccd8fa693df369'[ \t]*\r?$''']
