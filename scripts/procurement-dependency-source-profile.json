@@ -710,9 +710,9 @@
     },
     {
       "path": "scripts/procurement_dependency_consumer.py",
-      "bytes": 300445,
-      "sha256": "4c610c3ebb136a2fe807d7c99195ebc2e056773c7af2ff68dbee5931749ecf62",
-      "gitBlob": "5189345f58bfe1fe2d45c80082a880e2da7ce6d0"
+      "bytes": 300504,
+      "sha256": "845a42ff4a16eaedb1369a7723fa41cc5637b93d05b472fc5f5fe10a7d13f14c",
+      "gitBlob": "7548f81c5e8de4bd95842743d2a2330d2516c926"
     },
     {
       "path": "scripts/test_procurement_dependency_consumer.py",
