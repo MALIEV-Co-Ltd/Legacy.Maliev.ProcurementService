@@ -2233,7 +2233,7 @@ _net11_auth_guard_hooks = {'scripts/prepare-header-ignored-fields-baseline.py': 
                                                          'previous': '11054cae78c74e4d58e417b10348bd8f45212444'},
  'scripts/prepare-supplier-ignored-audits-baseline.py': {'current': '82d86e10c109f65ed01256f785b8d458fa60ede2',
                                                          'previous': '336f558657c732be6ebbfb90727c86aae3b7b2d5'}}
-_NET11_AUTH_WORKFLOW_CURRENT = '89fe1cb1512f514319c6efc110ccd8fa693df369'
+_NET11_AUTH_WORKFLOW_CURRENT = '89fe1cb1512f514319c6efc110ccd8fa693df369'  # gitleaks:allow - reviewed Git blob ID, not a credential
 
 
 def transformed(root,name):
