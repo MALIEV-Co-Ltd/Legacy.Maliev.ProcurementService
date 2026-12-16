@@ -1,0 +1,74 @@
+name: Procurement .NET 11 literal filename witness
+
+on:
+  push:
+    branches: [codex/no-publish-procurement-uri-witness-20261217]
+    paths: [.github/workflows/procurement-uri-witness.yml]
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: validate
+    runs-on: ubuntu-latest
+    env:
+      MalievWorkspaceRoot: ${{ github.workspace }}/.dependencies
+      VSTestCollect: XPlat Code Coverage
+      VSTestLogger: trx
+      VSTestResultsDirectory: ${{ github.workspace }}/runner-results
+    steps:
+      - name: Check out ProcurementService
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Check out Legacy.Maliev.ServiceDefaults
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: MALIEV-Co-Ltd/Legacy.Maliev.ServiceDefaults
+          ref: 2ae77236d9c61dbe25b77693e5fd46e9c1867b65
+          fetch-depth: 2
+          path: .dependencies/Legacy.Maliev.ServiceDefaults
+          persist-credentials: false
+      - name: Check out Legacy.Maliev.CompatibilityContracts
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: MALIEV-Co-Ltd/Legacy.Maliev.CompatibilityContracts
+          ref: 78e48ffc4ee000df0510cba5e7c7a3c4c4d539d7
+          path: .dependencies/Legacy.Maliev.CompatibilityContracts
+          persist-credentials: false
+      - name: Set up SDK for mandatory focused workflow checks
+        uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68
+        with:
+          dotnet-version: 11.0.101
+      - name: Build before mandatory focused workflow checks
+        timeout-minutes: 5
+        run: |
+          test "$(dotnet --version)" = "11.0.101"
+          dotnet --list-runtimes | grep -F 'Microsoft.NETCore.App 11.0.1 '
+          dotnet --list-runtimes | grep -F 'Microsoft.AspNetCore.App 11.0.1 '
+          python3 -B scripts/procurement_dependency_consumer.py --require-live-restore-provider
+          export GITHUB_ACTIONS=false
+          dotnet restore Legacy.Maliev.ProcurementService.slnx -p:UseLocalMalievDependencies=true
+          dotnet build Legacy.Maliev.ProcurementService.slnx --configuration Release --no-restore -warnaserror -p:UseLocalMalievDependencies=true
+
+      - name: Verify exactly both production API filename round-trips
+        timeout-minutes: 5
+        run: |
+          set -euo pipefail
+          export GITHUB_ACTIONS=false
+          dotnet test Legacy.Maliev.ProcurementService.Tests/Legacy.Maliev.ProcurementService.Tests.csproj \
+            --configuration Release --no-build --no-restore -p:UseLocalMalievDependencies=true \
+            --filter 'FullyQualifiedName~PurchaseOrderFileBucketWriteGuardTests.LiteralUtf16Boundary_RoundTripsCreateAndUpdateWithUnboundedObjectName' \
+            --logger 'trx;LogFileName=literal-proof.trx' --results-directory "$RUNNER_TEMP/uri-results"
+          python3 - "$RUNNER_TEMP/uri-results/literal-proof.trx" <<'PY'
+          import sys
+          import xml.etree.ElementTree as ET
+          root = ET.parse(sys.argv[1]).getroot()
+          cases = root.findall(".//{*}UnitTestResult")
+          expected = "LiteralUtf16Boundary_RoundTripsCreateAndUpdateWithUnboundedObjectName"
+          assert len(cases) == 2, f"expected two distinct executions, got {len(cases)}"
+          assert all(expected in r.get("testName", "") and r.get("outcome") == "Passed" for r in cases)
+          assert len({r.get("testName") for r in cases}) == 2
+          print("Both original literal filename API round-trips passed with unchanged assertions.")
+          PY

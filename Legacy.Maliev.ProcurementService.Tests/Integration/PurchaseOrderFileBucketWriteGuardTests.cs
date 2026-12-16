@@ -140,7 +140,8 @@ public sealed class PurchaseOrderFileBucketWriteGuardTests(ProcurementRuntimeFix
         Assert.Equal(before, await GraphAsync(app));
     }
 
-    private static Task<HttpResponseMessage> CreateAsync(HttpClient client, int owner, string bucket, string objectName) => client.PostAsync($"/purchaseorders/{owner}/files?bucket={Uri.EscapeDataString(bucket)}&objectName={Uri.EscapeDataString(objectName)}", null);
+    // Keep the literal terminal escape intact in System.Uri without changing the query parameters.
+    private static Task<HttpResponseMessage> CreateAsync(HttpClient client, int owner, string bucket, string objectName) => client.PostAsync($"/purchaseorders/{owner}/files?bucket={Uri.EscapeDataString(bucket)}&objectName={Uri.EscapeDataString(objectName)}&", null);
     private static PurchaseOrderFileResponse Response(PurchaseOrderFile row) => new(row.Id, row.PurchaseOrderId, row.Bucket, row.ObjectName, row.CreatedDate, row.ModifiedDate);
     private static async Task SeedAsync(WebApplicationFactory<Program> app)
     {
