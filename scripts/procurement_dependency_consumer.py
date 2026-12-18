@@ -2979,6 +2979,330 @@ need(CONTROL_SHA256=='6f22c193ad126ad49ffb73b33019036bea195b1b53446c59fd91b6ec30
 CONTROL_SHA256='6f93ede4d9d45dac83b89a9a8535cd1a4c89712218fa5c1935913b3fbd0afe8b'
 
 
+
+# Preserve the exact historical browser-independent UTF-16 binding fixture.
+# Only its test-client URI changes; the API and value assertions stay fixed.
+_UTF16_URI_TEST='Legacy.Maliev.ProcurementService.Tests/Integration/PurchaseOrderFileBucketWriteGuardTests.cs'
+_UTF16_URI_POSTIMAGE='0befeff919090e4ac85baeabe126e0631517f67b'
+_utf16_uri_archive={'archive': 'scripts/dependency-predecessors/utf16-url-transport-fixture-original.bin', 'bytes': 10702, 'sha256': '1dd7233e3b670f7da43db431c873abeabb8c5c0e9c215c3b7ec536b142d6f429', 'gitBlob': '4053059853b34e541ea0e9bfc8a4c3178e7ec4d8'}
+_utf16_uri_preimage_line=b'    private static Task<HttpResponseMessage> CreateAsync(HttpClient client, int owner, string bucket, string objectName) => client.PostAsync($"/purchaseorders/{owner}/files?bucket={Uri.EscapeDataString(bucket)}&objectName={Uri.EscapeDataString(objectName)}", null);\n'
+_utf16_uri_postimage_lines=b'    // Keep the final encoded object-name space out of the URI\'s trailing-whitespace normalization.\n    private static Task<HttpResponseMessage> CreateAsync(HttpClient client, int owner, string bucket, string objectName) => client.PostAsync($"/purchaseorders/{owner}/files?bucket={Uri.EscapeDataString(bucket)}&objectName={Uri.EscapeDataString(objectName)}&", null);\n'
+need(_UTF16_URI_TEST not in (set(TRANSFORMS)|set(ARCHIVES))
+     and all(_utf16_uri_archive[k]==ORIGINAL[_UTF16_URI_TEST][k]
+             for k in ('bytes','sha256','gitBlob')),'exact UTF-16 URI fixture archive')
+ARCHIVES[_UTF16_URI_TEST]=_utf16_uri_archive
+TRANSFORMS[_UTF16_URI_TEST]=[]
+_utf16_uri_prior_transform=transformed
+_utf16_uri_prior_profile=expected_profile
+
+
+def transformed(root,name):
+    prior=_utf16_uri_prior_transform(root,name)
+    if name!=_UTF16_URI_TEST:return prior
+    need(blob_bytes(prior)==ORIGINAL[name]['gitBlob'],'exact UTF-16 URI fixture predecessor')
+    need(prior.count(_utf16_uri_preimage_line)==1,'exact UTF-16 URI fixture edit')
+    current=prior.replace(_utf16_uri_preimage_line,_utf16_uri_postimage_lines,1)
+    need(blob_bytes(current)==_UTF16_URI_POSTIMAGE,'exact UTF-16 URI fixture successor')
+    return current
+
+
+def expected_profile(root):
+    active=_utf16_uri_prior_profile(root)
+    active['schemaVersion']=15
+    active['utf16UriTransportFixtureSuccessor']=dict(previousProfileGitBlob='4a7ebd79dfa76f532e99e68af37fd9da352739b3',
+        path=_UTF16_URI_TEST,previousGitBlob=ORIGINAL[_UTF16_URI_TEST]['gitBlob'],
+        currentGitBlob=_UTF16_URI_POSTIMAGE)
+    return active
+
+
+need(CONTROL_SHA256=='6f93ede4d9d45dac83b89a9a8535cd1a4c89712218fa5c1935913b3fbd0afe8b','Retain exact header assembly phase controls')
+CONTROL_SHA256='d6d9a5c33ace4d6805571bd154e91d870f025250607ac2a795dd90f06c6e5ecf'
+
+
+# Preserve each immutable baseline but qualify the exact native candidate only.
+_native_four_archives={'scripts/verify-metadata-identity-results.py': {'archive': 'scripts/dependency-predecessors/native-phase-verify-metadata-identity-results-original.bin',
+                                                 'bytes': 13481,
+                                                 'gitBlob': 'a1cb8d97044e6c4aa9da33549e967551074b616d',
+                                                 'sha256': '5a54a6b559b2147cf48aa8d5a94f68c6864f317685909f769e7f57607a4d0a95'},
+ 'scripts/verify-metadata-ignored-audits-results.py': {'archive': 'scripts/dependency-predecessors/native-phase-verify-metadata-ignored-audits-results-original.bin',
+                                                       'bytes': 13230,
+                                                       'gitBlob': 'ffb85569c189055a9fb8a2ae66aaa8cd6d3c8005',
+                                                       'sha256': '4b8c6360978d077eab829471e08578b4658c464d19f6eea52a2a64a5323701d3'},
+ 'scripts/verify-supplier-identity-results.py': {'archive': 'scripts/dependency-predecessors/native-phase-verify-supplier-identity-results-original.bin',
+                                                 'bytes': 13074,
+                                                 'gitBlob': 'bbadbca13c01738aa29c4fcb92d8d62eba2e19d7',
+                                                 'sha256': 'd85e60eb1dcd236ba476e9d99d097e323e04b4cec363c7cf87c111ffee5922be'},
+ 'scripts/verify-supplier-ignored-audits-results.py': {'archive': 'scripts/dependency-predecessors/native-phase-verify-supplier-ignored-audits-results-original.bin',
+                                                       'bytes': 13227,
+                                                       'gitBlob': '2b718a0b66baeab9ee321f23482df27addabd9f3',
+                                                       'sha256': 'f3141468b8b0dd7dc557c24a144d5cb5ea834d2916f4a0edf973513b1f9ab023'}}
+_native_four_edits={'scripts/prepare-metadata-identity-baseline.py': {'current': 'b3a97e35f6bb72cc88960f0c355fc9db78f8c8c3',
+                                                   'edits': [(b'                                    '
+                                                              b' record_proof=False)\n',
+                                                              b'                                    '
+                                                              b' record_proof=False, native_candidat'
+                                                              b'e=(phase == "candidate"))\n')],
+                                                   'prior': '98b48b359e6889673cf3685eb179267fcce6b7aa'},
+ 'scripts/prepare-metadata-ignored-audits-baseline.py': {'current': '4b4b12d54af2ee6e47b42c1465b3edd4aff9824d',
+                                                         'edits': [(b'                            '
+                                                                    b'         record_proof=False)\n',
+                                                                    b'                            '
+                                                                    b'         record_proof=False,'
+                                                                    b' native_candidate=(phase == '
+                                                                    b'"candidate"))\n')],
+                                                         'prior': '356bc35838c02f53ff1f724e9af9f4627936f861'},
+ 'scripts/prepare-supplier-ignored-audits-baseline.py': {'current': 'bbba5d1685df180aa3b06c70fd3b42c449f0cf93',
+                                                         'edits': [(b'                            '
+                                                                    b'         record_proof=False)\n',
+                                                                    b'                            '
+                                                                    b'         record_proof=False,'
+                                                                    b' native_candidate=(phase == '
+                                                                    b'"candidate"))\n')],
+                                                         'prior': '6d9ea2bfeca8c9c3a9df50d4ec4a4c8a39ecc3b9'},
+ 'scripts/verify-metadata-identity-results.py': {'current': '5362a6515a12bbef35fefae980e39b357e6a163d',
+                                                 'edits': [(b'def require_assembly(definition, met'
+                                                            b'hod, manifest, phase):\n',
+                                                            b'NATIVE_CANDIDATE_SUFFIX = "Legacy.Ma'
+                                                            b'liev.ProcurementService.Tests/bin/Re'
+                                                            b'lease/net11.0/Legacy.Maliev.Procurem'
+                                                            b'entService.Tests.dll"\n\n\ndef require_'
+                                                            b'assembly(definition, method, manifes'
+                                                            b't, phase, *, native_candidate=False)'
+                                                            b':\n    require(not native_candidate o'
+                                                            b'r phase == "candidate", "Native witn'
+                                                            b'ess is candidate-only")\n'),
+                                                           (b'    require(definition.get("storage"'
+                                                            b') == expected["storage"]\n',
+                                                            b'    if native_candidate:\n        cod'
+                                                            b'e_base = ASSEMBLY_WORKSPACE + "/" + '
+                                                            b'NATIVE_CANDIDATE_SUFFIX\n        expe'
+                                                            b'cted = {"storage": code_base.lower()'
+                                                            b', "codeBase": code_base, "adapterTyp'
+                                                            b'eName": ASSEMBLY_ADAPTER}\n    requir'
+                                                            b'e(definition.get("storage") == expec'
+                                                            b'ted["storage"]\n'),
+                                                           (b'def verify(directory, manifest, phas'
+                                                            b'e, family, exit_code, baseline_direc'
+                                                            b'tory=None, record_proof=True):\n',
+                                                            b'def verify(directory, manifest, phas'
+                                                            b'e, family, exit_code, baseline_direc'
+                                                            b'tory=None, record_proof=True, *, nat'
+                                                            b'ive_candidate=False):\n    require(no'
+                                                            b't native_candidate or phase == "cand'
+                                                            b'idate", "Native witness is candidate'
+                                                            b'-only")\n'),
+                                                           (b'        require_assembly(definition,'
+                                                            b' method, manifest, phase)\n',
+                                                            b'        require_assembly(definition,'
+                                                            b' method, manifest, phase, native_can'
+                                                            b'didate=native_candidate)\n'),
+                                                           (b'    proof = verify(directory, manife'
+                                                            b'st, phase, family, code, prior)\n',
+                                                            b'    proof = verify(directory, manife'
+                                                            b'st, phase, family, code, prior, nati'
+                                                            b've_candidate=(phase == "candidate"))'
+                                                            b'\n')],
+                                                 'prior': 'a1cb8d97044e6c4aa9da33549e967551074b616d'},
+ 'scripts/verify-metadata-ignored-audits-results.py': {'current': '426a62930b6fd97e525ffa33fa44c02cf401e4e1',
+                                                       'edits': [(b'def require_assembly(definition,'
+                                                                  b' method, manifest, phase):\n',
+                                                                  b'NATIVE_CANDIDATE_SUFFIX = "Legac'
+                                                                  b'y.Maliev.ProcurementService.Test'
+                                                                  b's/bin/Release/net11.0/Legacy.Mal'
+                                                                  b'iev.ProcurementService.Tests.dll'
+                                                                  b'"\n\n\ndef require_assembly(def'
+                                                                  b'inition, method, manifest, phase'
+                                                                  b', *, native_candidate=False):\n  '
+                                                                  b'  require(not native_candidate o'
+                                                                  b'r phase == "candidate", "Native '
+                                                                  b'witness is candidate-only")\n'),
+                                                                 (b'    require(definition.get("stor'
+                                                                  b'age") == expected["storage"]\n',
+                                                                  b'    if native_candidate:\n       '
+                                                                  b' code_base = ASSEMBLY_WORKSPACE '
+                                                                  b'+ "/" + NATIVE_CANDIDATE_SUFFIX\n'
+                                                                  b'        expected = {"storage": c'
+                                                                  b'ode_base.lower(), "codeBase": co'
+                                                                  b'de_base, "adapterTypeName": ASSE'
+                                                                  b'MBLY_ADAPTER}\n    require(defini'
+                                                                  b'tion.get("storage") == expected['
+                                                                  b'"storage"]\n'),
+                                                                 (b'def verify(directory, manifest, '
+                                                                  b'phase, family, exit_code, baseli'
+                                                                  b'ne_directory=None, record_proof='
+                                                                  b'True):\n',
+                                                                  b'def verify(directory, manifest, '
+                                                                  b'phase, family, exit_code, baseli'
+                                                                  b'ne_directory=None, record_proof='
+                                                                  b'True, *, native_candidate=False)'
+                                                                  b':\n    require(not native_candida'
+                                                                  b'te or phase == "candidate", "Nat'
+                                                                  b'ive witness is candidate-only")\n'),
+                                                                 (b'        require_assembly(definit'
+                                                                  b'ion, method, manifest, phase)\n',
+                                                                  b'        require_assembly(definit'
+                                                                  b'ion, method, manifest, phase, na'
+                                                                  b'tive_candidate=native_candidate)'
+                                                                  b'\n'),
+                                                                 (b'    proof = verify(directory, ma'
+                                                                  b'nifest, phase, family, code, pri'
+                                                                  b'or)\n',
+                                                                  b'    proof = verify(directory, ma'
+                                                                  b'nifest, phase, family, code, pri'
+                                                                  b'or, native_candidate=(phase == "'
+                                                                  b'candidate"))\n')],
+                                                       'prior': 'ffb85569c189055a9fb8a2ae66aaa8cd6d3c8005'},
+ 'scripts/verify-supplier-identity-results.py': {'current': 'fcb0e70aa9a45906c448fcd9a43c8e3f7a17c49c',
+                                                 'edits': [(b'def require_assembly(definition, met'
+                                                            b'hod, manifest, phase):\n',
+                                                            b'NATIVE_CANDIDATE_SUFFIX = "Legacy.Ma'
+                                                            b'liev.ProcurementService.Tests/bin/Re'
+                                                            b'lease/net11.0/Legacy.Maliev.Procurem'
+                                                            b'entService.Tests.dll"\n\n\ndef require_'
+                                                            b'assembly(definition, method, manifes'
+                                                            b't, phase, *, native_candidate=False)'
+                                                            b':\n    require(not native_candidate o'
+                                                            b'r phase == "candidate", "Native witn'
+                                                            b'ess is candidate-only")\n'),
+                                                           (b'    require(definition.get("storage"'
+                                                            b') == expected["storage"]\n',
+                                                            b'    if native_candidate:\n        cod'
+                                                            b'e_base = ASSEMBLY_WORKSPACE + "/" + '
+                                                            b'NATIVE_CANDIDATE_SUFFIX\n        expe'
+                                                            b'cted = {"storage": code_base.lower()'
+                                                            b', "codeBase": code_base, "adapterTyp'
+                                                            b'eName": ASSEMBLY_ADAPTER}\n    requir'
+                                                            b'e(definition.get("storage") == expec'
+                                                            b'ted["storage"]\n'),
+                                                           (b'def verify(directory, manifest, phas'
+                                                            b'e, family, exit_code, baseline_direc'
+                                                            b'tory=None, record_proof=True):\n',
+                                                            b'def verify(directory, manifest, phas'
+                                                            b'e, family, exit_code, baseline_direc'
+                                                            b'tory=None, record_proof=True, *, nat'
+                                                            b'ive_candidate=False):\n    require(no'
+                                                            b't native_candidate or phase == "cand'
+                                                            b'idate", "Native witness is candidate'
+                                                            b'-only")\n'),
+                                                           (b'        require_assembly(definition,'
+                                                            b' method, manifest, phase)\n',
+                                                            b'        require_assembly(definition,'
+                                                            b' method, manifest, phase, native_can'
+                                                            b'didate=native_candidate)\n'),
+                                                           (b'    proof = verify(directory, manife'
+                                                            b'st, phase, family, code, prior)\n',
+                                                            b'    proof = verify(directory, manife'
+                                                            b'st, phase, family, code, prior, nati'
+                                                            b've_candidate=(phase == "candidate"))'
+                                                            b'\n')],
+                                                 'prior': 'bbadbca13c01738aa29c4fcb92d8d62eba2e19d7'},
+ 'scripts/verify-supplier-ignored-audits-results.py': {'current': 'a9c8af5bbd3321020ad8eb6bee5b2c4acae5cded',
+                                                       'edits': [(b'def require_assembly(definition,'
+                                                                  b' method, manifest, phase):\n',
+                                                                  b'NATIVE_CANDIDATE_SUFFIX = "Legac'
+                                                                  b'y.Maliev.ProcurementService.Test'
+                                                                  b's/bin/Release/net11.0/Legacy.Mal'
+                                                                  b'iev.ProcurementService.Tests.dll'
+                                                                  b'"\n\n\ndef require_assembly(def'
+                                                                  b'inition, method, manifest, phase'
+                                                                  b', *, native_candidate=False):\n  '
+                                                                  b'  require(not native_candidate o'
+                                                                  b'r phase == "candidate", "Native '
+                                                                  b'witness is candidate-only")\n'),
+                                                                 (b'    require(definition.get("stor'
+                                                                  b'age") == expected["storage"]\n',
+                                                                  b'    if native_candidate:\n       '
+                                                                  b' code_base = ASSEMBLY_WORKSPACE '
+                                                                  b'+ "/" + NATIVE_CANDIDATE_SUFFIX\n'
+                                                                  b'        expected = {"storage": c'
+                                                                  b'ode_base.lower(), "codeBase": co'
+                                                                  b'de_base, "adapterTypeName": ASSE'
+                                                                  b'MBLY_ADAPTER}\n    require(defini'
+                                                                  b'tion.get("storage") == expected['
+                                                                  b'"storage"]\n'),
+                                                                 (b'def verify(directory, manifest, '
+                                                                  b'phase, family, exit_code, baseli'
+                                                                  b'ne_directory=None, record_proof='
+                                                                  b'True):\n',
+                                                                  b'def verify(directory, manifest, '
+                                                                  b'phase, family, exit_code, baseli'
+                                                                  b'ne_directory=None, record_proof='
+                                                                  b'True, *, native_candidate=False)'
+                                                                  b':\n    require(not native_candida'
+                                                                  b'te or phase == "candidate", "Nat'
+                                                                  b'ive witness is candidate-only")\n'),
+                                                                 (b'        require_assembly(definit'
+                                                                  b'ion, method, manifest, phase)\n',
+                                                                  b'        require_assembly(definit'
+                                                                  b'ion, method, manifest, phase, na'
+                                                                  b'tive_candidate=native_candidate)'
+                                                                  b'\n'),
+                                                                 (b'    proof = verify(directory, ma'
+                                                                  b'nifest, phase, family, code, pri'
+                                                                  b'or)\n',
+                                                                  b'    proof = verify(directory, ma'
+                                                                  b'nifest, phase, family, code, pri'
+                                                                  b'or, native_candidate=(phase == "'
+                                                                  b'candidate"))\n')],
+                                                       'prior': '2b718a0b66baeab9ee321f23482df27addabd9f3'}}
+need(not set(_native_four_archives).intersection(set(ARCHIVES)|set(TRANSFORMS)),
+     'nonoverlapping native phase verifier archives')
+for name,row in _native_four_archives.items():
+    need(all(row[key]==ORIGINAL[name][key] for key in ('bytes','gitBlob','sha256')),
+         'exact native phase verifier archive: '+name)
+    ARCHIVES[name]=row
+    TRANSFORMS[name]=[]
+_native_four_previous_transform=transformed
+_native_four_previous_profile=expected_profile
+
+
+def transformed(root,name):
+    previous=_native_four_previous_transform(root,name)
+    row=_native_four_edits.get(name)
+    if row is None:return previous
+    need(blob_bytes(previous)==row['prior'],'exact native phase predecessor: '+name)
+    current=previous
+    for before,after in row['edits']:
+        need(current.count(before)==1,'exact native phase edit: '+name)
+        current=current.replace(before,after,1)
+    need(blob_bytes(current)==row['current'],'exact native phase postimage: '+name)
+    return current
+
+
+def expected_profile(root):
+    active=_native_four_previous_profile(root)
+    active['schemaVersion']=16
+    active['fourNativeAssemblyPhaseSuccessor']={'baselineFramework': 'net10.0',
+ 'candidateFramework': 'net11.0',
+ 'postimages': [{'currentGitBlob': 'b3a97e35f6bb72cc88960f0c355fc9db78f8c8c3',
+                 'path': 'scripts/prepare-metadata-identity-baseline.py',
+                 'previousGitBlob': '98b48b359e6889673cf3685eb179267fcce6b7aa'},
+                {'currentGitBlob': '4b4b12d54af2ee6e47b42c1465b3edd4aff9824d',
+                 'path': 'scripts/prepare-metadata-ignored-audits-baseline.py',
+                 'previousGitBlob': '356bc35838c02f53ff1f724e9af9f4627936f861'},
+                {'currentGitBlob': 'bbba5d1685df180aa3b06c70fd3b42c449f0cf93',
+                 'path': 'scripts/prepare-supplier-ignored-audits-baseline.py',
+                 'previousGitBlob': '6d9ea2bfeca8c9c3a9df50d4ec4a4c8a39ecc3b9'},
+                {'currentGitBlob': '5362a6515a12bbef35fefae980e39b357e6a163d',
+                 'path': 'scripts/verify-metadata-identity-results.py',
+                 'previousGitBlob': 'a1cb8d97044e6c4aa9da33549e967551074b616d'},
+                {'currentGitBlob': '426a62930b6fd97e525ffa33fa44c02cf401e4e1',
+                 'path': 'scripts/verify-metadata-ignored-audits-results.py',
+                 'previousGitBlob': 'ffb85569c189055a9fb8a2ae66aaa8cd6d3c8005'},
+                {'currentGitBlob': 'fcb0e70aa9a45906c448fcd9a43c8e3f7a17c49c',
+                 'path': 'scripts/verify-supplier-identity-results.py',
+                 'previousGitBlob': 'bbadbca13c01738aa29c4fcb92d8d62eba2e19d7'},
+                {'currentGitBlob': 'a9c8af5bbd3321020ad8eb6bee5b2c4acae5cded',
+                 'path': 'scripts/verify-supplier-ignored-audits-results.py',
+                 'previousGitBlob': '2b718a0b66baeab9ee321f23482df27addabd9f3'}],
+ 'previousProfileGitBlob': '847eb7fb7c10edab31aa158747ae69d3bcbdd4fd'}
+    return active
+
+
+need(CONTROL_SHA256=='d6d9a5c33ace4d6805571bd154e91d870f025250607ac2a795dd90f06c6e5ecf','Retain exact UTF-16 fixture controls')
+CONTROL_SHA256='acfaf4025774e2200f272112fba38acaaf21b3179cc01c177e8e4bb9a193eb7f'
+
+
 if __name__=='__main__':
     import sys
     need(sys.argv[1:]==['--require-live-restore-provider'],'one source-only provider proof command')

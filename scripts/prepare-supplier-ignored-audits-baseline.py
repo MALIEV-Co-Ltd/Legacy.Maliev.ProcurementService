@@ -411,7 +411,7 @@ def prepare(baseline, manifest_path, verify_only=False):
             directory = output / (phase + "-supplier")
             actual = verifier.verify(directory, manifest, phase, "supplier", code,
                                      output / "baseline-supplier" if phase == "candidate" else None,
-                                     record_proof=False)
+                                     record_proof=False, native_candidate=(phase == "candidate"))
             require(decode_json(read_bounded(directory / "supplier-ignored-audits-proof.json", MAX_JSON_BYTES, budget)) == actual,
                     "Final raw strict result proof changed after qualification")
     proof["liveRestoreProvider"] = live_provider

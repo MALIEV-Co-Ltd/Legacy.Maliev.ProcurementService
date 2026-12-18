@@ -55,7 +55,7 @@ class DependencyConsumerControls(unittest.TestCase):
 
     def test_exact_current_source_and_mock_metadata_admission(self):
         self.assertIs(False,self.check()['executionGranted'])
-        self.assertEqual(37,len(d.TRANSFORMS));self.assertEqual(3,len(d.DEPENDENCIES))
+        self.assertEqual(42,len(d.TRANSFORMS));self.assertEqual(3,len(d.DEPENDENCIES))
         additions={
             '.github/workflows/_build-and-test.yml',
             'Legacy.Maliev.ProcurementService.Api/Dockerfile',
@@ -69,9 +69,26 @@ class DependencyConsumerControls(unittest.TestCase):
         }
         self.assertEqual(additions,set(d._net11_archives))
         self.assertEqual(additions,set(d._net11_transform_roster))
-        self.assertEqual(37,len(d.ARCHIVES))
+        self.assertEqual(42,len(d.ARCHIVES))
         for name in additions:
             self.assertEqual(d.ORIGINAL[name],d.record(d.archived(self.root,name)))
+
+    def test_utf16_uri_fixture_is_exact_in_archive_worktree_and_head(self):
+        name=d._UTF16_URI_TEST
+        archive=d.archived(self.root,name)
+        current=d.read(self.root,name)
+        self.assertEqual(d.ORIGINAL[name],d.record(archive))
+        self.assertEqual(d._UTF16_URI_POSTIMAGE,d.blob_bytes(current))
+        self.assertEqual(current,d.transformed(self.root,name))
+        self.git_rows[name]='100644 blob '+d.blob_bytes(archive)
+        with self.assertRaisesRegex(ValueError,'current working/HEAD source differs'):
+            self.check()
+        self.git_rows[name]='100644 blob '+d.blob_bytes(current)
+        (self.root/name).write_bytes(archive)
+        with self.assertRaisesRegex(ValueError,'fixed current source'):
+            self.check()
+        (self.root/name).write_bytes(current)
+        self.assertIs(False,self.check()['executionGranted'])
 
     def test_current_candidate_test_project_accepts_only_reviewed_predecessor(self):
         path='Legacy.Maliev.ProcurementService.Tests/Legacy.Maliev.ProcurementService.Tests.csproj'
