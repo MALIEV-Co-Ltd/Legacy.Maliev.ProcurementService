@@ -2330,7 +2330,17 @@ def require_native_compiled_test_successors(candidate,blob,git):
              and blob(candidate,name)==row['current']
              and git(candidate,'rev-parse','HEAD:'+name).decode().strip()==row['current'],
              'exact native compiled test source and HEAD: '+name)
-    return set(_net11_native_compiled_tests)
+    # The UTF-16 transport fixture is identical to the historical version on the
+    # frozen evidence bases except for the exact, archived test-client successor.
+    name = _UTF16_URI_TEST
+    need(blob_bytes(archived(candidate, name)) == _utf16_uri_archive['gitBlob'],
+         'exact UTF-16 URI compiled test predecessor')
+    current = transformed(candidate, name)
+    need(read(candidate, name) == current and blob_bytes(current) == _UTF16_URI_POSTIMAGE
+         and blob(candidate, name) == _UTF16_URI_POSTIMAGE
+         and git(candidate, 'rev-parse', 'HEAD:' + name).decode().strip() == _UTF16_URI_POSTIMAGE,
+         'exact UTF-16 URI native compiled test source and HEAD')
+    return set(_net11_native_compiled_tests) | {name}
 
 
 def expected_profile(root):
