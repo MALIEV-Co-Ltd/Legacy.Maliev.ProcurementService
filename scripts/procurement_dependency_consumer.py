@@ -3311,6 +3311,8 @@ def expected_profile(root):
 
 need(CONTROL_SHA256=='d6d9a5c33ace4d6805571bd154e91d870f025250607ac2a795dd90f06c6e5ecf','Retain exact UTF-16 fixture controls')
 CONTROL_SHA256='acfaf4025774e2200f272112fba38acaaf21b3179cc01c177e8e4bb9a193eb7f'
+need(CONTROL_SHA256=='acfaf4025774e2200f272112fba38acaaf21b3179cc01c177e8e4bb9a193eb7f','Retain exact native framework controls')
+CONTROL_SHA256='a07d076cc19b2b59a18a38daa790d872280bb9bbb1d3600b7f776b65e339b989'
 
 
 if __name__=='__main__':

@@ -294,10 +294,11 @@ class DependencyConsumerControls(unittest.TestCase):
         finally:
             (self.root/name).write_bytes(original)
 
-    def test_compiled_roster_adds_only_two_exact_candidates(self):
+    def test_compiled_roster_adds_only_three_exact_candidates(self):
         expected={
             'Legacy.Maliev.ProcurementService.Tests/Integration/ProcurementAddressAndFileCreateLiteralSourceTests.cs',
             'Legacy.Maliev.ProcurementService.Tests/Integration/ProcurementChildLifecycleTests.cs',
+            'Legacy.Maliev.ProcurementService.Tests/Integration/PurchaseOrderFileBucketWriteGuardTests.cs',
         }
         def blob(root,path):return d.blob_bytes(d.read(root,path))
         def git(root,*cmd):return (blob(root,cmd[-1].split(':',1)[1])+'\n').encode()
@@ -307,10 +308,22 @@ class DependencyConsumerControls(unittest.TestCase):
                 original=d.read(self.root,name)
                 try:
                     (self.root/name).write_bytes(d.archived(self.root,name))
-                    with self.assertRaisesRegex(ValueError,'exact native compiled test source and HEAD'):
+                    failure = ('exact UTF-16 URI native compiled test source and HEAD'
+                               if name == d._UTF16_URI_TEST else 'exact native compiled test source and HEAD')
+                    with self.assertRaisesRegex(ValueError,failure):
                         d.require_native_compiled_test_successors(self.root,blob,git)
                 finally:
                     (self.root/name).write_bytes(original)
+
+    def test_compiled_uri_fixture_rejects_stale_head(self):
+        name = d._UTF16_URI_TEST
+        def blob(root,path):return d.blob_bytes(d.read(root,path))
+        def git(root,*cmd):
+            path=cmd[-1].split(':',1)[1]
+            result=d._utf16_uri_archive['gitBlob'] if path == name else blob(root,path)
+            return (result+'\n').encode()
+        with self.assertRaisesRegex(ValueError,'exact UTF-16 URI native compiled test source and HEAD'):
+            d.require_native_compiled_test_successors(self.root,blob,git)
 
     def test_candidate_guard_successor_hooks_cannot_be_resealed(self):
         bindings=(
