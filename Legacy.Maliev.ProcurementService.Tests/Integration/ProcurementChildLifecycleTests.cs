@@ -83,7 +83,8 @@ public sealed class ProcurementChildLifecycleTests(ProcurementRuntimeFixture fix
             ProcurementPermissions.FilesRead, ProcurementPermissions.FilesDelete);
         var first = await OrderAsync(client, "Metadata parent");
         var second = await OrderAsync(client, "Other parent");
-        using var created = await client.PostAsync($"/purchaseorders/{first.Id}/files?bucket=owned-metadata&objectName={Uri.EscapeDataString(createdObject)}", null);
+        // Keep encoded trailing filename spaces off the end of TestServer's canonical URI.
+        using var created = await client.PostAsync($"/purchaseorders/{first.Id}/files?bucket=owned-metadata&objectName={Uri.EscapeDataString(createdObject)}&_fixture=1", null);
         Assert.Equal(HttpStatusCode.Created, created.StatusCode);
         var file = (await created.Content.ReadFromJsonAsync<PurchaseOrderFileResponse>())!;
         Assert.Equal("owned-metadata", file.Bucket);

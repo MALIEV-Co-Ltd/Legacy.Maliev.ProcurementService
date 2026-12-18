@@ -24,7 +24,8 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           repository: MALIEV-Co-Ltd/Legacy.Maliev.ServiceDefaults
-          ref: ecb05cbbd68717e415f69df2ac488c1d323b1da3
+          ref: 2ae77236d9c61dbe25b77693e5fd46e9c1867b65
+          fetch-depth: 2
           path: .dependencies/Legacy.Maliev.ServiceDefaults
           persist-credentials: false
       - name: Check out Legacy.Maliev.CompatibilityContracts
@@ -37,10 +38,14 @@ jobs:
       - name: Set up SDK for mandatory focused workflow checks
         uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68
         with:
-          dotnet-version: 10.0.x
+          dotnet-version: 11.0.101
       - name: Build before mandatory focused workflow checks
         timeout-minutes: 5
         run: |
+          test "$(dotnet --version)" = "11.0.101"
+          dotnet --list-runtimes | grep -F 'Microsoft.NETCore.App 11.0.1 '
+          dotnet --list-runtimes | grep -F 'Microsoft.AspNetCore.App 11.0.1 '
+          python3 -B scripts/procurement_dependency_consumer.py --require-live-restore-provider
           export GITHUB_ACTIONS=false
           dotnet restore Legacy.Maliev.ProcurementService.slnx -p:UseLocalMalievDependencies=true
           dotnet build Legacy.Maliev.ProcurementService.slnx --configuration Release --no-restore -warnaserror -p:UseLocalMalievDependencies=true
@@ -106,6 +111,7 @@ jobs:
         uses: MALIEV-Co-Ltd/Legacy.Maliev.Workflows/actions/dotnet-validate@e3a6093324a24968876782153286f52db8b29fd8
         with:
           solution: Legacy.Maliev.ProcurementService.slnx
+          dotnet-version: 11.0.101
           use-local-maliev-dependencies: 'true'
       - name: Report redacted secret-scan locations after failure
         if: failure()

@@ -95,7 +95,11 @@ ASSEMBLY_SUFFIX = "Legacy.Maliev.ProcurementService.Tests/bin/Release/net10.0/Le
 ASSEMBLY_ADAPTER = "executor://xunit/VsTestRunner3/netcore/"
 
 
-def require_assembly(definition, method, manifest, phase):
+NATIVE_CANDIDATE_ASSEMBLY_SUFFIX = "Legacy.Maliev.ProcurementService.Tests/bin/Release/net11.0/Legacy.Maliev.ProcurementService.Tests.dll"
+
+
+def require_assembly(definition, method, manifest, phase, *, native_candidate=False):
+    require(not native_candidate or phase == "candidate", "Native header assembly is candidate-only")
     bindings = manifest["assemblyBindings"]
     require(set(bindings) == {"baseline", "candidate"}, "Wrong closed assembly phase roster")
     expected_code_base = ASSEMBLY_WORKSPACE + (
@@ -103,13 +107,17 @@ def require_assembly(definition, method, manifest, phase):
     expected = {"storage": expected_code_base.lower(), "codeBase": expected_code_base,
                 "adapterTypeName": ASSEMBLY_ADAPTER}
     require(bindings[phase] == expected, "Reviewed Release assembly binding changed")
+    if native_candidate:
+        code_base = ASSEMBLY_WORKSPACE + "/" + NATIVE_CANDIDATE_ASSEMBLY_SUFFIX
+        expected = {"storage": code_base.lower(), "codeBase": code_base, "adapterTypeName": ASSEMBLY_ADAPTER}
     require(definition.get("storage") == expected["storage"]
             and method.get("codeBase") == expected["codeBase"]
             and method.get("adapterTypeName") == expected["adapterTypeName"],
-            "Actual definition must bind exact reviewed Release/net10.0 test assembly and adapter")
+            "Actual definition must bind exact reviewed Release test assembly and adapter for its immutable phase")
 
 
-def verify(directory, manifest, phase, family, exit_code, baseline_directory=None, record_proof=True):
+def verify(directory, manifest, phase, family, exit_code, baseline_directory=None, record_proof=True, *, native_candidate=False):
+    require(not native_candidate or phase == "candidate", "Native header assembly is candidate-only")
     require(phase in ("baseline", "candidate") and family == "header", "Unknown phase/family")
     require(type(exit_code) is int and exit_code == (1 if phase == "baseline" else 0), "Wrong actual test process exit")
     profile = manifest["profiles"][family]
@@ -160,7 +168,7 @@ def verify(directory, manifest, phase, family, exit_code, baseline_directory=Non
                 and one(definition, "Execution").get("id") == entries.get(identity) == execution,
                 "Actual definition/entry/result three-way join")
         method = one(definition, "TestMethod")
-        require_assembly(definition, method, manifest, phase)
+        require_assembly(definition, method, manifest, phase, native_candidate=native_candidate)
         require(method.get("name") == case["method"] and case["class"] == profile["testClass"]
                 and method.get("className") == case["class"], "Wrong frozen method/class")
         outcome = case["baselineOutcome"] if phase == "baseline" else "Passed"
@@ -219,6 +227,8 @@ def verify(directory, manifest, phase, family, exit_code, baseline_directory=Non
              "identities": identities, "trxSha256": hashlib.sha256(raw).hexdigest(),
              "rawCoverageSha256": next(iter(digests)), "rawCopies": len(coverage),
              "wholeSourceModelParity": False, "fullServiceCoverageAcceptance": False, "productionEnrollmentProven": False}
+    if native_candidate:
+        proof["nativeCandidateAssembly"] = NATIVE_CANDIDATE_ASSEMBLY_SUFFIX
     if record_proof:
         path = directory / "header-ignored-fields-proof.json"
         if path.exists():
@@ -232,5 +242,5 @@ if __name__ == "__main__":
     directory, phase, family, code = pathlib.Path(sys.argv[1]), sys.argv[2], sys.argv[3], int(sys.argv[4])
     prior = pathlib.Path(sys.argv[5]) if len(sys.argv) == 6 else None
     manifest = read_json(pathlib.Path("docs/procurement-header-ignored-fields-contract.json"))
-    proof = verify(directory, manifest, phase, family, code, prior)
+    proof = verify(directory, manifest, phase, family, code, prior, native_candidate=(phase == "candidate"))
     print(json.dumps({key: proof[key] for key in ("phase", "family", "passed", "failed", "skipped")}))
