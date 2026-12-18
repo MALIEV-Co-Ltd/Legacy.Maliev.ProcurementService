@@ -55,7 +55,7 @@ class DependencyConsumerControls(unittest.TestCase):
 
     def test_exact_current_source_and_mock_metadata_admission(self):
         self.assertIs(False,self.check()['executionGranted'])
-        self.assertEqual(42,len(d.TRANSFORMS));self.assertEqual(3,len(d.DEPENDENCIES))
+        self.assertEqual(50,len(d.TRANSFORMS));self.assertEqual(3,len(d.DEPENDENCIES))
         additions={
             '.github/workflows/_build-and-test.yml',
             'Legacy.Maliev.ProcurementService.Api/Dockerfile',
@@ -69,7 +69,7 @@ class DependencyConsumerControls(unittest.TestCase):
         }
         self.assertEqual(additions,set(d._net11_archives))
         self.assertEqual(additions,set(d._net11_transform_roster))
-        self.assertEqual(42,len(d.ARCHIVES))
+        self.assertEqual(50,len(d.ARCHIVES))
         for name in additions:
             self.assertEqual(d.ORIGINAL[name],d.record(d.archived(self.root,name)))
 
@@ -314,6 +314,21 @@ class DependencyConsumerControls(unittest.TestCase):
                         d.require_native_compiled_test_successors(self.root,blob,git)
                 finally:
                     (self.root/name).write_bytes(original)
+
+    def test_defaults_restore_updates_exact_validation_checkouts_only(self):
+        self.assertEqual(len(d._defaults_restore_checkout_roster), 8)
+        for path, entry in d._defaults_restore_checkout_roster.items():
+            with self.subTest(path=path):
+                original=d.archived(self.root,path)
+                result=d.transformed(self.root,path)
+                self.assertEqual(d.record(result),entry['postimage'])
+                self.assertEqual(result.replace(d._defaults_restore_secured_checkout,
+                                                d._defaults_restore_legacy_checkout),original)
+                self.assertEqual(original.count(d._defaults_restore_legacy_checkout),1)
+                self.assertEqual(result.count(d._defaults_restore_secured_checkout),1)
+        for filename in ('publish-image','procurement-auth-program-validation',
+                         'procurement-pagination-source-qualification','procurement-supplier-address-causal-validation'):
+            self.assertNotIn(f'.github/workflows/{filename}.yml',d._defaults_restore_checkout_roster)
 
     def test_compiled_uri_fixture_rejects_stale_head(self):
         name = d._UTF16_URI_TEST

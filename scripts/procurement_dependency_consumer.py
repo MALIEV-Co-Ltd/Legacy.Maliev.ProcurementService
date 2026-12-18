@@ -3315,6 +3315,49 @@ need(CONTROL_SHA256=='acfaf4025774e2200f272112fba38acaaf21b3179cc01c177e8e4bb9a1
 CONTROL_SHA256='a07d076cc19b2b59a18a38daa790d872280bb9bbb1d3600b7f776b65e339b989'
 
 
+
+# Audit remediation for exact validation-only ServiceDefaults checkouts.
+# Product publish, Auth graph, historical source qualifications, and the
+# supplier-address causal baseline remain out of this distinct scope.
+_defaults_restore_checkout_roster={'.github/workflows/procurement-defaults-owner-deadline.yml': {'archive': {'archive': 'scripts/dependency-predecessors/defaults-restore-procurement-defaults-owner-deadline-original.bin', 'bytes': 2267, 'sha256': '2256f685463e4496a53bb1cb5f9e43542db75b209f0c095d489b874b39e12632', 'gitBlob': '3559f1e7f466231ed569123e8ffd0e8a77b08f70'}, 'postimage': {'bytes': 2267, 'sha256': '968a73c6b0e82f0e2b12fdbb9ce7717afe10b646646acc7fa919198050086d7e', 'gitBlob': '5471c30b7e345416f4e00614f3eadb1a65ed7307'}}, '.github/workflows/procurement-health-aliases.yml': {'archive': {'archive': 'scripts/dependency-predecessors/defaults-restore-procurement-health-aliases-original.bin', 'bytes': 2480, 'sha256': 'a0cb07d8d265fe77b5cd99dea9204ca3a71159ea7e9a85c0054bbb247cceb51f', 'gitBlob': 'c3e8a65839f44d60a291e2ab64fb423567a24309'}, 'postimage': {'bytes': 2480, 'sha256': '907224327fb6aa4a764586de3d9c301b14c8388ff81e68e3a09e7716beb11cd6', 'gitBlob': '7fa552ad30e8a663702a08d2a27f33a46a74c666'}}, '.github/workflows/procurement-lifecycle-focused-validation.yml': {'archive': {'archive': 'scripts/dependency-predecessors/defaults-restore-procurement-lifecycle-focused-validation-original.bin', 'bytes': 2794, 'sha256': '72026b3271e795fe5a24743af6563c8a60f6c9fd0d83b9db8e90467ddd10df8f', 'gitBlob': '52df14a3f6905b7e6443ad490dbe46ab81d90e91'}, 'postimage': {'bytes': 2794, 'sha256': 'd0e8cf5f371c89ed953cb91c5da61a812faeb54deda5f1de39c39a310af3e437', 'gitBlob': '3cecc026f0bfc2d008da254baf86ae9cac9fa667'}}, '.github/workflows/procurement-literal-boundaries.yml': {'archive': {'archive': 'scripts/dependency-predecessors/defaults-restore-procurement-literal-boundaries-original.bin', 'bytes': 2336, 'sha256': 'b22d5a102487b0f698e6f86a6b1a8f0c01310548b7eee29cd3b22b74e87df731', 'gitBlob': '0b03662ff4013dbca4abf49ed699360b0d0af321'}, 'postimage': {'bytes': 2336, 'sha256': '335cda7a36e4a849ef6ccf4c173d90bdc6ce863974ec11700a312df2ac91bfd5', 'gitBlob': '91f2ab21539d64529ca735e64b3f7039f7a6dac7'}}, '.github/workflows/procurement-master-query-validation.yml': {'archive': {'archive': 'scripts/dependency-predecessors/defaults-restore-procurement-master-query-validation-original.bin', 'bytes': 2536, 'sha256': 'ee72aad2b4e66a0cbcc075a396089178319ca50df2246e2283d959ca496ac0b8', 'gitBlob': 'e9f8e78bd38746094a18210c8b4a7f592bb5c7fb'}, 'postimage': {'bytes': 2536, 'sha256': 'b44e304a2752e4caeb6f788de4592b6c34bc4b913b3a48621930dba28701c168', 'gitBlob': 'fa5442691038cc7fb449fc39d526edef481efbef'}}, '.github/workflows/procurement-nullable-sort-source.yml': {'archive': {'archive': 'scripts/dependency-predecessors/defaults-restore-procurement-nullable-sort-source-original.bin', 'bytes': 2261, 'sha256': '6521a20c8e70b23c9e67b50313241571048eee0d5305de26ed867efed2a3bdfd', 'gitBlob': '800609ac83accd77b9834e3f785ce2fba06155ba'}, 'postimage': {'bytes': 2261, 'sha256': '3f8cb7c7c38765011b27781ea46c601d127f13d4bacc6bea0ff39ce806f0e072', 'gitBlob': 'd0863fa96ad13d760051a6a735d5cb09d88b93f8'}}, '.github/workflows/procurement-string-boundaries.yml': {'archive': {'archive': 'scripts/dependency-predecessors/defaults-restore-procurement-string-boundaries-original.bin', 'bytes': 2546, 'sha256': 'd9e7ec70b4644a14194b07c1b16011528416722d082e171b9a4eae82f15eec7b', 'gitBlob': 'a43e13c07060e107986960d07f191ef4ba409dc8'}, 'postimage': {'bytes': 2546, 'sha256': '43faf5c7012437f6a168b8afb1b7a496189aaf47c66bcdab5d034d91b1888174', 'gitBlob': '6a743ee9ab2b527da49faf2039fa707ee94dce26'}}, '.github/workflows/supplier-address-parent-audit-source.yml': {'archive': {'archive': 'scripts/dependency-predecessors/defaults-restore-supplier-address-parent-audit-source-original.bin', 'bytes': 2410, 'sha256': '01f42c76d6e5ca807fe9ea5a90e8bca5812d6fabd6fb0d5515e78b9549166038', 'gitBlob': '394e0d3efb74dce7b8a4a01794c32a429c560e4a'}, 'postimage': {'bytes': 2410, 'sha256': '0083c7cb3d63c3bdf4c47384407227854e5873a2199ead895401ebad8648399d', 'gitBlob': '6d7eea94681e70676ea02473477aac6d9c49f0bd'}}}
+_defaults_restore_legacy_checkout=b'          repository: MALIEV-Co-Ltd/Legacy.Maliev.ServiceDefaults\n          ref: ecb05cbbd68717e415f69df2ac488c1d323b1da3\n          path: .dependencies/Legacy.Maliev.ServiceDefaults\n          persist-credentials: false\n'
+_defaults_restore_secured_checkout=b'          repository: MALIEV-Co-Ltd/Legacy.Maliev.ServiceDefaults\n          ref: 2ae77236d9c61dbe25b77693e5fd46e9c1867b65\n          path: .dependencies/Legacy.Maliev.ServiceDefaults\n          persist-credentials: false\n'
+_defaults_restore_profile_prior=expected_profile
+_defaults_restore_transform_prior=transformed
+need(not set(_defaults_restore_checkout_roster).intersection(set(TRANSFORMS)|set(ARCHIVES)),
+     'new validation-only Defaults workflow archive roster')
+for _name,_binding in _defaults_restore_checkout_roster.items():
+    need(all(_binding['archive'][k]==ORIGINAL[_name][k] for k in ('bytes','sha256','gitBlob')),
+         'exact Defaults workflow predecessor: '+_name)
+    ARCHIVES[_name]=_binding['archive']
+    TRANSFORMS[_name]=[]
+
+def transformed(root,name):
+    if name not in _defaults_restore_checkout_roster:
+        return _defaults_restore_transform_prior(root,name)
+    original=archived(root,name)
+    need(original.count(_defaults_restore_legacy_checkout)==1
+         and original.count(b'ecb05cbbd68717e415f69df2ac488c1d323b1da3')==1,'unique accepted Defaults checkout: '+name)
+    current=original.replace(_defaults_restore_legacy_checkout,_defaults_restore_secured_checkout,1)
+    need(same(record(current),_defaults_restore_checkout_roster[name]['postimage']),
+         'exact validation-only Defaults successor: '+name)
+    return current
+
+def expected_profile(root):
+    profile=_defaults_restore_profile_prior(root)
+    profile['schemaVersion']=17
+    profile['validationOnlyDefaultsAuditRestore']={
+        'previousProfileGitBlob':'944f178bf6d340f392c9954fcc11d85c8caf3f32',
+        'previousDefaults':'ecb05cbbd68717e415f69df2ac488c1d323b1da3','reviewedDefaults':'2ae77236d9c61dbe25b77693e5fd46e9c1867b65',
+        'affectedWorkflows':sorted(_defaults_restore_checkout_roster),
+        'directReference':'Microsoft.Bcl.Cryptography 10.0.16',
+        'publishChanged':False,'authGraphChanged':False,'auditSuppressed':False,
+    }
+    return profile
+
+need(CONTROL_SHA256=='a07d076cc19b2b59a18a38daa790d872280bb9bbb1d3600b7f776b65e339b989','Retain preceding fixture roster controls')
+CONTROL_SHA256='50c7395d9d65c3e86a3b17939f2e5fe838327610b64a73b6926ec6df472b6df6'
+
 if __name__=='__main__':
     import sys
     need(sys.argv[1:]==['--require-live-restore-provider'],'one source-only provider proof command')
