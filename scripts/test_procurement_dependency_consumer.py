@@ -30,6 +30,26 @@ class DependencyConsumerControls(unittest.TestCase):
         for name in {d.MODULE,d.CONTROLS,d.PROFILE}|{r['archive'] for r in d.ARCHIVES.values()}:
             self.git_rows[name]='100644 blob '+d.blob_bytes(d.read(self.root,name))
 
+        for name,digest in d._AUDITED_SUPPLIER_VALIDATION.items():
+            self.git_rows[name]='100644 blob '+digest
+
+    def test_supplier_validation_requires_exact_both_files_and_blob_modes(self):
+        for name in d._AUDITED_SUPPLIER_VALIDATION:
+            tree_entry=self.git_rows.pop(name)
+            with self.assertRaisesRegex(ValueError,'exact tracked source roster'):
+                self.check()
+            self.git_rows[name]=tree_entry.replace('100644 ','100755 ',1)
+            with self.assertRaisesRegex(ValueError,'current working/HEAD source differs'):
+                self.check()
+            self.git_rows[name]=tree_entry
+            path=self.root/name
+            original=path.read_bytes()
+            path.write_bytes(original+b'\n')
+            with self.assertRaisesRegex(ValueError,'exact Supplier validation input'):
+                self.check()
+            path.write_bytes(original)
+        self.assertIs(False,self.check()['executionGranted'])
+
     def git(self,root,*args):
         self.assertEqual(self.root,root);self.assertEqual(('ls-tree','-r','-z','HEAD'),args)
         return b''.join((v+'\t'+p+'\0').encode() for p,v in sorted(self.git_rows.items()))

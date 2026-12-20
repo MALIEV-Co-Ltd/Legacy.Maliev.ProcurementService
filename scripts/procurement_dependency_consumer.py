@@ -1661,6 +1661,11 @@ def _authenticate_bytes(root):
         expected[name]=canonical_blob(name,raw)
     extra={MODULE,CONTROLS,PROFILE}|{v['archive'] for v in ARCHIVES.values()}
     expected.update({name:blob_bytes(read(root,name)) for name in extra})
+    # Validation-only additions are admitted by exact content, never by path prefix.
+    for name,digest in _AUDITED_SUPPLIER_VALIDATION.items():
+        need(blob_bytes(read(root,name))==digest,'exact Supplier validation input: '+name)
+        expected[name]=digest
+    extra.update(_AUDITED_SUPPLIER_VALIDATION)
     return profile,expected,extra
 
 def authenticate_dependency(root,git=None):
@@ -3357,6 +3362,12 @@ def expected_profile(root):
 
 need(CONTROL_SHA256=='a07d076cc19b2b59a18a38daa790d872280bb9bbb1d3600b7f776b65e339b989','Retain preceding fixture roster controls')
 CONTROL_SHA256='50c7395d9d65c3e86a3b17939f2e5fe838327610b64a73b6926ec6df472b6df6'
+CONTROL_SHA256='361f8a2890107e28fa1389efdb5ac08b7ec825e730449ce9397b35555a6b5d39'
+
+_AUDITED_SUPPLIER_VALIDATION={
+    '.github/workflows/procurement-supplier-address-audited-defaults.yml':'18f2d25f5b7d06a45854d445483980999b434261',
+    'scripts/verify_supplier_defaults_input.py':'cec2b5757a5bca43d5ccb2596aa71c2d766e569d',
+}
 
 if __name__=='__main__':
     import sys
