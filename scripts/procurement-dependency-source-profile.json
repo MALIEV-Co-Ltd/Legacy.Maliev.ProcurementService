@@ -958,8 +958,8 @@
     {
       "path": "scripts/procurement_dependency_consumer.py",
       "bytes": 337483,
-      "sha256": "dd562499450004e74655f254ce0ad5fdc7db97f93d994fa92928f90d7fa9e941",
-      "gitBlob": "4ef939c4c0a9ed8d36e890ade0d676740c2f77eb"
+      "sha256": "68548b47c6af7667dc5cd7cf90cd38b5539030f98364e9973d570b4b144f5fb6",
+      "gitBlob": "cdcf91ba25869e154334854edf20ef43489866a7"
     },
     {
       "path": "scripts/test_procurement_dependency_consumer.py",

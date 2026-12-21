@@ -3365,7 +3365,7 @@ CONTROL_SHA256='50c7395d9d65c3e86a3b17939f2e5fe838327610b64a73b6926ec6df472b6df6
 CONTROL_SHA256='361f8a2890107e28fa1389efdb5ac08b7ec825e730449ce9397b35555a6b5d39'
 
 _AUDITED_SUPPLIER_VALIDATION={
-    '.github/workflows/procurement-auth-program-audited-defaults.yml':'a188ec07c80a140a2904a2b8595f77a9fec4dd05',
+    '.github/workflows/procurement-auth-program-audited-defaults.yml':'fe4b2aa78c1c4324d6ace8f05ad9e40aec251486',
     '.github/workflows/procurement-supplier-address-audited-defaults.yml':'18f2d25f5b7d06a45854d445483980999b434261',
     'scripts/verify_supplier_defaults_input.py':'cec2b5757a5bca43d5ccb2596aa71c2d766e569d',
 }
