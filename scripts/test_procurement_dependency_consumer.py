@@ -75,7 +75,7 @@ class DependencyConsumerControls(unittest.TestCase):
 
     def test_exact_current_source_and_mock_metadata_admission(self):
         self.assertIs(False,self.check()['executionGranted'])
-        self.assertEqual(50,len(d.TRANSFORMS));self.assertEqual(3,len(d.DEPENDENCIES))
+        self.assertEqual(52,len(d.TRANSFORMS));self.assertEqual(3,len(d.DEPENDENCIES))
         additions={
             '.github/workflows/_build-and-test.yml',
             'Legacy.Maliev.ProcurementService.Api/Dockerfile',
@@ -89,9 +89,23 @@ class DependencyConsumerControls(unittest.TestCase):
         }
         self.assertEqual(additions,set(d._net11_archives))
         self.assertEqual(additions,set(d._net11_transform_roster))
-        self.assertEqual(50,len(d.ARCHIVES))
+        self.assertEqual(52,len(d.ARCHIVES))
         for name in additions:
             self.assertEqual(d.ORIGINAL[name],d.record(d.archived(self.root,name)))
+
+    def test_canonical_audited_workflows_require_exact_successors(self):
+        for name in d._canonical_audited_workflows:
+            path = self.root / name
+            current = path.read_bytes()
+            predecessor = d.archived(self.root, name)
+            self.assertEqual(d.ORIGINAL[name], d.record(predecessor))
+            self.assertNotEqual(current, predecessor)
+            self.assertEqual(current, d.transformed(self.root, name))
+            path.write_bytes(predecessor)
+            with self.assertRaisesRegex(ValueError, 'fixed current source'):
+                self.check()
+            path.write_bytes(current)
+        self.assertIs(False, self.check()['executionGranted'])
 
     def test_utf16_uri_fixture_is_exact_in_archive_worktree_and_head(self):
         name=d._UTF16_URI_TEST

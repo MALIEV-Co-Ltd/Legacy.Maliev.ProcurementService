@@ -3370,6 +3370,271 @@ _AUDITED_SUPPLIER_VALIDATION={
     'scripts/verify_supplier_defaults_input.py':'cec2b5757a5bca43d5ccb2596aa71c2d766e569d',
 }
 
+
+# Exact canonical replacements; independently bound draft proof is retained.
+_canonical_audited_workflows = {'.github/workflows/procurement-auth-program-validation.yml': {'archive': {'archive': 'scripts/dependency-predecessors/audited-procurement-auth-program-validation-original.bin',
+                                                                           'bytes': 3584,
+                                                                           'sha256': '00532d335b48d1ef8c7c08cd567c11d13569f7816394ba9f67ac3bce2f6d843d',
+                                                                           'gitBlob': 'a1e63d16116e2468653845640b5cbb21177c6d48'},
+                                                               'edits': [{'startLine': 65,
+                                                                          'oldLineCount': 0,
+                                                                          'before': '',
+                                                                          'after': '      - name: Check out '
+                                                                                   'only the audited '
+                                                                                   'dependency successor\n'
+                                                                                   '        uses: '
+                                                                                   'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1\n'
+                                                                                   '        with:\n'
+                                                                                   '          repository: '
+                                                                                   'MALIEV-Co-Ltd/Legacy.Maliev.ServiceDefaults\n'
+                                                                                   '          ref: '
+                                                                                   '2ae77236d9c61dbe25b77693e5fd46e9c1867b65\n'
+                                                                                   '          fetch-depth: 2\n'
+                                                                                   '          path: '
+                                                                                   '.joined-audited-defaults\n'
+                                                                                   '          '
+                                                                                   'persist-credentials: '
+                                                                                   'false\n'},
+                                                                         {'startLine': 69,
+                                                                          'oldLineCount': 0,
+                                                                          'before': '',
+                                                                          'after': '      - name: Substitute '
+                                                                                   'exactly the audited '
+                                                                                   'package-only checkout for '
+                                                                                   'validation\n'
+                                                                                   '        run: |\n'
+                                                                                   '          test "$(git -C '
+                                                                                   '.joined-public/Legacy.Maliev.ServiceDefaults '
+                                                                                   'rev-parse HEAD)" = '
+                                                                                   'ecb05cbbd68717e415f69df2ac488c1d323b1da3\n'
+                                                                                   '          test -z "$(git '
+                                                                                   '-C '
+                                                                                   '.joined-public/Legacy.Maliev.ServiceDefaults '
+                                                                                   'status --porcelain '
+                                                                                   '--untracked-files=all)"\n'
+                                                                                   '          test ! -e '
+                                                                                   '.joined-original-defaults\n'
+                                                                                   '          mkdir -p '
+                                                                                   'auth-program-results\n'
+                                                                                   '          python3 -B '
+                                                                                   'scripts/verify_supplier_defaults_input.py '
+                                                                                   '.joined-audited-defaults > '
+                                                                                   'auth-program-results/audited-defaults-provenance.txt\n'
+                                                                                   '          mv '
+                                                                                   '.joined-public/Legacy.Maliev.ServiceDefaults '
+                                                                                   '.joined-original-defaults\n'
+                                                                                   '          mv '
+                                                                                   '.joined-audited-defaults '
+                                                                                   '.joined-public/Legacy.Maliev.ServiceDefaults\n'
+                                                                                   '          python3 -B '
+                                                                                   'scripts/verify_supplier_defaults_input.py '
+                                                                                   '.joined-public/Legacy.Maliev.ServiceDefaults\n'
+                                                                                   '      - name: Apply the '
+                                                                                   'exact reviewed Auth '
+                                                                                   'Infrastructure package '
+                                                                                   'overlay\n'
+                                                                                   '        run: |\n'
+                                                                                   '          python3 -B - '
+                                                                                   "<<'PYTHON'\n"
+                                                                                   '          import hashlib, '
+                                                                                   'json, subprocess, '
+                                                                                   'xml.etree.ElementTree as '
+                                                                                   'ET\n'
+                                                                                   '          from pathlib '
+                                                                                   'import Path\n'
+                                                                                   '          '
+                                                                                   "root=Path('.joined-public/Legacy.Maliev.AuthService').resolve(strict=True)\n"
+                                                                                   '          '
+                                                                                   "rel=Path('Legacy.Maliev.AuthService.Infrastructure/Legacy.Maliev.AuthService.Infrastructure.csproj')\n"
+                                                                                   '          '
+                                                                                   'target=(root/rel).resolve(strict=True)\n'
+                                                                                   '          '
+                                                                                   "baseline='b27fbef06a3aa58c1f4fc0e75d7c70b32be76266'\n"
+                                                                                   '          def git(*args):\n'
+                                                                                   '              return '
+                                                                                   "subprocess.check_output(['git','-C',str(root),*args],timeout=10)\n"
+                                                                                   '          def '
+                                                                                   'require(good,message):\n'
+                                                                                   '              if not good: '
+                                                                                   'raise ValueError(message)\n'
+                                                                                   '          '
+                                                                                   'require(target==root/rel '
+                                                                                   'and '
+                                                                                   "git('rev-parse','HEAD').decode().strip()==baseline "
+                                                                                   'and not '
+                                                                                   "git('status','--porcelain','--untracked-files=all'), "
+                                                                                   "'exact clean Auth producer "
+                                                                                   "before audit overlay')\n"
+                                                                                   '          '
+                                                                                   'before=target.read_bytes()\n'
+                                                                                   "          anchor=b'    "
+                                                                                   '<PackageReference '
+                                                                                   'Include="Microsoft.AspNetCore.Authentication.JwtBearer" '
+                                                                                   'Version="10.0.12" />\\n\'\n'
+                                                                                   "          reference=b'    "
+                                                                                   '<PackageReference '
+                                                                                   'Include="Microsoft.Bcl.Cryptography" '
+                                                                                   'Version="10.0.16" />\\n\'\n'
+                                                                                   '          digest=lambda '
+                                                                                   'b:hashlib.sha256(b).hexdigest()\n'
+                                                                                   '          '
+                                                                                   "require(digest(before)=='63c5c09375663419c3b1d5555ce66c8705f1c91bda08f12eaf8e72ea2fe0e54a' "
+                                                                                   'and '
+                                                                                   'before.count(anchor)==1 '
+                                                                                   'and reference not in '
+                                                                                   "before, 'exact frozen "
+                                                                                   "Infrastructure bytes')\n"
+                                                                                   '          '
+                                                                                   'after=before.replace(anchor,reference+anchor,1)\n'
+                                                                                   '          '
+                                                                                   "require(digest(after)=='8a9dffa465b39bc7107ef28e88c2fe82789134a03f2f91b698df900ad7b8b348' "
+                                                                                   'and '
+                                                                                   "after.replace(reference,b'',1)==before, "
+                                                                                   "'exact one-package "
+                                                                                   "Infrastructure delta')\n"
+                                                                                   '          '
+                                                                                   "require(any(x.get('Include')=='Microsoft.Bcl.Cryptography' "
+                                                                                   'and '
+                                                                                   "x.get('Version')=='10.0.16' "
+                                                                                   'for x in '
+                                                                                   "ET.fromstring(after).iter('PackageReference')), "
+                                                                                   "'valid direct package "
+                                                                                   "reference')\n"
+                                                                                   '          '
+                                                                                   'target.write_bytes(after)\n'
+                                                                                   '          '
+                                                                                   "require(git('diff','--numstat','HEAD').decode().strip()==f'1\\t0\\t{rel.as_posix()}' "
+                                                                                   'and not '
+                                                                                   "git('diff','--cached','--name-only'),'only "
+                                                                                   'the scoped package '
+                                                                                   "changed')\n"
+                                                                                   '          '
+                                                                                   "Path('auth-program-results/audited-auth-infrastructure.json').write_text(json.dumps({'frozenAuth':baseline,'path':rel.as_posix(),'beforeSha256':digest(before),'afterSha256':digest(after)},sort_keys=True)+'\\n')\n"
+                                                                                   '          PYTHON\n'},
+                                                                         {'startLine': 81,
+                                                                          'oldLineCount': 1,
+                                                                          'before': '          name: '
+                                                                                    'procurement-auth-program-${{ '
+                                                                                    'github.sha }}\n',
+                                                                          'after': '          name: '
+                                                                                   'procurement-auth-audited-defaults-${{ '
+                                                                                   'github.sha }}\n'}],
+                                                               'postimage': {'bytes': 7150,
+                                                                             'sha256': '11cc8d6a87dd84df87b52b570f57830c3223cb80d7baf778252b053be3413d66',
+                                                                             'gitBlob': '7b8ef5bda024089ef7ac24e667d5d954f7bb7190'}},
+ '.github/workflows/procurement-supplier-address-causal-validation.yml': {'archive': {'archive': 'scripts/dependency-predecessors/audited-procurement-supplier-address-causal-validation-original.bin',
+                                                                                      'bytes': 5018,
+                                                                                      'sha256': '1631f3c161b4e5c982107db1c5685f7cf9c1ec2298ebac87b3b3d6591ecbcb93',
+                                                                                      'gitBlob': 'bb72c837b0c9f9e0f16e7e61167218313b1c867f'},
+                                                                          'edits': [{'startLine': 44,
+                                                                                     'oldLineCount': 1,
+                                                                                     'before': '          ref: '
+                                                                                               'ecb05cbbd68717e415f69df2ac488c1d323b1da3\n',
+                                                                                     'after': '          ref: '
+                                                                                              '2ae77236d9c61dbe25b77693e5fd46e9c1867b65\n'
+                                                                                              '          '
+                                                                                              'fetch-depth: '
+                                                                                              '2\n'},
+                                                                                    {'startLine': 57,
+                                                                                     'oldLineCount': 1,
+                                                                                     'before': '          '
+                                                                                               'dotnet-version: '
+                                                                                               '10.0.x\n',
+                                                                                     'after': '          '
+                                                                                              'dotnet-version: '
+                                                                                              '|\n'
+                                                                                              '            '
+                                                                                              '10.0.x\n'
+                                                                                              '            '
+                                                                                              '11.0.101\n'
+                                                                                              '      - name: '
+                                                                                              'Require exact '
+                                                                                              'SDK and audited '
+                                                                                              'shared producer '
+                                                                                              'before either '
+                                                                                              'restore\n'
+                                                                                              '        run: |\n'
+                                                                                              '          test '
+                                                                                              '"$(dotnet '
+                                                                                              '--version)" = '
+                                                                                              '11.0.101\n'
+                                                                                              '          '
+                                                                                              'dotnet '
+                                                                                              '--list-runtimes '
+                                                                                              '| grep -F '
+                                                                                              "'Microsoft.NETCore.App "
+                                                                                              "10.0.'\n"
+                                                                                              '          '
+                                                                                              'dotnet '
+                                                                                              '--list-runtimes '
+                                                                                              '| grep -F '
+                                                                                              "'Microsoft.AspNetCore.App "
+                                                                                              "10.0.'\n"
+                                                                                              '          '
+                                                                                              'dotnet '
+                                                                                              '--list-runtimes '
+                                                                                              '| grep -F '
+                                                                                              "'Microsoft.NETCore.App "
+                                                                                              "11.0.1 '\n"
+                                                                                              '          '
+                                                                                              'dotnet '
+                                                                                              '--list-runtimes '
+                                                                                              '| grep -F '
+                                                                                              "'Microsoft.AspNetCore.App "
+                                                                                              "11.0.1 '\n"
+                                                                                              '          mkdir '
+                                                                                              '-p '
+                                                                                              'address-causal-results\n'
+                                                                                              '          '
+                                                                                              'python3 -B '
+                                                                                              'scripts/verify_supplier_defaults_input.py '
+                                                                                              '.dependencies/Legacy.Maliev.ServiceDefaults '
+                                                                                              '> '
+                                                                                              'address-causal-results/audited-defaults-provenance.txt\n'},
+                                                                                    {'startLine': 96,
+                                                                                     'oldLineCount': 1,
+                                                                                     'before': '          '
+                                                                                               'name: '
+                                                                                               'procurement-supplier-address-causal-${{ '
+                                                                                               'github.sha '
+                                                                                               '}}\n',
+                                                                                     'after': '          name: '
+                                                                                              'procurement-supplier-address-audited-defaults-${{ '
+                                                                                              'github.sha '
+                                                                                              '}}\n'}],
+                                                                          'postimage': {'bytes': 5741,
+                                                                                        'sha256': '8b177ec0c925918559ab29cfb7b592d80c8926e4cccc83f73002fee37bdc6d81',
+                                                                                        'gitBlob': '6c4f631cc7ae2daba3388f3f6252b203aff82ad9'}}}
+_canonical_audited_profile_prior = expected_profile
+_canonical_audited_transform_prior = transformed
+need(not set(_canonical_audited_workflows).intersection(set(TRANSFORMS) | set(ARCHIVES)),
+     'new canonical validation workflow archive roster')
+for _name, _binding in _canonical_audited_workflows.items():
+    need(all(_binding['archive'][k] == ORIGINAL[_name][k] for k in ('bytes', 'sha256', 'gitBlob')),
+         'exact canonical workflow predecessor: ' + _name)
+    ARCHIVES[_name] = _binding['archive']
+    TRANSFORMS[_name] = _binding['edits']
+
+def transformed(root, name):
+    current = _canonical_audited_transform_prior(root, name)
+    if name in _canonical_audited_workflows:
+        need(same(record(current), _canonical_audited_workflows[name]['postimage']),
+             'exact canonical audited successor: ' + name)
+    return current
+
+def expected_profile(root):
+    profile = _canonical_audited_profile_prior(root)
+    profile['schemaVersion'] = 18
+    profile['canonicalAuditedValidation'] = {
+        'previousProfileGitBlob': '581b7a5379a63271129b70f674bc0f688a0142de',
+        'affectedWorkflows': sorted(_canonical_audited_workflows),
+        'auditSuppressed': False,
+        'publishChanged': False,
+    }
+    return profile
+
+CONTROL_SHA256 = '1cb5eb5728b419483497795655f8209719f4ab56cecf7b8d4020c3866e02209a'
+
 if __name__=='__main__':
     import sys
     need(sys.argv[1:]==['--require-live-restore-provider'],'one source-only provider proof command')
