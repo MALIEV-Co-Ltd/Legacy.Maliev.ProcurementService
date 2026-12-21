@@ -2711,11 +2711,11 @@ def current_workflow_binding(candidate,path,historical,blob,git):
          'exact reviewed pre-central native workflow source')
     before=read(candidate,path)
     expected=transformed(candidate,path)
-    need(before==expected and blob_bytes(expected)==_CENTRAL_CONTRACT_CURRENT,'exact native Auth workflow source')
-    need(blob(candidate,path)==_CENTRAL_CONTRACT_CURRENT
-         and git(candidate,'rev-parse','HEAD:'+path).decode().strip()==_CENTRAL_CONTRACT_CURRENT,
+    need(before==expected and blob_bytes(expected)==_AUDITED_AUTH_CONTRACT_POSTIMAGE,'exact native Auth workflow source')
+    need(blob(candidate,path)==_AUDITED_AUTH_CONTRACT_POSTIMAGE
+         and git(candidate,'rev-parse','HEAD:'+path).decode().strip()==_AUDITED_AUTH_CONTRACT_POSTIMAGE,
          'Current Auth artifact transport working/HEAD identity differs')
-    return _CENTRAL_CONTRACT_CURRENT
+    return _AUDITED_AUTH_CONTRACT_POSTIMAGE
 
 
 def expected_profile(root):
@@ -3634,6 +3634,127 @@ def expected_profile(root):
     return profile
 
 CONTROL_SHA256 = '1cb5eb5728b419483497795655f8209719f4ab56cecf7b8d4020c3866e02209a'
+
+
+# Audit-specific structural contract, layered over the immutable central source.
+_AUDITED_AUTH_CONTRACT_POSTIMAGE = '2c6233069a501d5061e51cf481adc6456bf8b35c'
+_audited_auth_contract_transform_prior = transformed
+_audited_auth_contract_profile_prior = expected_profile
+_audited_auth_contract_edits = [{'after': '        var auditedDefaults = !historicalFixture && steps.Length == 13\n'
+           '            && steps[5].Children.TryGetValue(new YamlScalarNode("name"), out var auditedStepName)\n'
+           '            && auditedStepName is YamlScalarNode { Value: "Check out only the audited dependency '
+           'successor" };\n'
+           '        if (auditedDefaults)\n'
+           '        {\n'
+           '            if (ReadScalar(job, "timeout-minutes") != "30")\n'
+           '                throw new InvalidOperationException("Audited Auth join must retain the bounded '
+           'deadline.");\n'
+           '            ValidateAuditedAuthDefaultsOverlay(steps[5], steps[8], steps[9]);\n'
+           '        }\n'
+           '        else if (steps.Length == 13)\n',
+  'before': '        if (steps.Length == 13)\n',
+  'oldLineCount': 1,
+  'startLine': 351},
+ {'after': '        var checkouts = steps.Where(step => (!auditedDefaults || !ReferenceEquals(step, steps[5]))\n'
+           '            && step.Children.TryGetValue(new YamlScalarNode("with"), out var node)\n',
+  'before': '        var checkouts = steps.Where(step => step.Children.TryGetValue(new YamlScalarNode("with"), '
+            'out var node)\n',
+  'oldLineCount': 1,
+  'startLine': 368},
+ {'after': '\n'
+           '    private static void ValidateAuditedAuthDefaultsOverlay(YamlMappingNode checkout, YamlMappingNode '
+           'swap, YamlMappingNode patch)\n'
+           '    {\n'
+           '        RequireExactKeys(checkout, "name", "uses", "with");\n'
+           '        RequireValue(checkout, "uses", "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1");\n'
+           '        var settings = (YamlMappingNode)ReadNode(checkout, "with");\n'
+           '        RequireExactKeys(settings, "repository", "ref", "fetch-depth", "path", '
+           '"persist-credentials");\n'
+           '        RequireValue(settings, "repository", "MALIEV-Co-Ltd/Legacy.Maliev.ServiceDefaults");\n'
+           '        RequireValue(settings, "ref", "2ae77236d9c61dbe25b77693e5fd46e9c1867b65");\n'
+           '        RequireValue(settings, "fetch-depth", "2");\n'
+           '        RequireValue(settings, "path", ".joined-audited-defaults");\n'
+           '        RequireValue(settings, "persist-credentials", "false");\n'
+           '        VerifyReviewedRun(swap, "Substitute exactly the audited package-only checkout for '
+           'validation", "1351E5181663145C3BB037464871CF832A7B2EBDB7F8E144CAE25DD9EB5E9C1A");\n'
+           '        VerifyReviewedRun(patch, "Apply the exact reviewed Auth Infrastructure package overlay", '
+           '"981473443EB5EA90A109FDD8B7D13F5C6325283BA753B375A9FCC5094AA97C24");\n'
+           '\n'
+           '        static void RequireExactKeys(YamlMappingNode node, params string[] keys)\n'
+           '        {\n'
+           '            if (node.Children.Count != keys.Length || keys.Any(key => !node.Children.ContainsKey(new '
+           'YamlScalarNode(key))))\n'
+           '                throw new InvalidOperationException("Audited Auth steps must retain only reviewed '
+           'properties.");\n'
+           '        }\n'
+           '\n'
+           '        static void RequireValue(YamlMappingNode node, string key, string expected)\n'
+           '        {\n'
+           '            if (!node.Children.TryGetValue(new YamlScalarNode(key), out var actual)\n'
+           '                || actual is not YamlScalarNode scalar || scalar.Value != expected)\n'
+           '                throw new InvalidOperationException($"Audited Auth step changed \'{key}\'.");\n'
+           '        }\n'
+           '\n'
+           '        static void VerifyReviewedRun(YamlMappingNode node, string name, string expectedHash)\n'
+           '        {\n'
+           '            RequireExactKeys(node, "name", "run");\n'
+           '            RequireValue(node, "name", name);\n'
+           '            var command = ReadScalar(node, "run").Replace("\\r\\n", "\\n", '
+           "StringComparison.Ordinal).TrimEnd('\\n');\n"
+           '            var hash = '
+           'Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(command)));\n'
+           '            if (hash != expectedHash)\n'
+           '                throw new InvalidOperationException("Audited Auth commands differ from the reviewed '
+           'exact input.");\n'
+           '        }\n'
+           '    }\n'
+           '\n'
+           '    [Theory]\n'
+           '    [InlineData("ref: 2ae77236d9c61dbe25b77693e5fd46e9c1867b65", "ref: main")]\n'
+           '    [InlineData("path: .joined-audited-defaults", "path: .joined-audited-defaults\\n          token: '
+           'unreviewed")]\n'
+           '    [InlineData("mkdir -p auth-program-results", "mkdir -p different-results")]\n'
+           '    [InlineData("exact one-package Infrastructure delta", "unreviewed overlay")]\n'
+           '    public void ActualAuthProgramJoin_RejectsUnreviewedAuditedOverlayChanges(string original, string '
+           'replacement)\n'
+           '    {\n'
+           '        var source = File.ReadAllText(FindRepositoryFile(".github", "workflows", '
+           '"procurement-auth-program-validation.yml"));\n'
+           '        Assert.Contains(original, source, StringComparison.Ordinal);\n'
+           '        Assert.Throws<InvalidOperationException>(() => '
+           'ValidateAuthProgramJoin(source.Replace(original, replacement, StringComparison.Ordinal)));\n'
+           '    }\n',
+  'before': '',
+  'oldLineCount': 0,
+  'startLine': 394}]
+
+def transformed(root, name):
+    prior = _audited_auth_contract_transform_prior(root, name)
+    if name != _CENTRAL_CONTRACT:
+        return prior
+    need(blob_bytes(prior) == _CENTRAL_CONTRACT_CURRENT, 'preserve exact central Auth workflow contract')
+    lines = prior.splitlines(keepends=True)
+    for edit in reversed(_audited_auth_contract_edits):
+        at = edit['startLine'] - 1
+        end = at + edit['oldLineCount']
+        need(b''.join(lines[at:end]) == edit['before'].encode(), 'exact audited Auth contract edit preimage')
+        lines[at:end] = [edit['after'].encode()]
+    successor = b''.join(lines)
+    need(blob_bytes(successor) == _AUDITED_AUTH_CONTRACT_POSTIMAGE, 'exact audited Auth contract successor')
+    return successor
+
+def expected_profile(root):
+    result = _audited_auth_contract_profile_prior(root)
+    result['schemaVersion'] = 19
+    result['auditedAuthWorkflowContract'] = dict(
+        previousProfileGitBlob='a04b8cf267c2bb8cf4dbb2f21f801fa2202a2022',
+        previousContractGitBlob=_CENTRAL_CONTRACT_CURRENT,
+        currentContractGitBlob=_AUDITED_AUTH_CONTRACT_POSTIMAGE,
+        auditSuppressed=False,
+        publishChanged=False)
+    return result
+
+CONTROL_SHA256 = '8ca035dfacc7e4ba7c93cdb3da11199fd32c407c28af49b9dc5c5b189951685e'
 
 if __name__=='__main__':
     import sys

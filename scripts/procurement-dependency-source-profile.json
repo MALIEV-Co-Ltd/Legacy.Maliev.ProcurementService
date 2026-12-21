@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 18,
+  "schemaVersion": 19,
   "profile": "procurement-ef15-net11-current-consumer",
   "predecessorMain": "ebf0b2d77c5afde5844fdecdbb7dc53adf77393f",
   "currentChanges": [
@@ -362,9 +362,9 @@
         "sha256": "8ff79ccc9e5c516d493b3295cf1dfaaf5a2ddf5156cfc452e289b9a9ccf0adfd"
       },
       "current": {
-        "bytes": 54986,
-        "sha256": "f246f3a939f495190aa88b23fadbea73c33665715af230f42d55e08947f5205b",
-        "gitBlob": "ec4d915d64b461abc74fae3c77c77e9f5fb015b8"
+        "bytes": 58962,
+        "sha256": "61b433482b1a8ebb518fcef407cd66dde5cc4267cb24610510d0f6ea927ea892",
+        "gitBlob": "2c6233069a501d5061e51cf481adc6456bf8b35c"
       }
     },
     {
@@ -995,15 +995,15 @@
     },
     {
       "path": "scripts/procurement_dependency_consumer.py",
-      "bytes": 365455,
-      "sha256": "6664c4bb11dcb58dd25db9e513b0532e1be5d14744301b4f41c3e305f4aaec02",
-      "gitBlob": "addbb7cc3960e8c73875f9df21db83f31bb10d9b"
+      "bytes": 372670,
+      "sha256": "46be78c7d30ed6c4ee0bba0ac4d4ac82b7256c0507b84de27c19a4d655a92edf",
+      "gitBlob": "dd54e16fb907d73cf7cc8a501144b43c06200683"
     },
     {
       "path": "scripts/test_procurement_dependency_consumer.py",
-      "bytes": 38650,
-      "sha256": "1cb5eb5728b419483497795655f8209719f4ab56cecf7b8d4020c3866e02209a",
-      "gitBlob": "074084c66f96af64419633ce1b19bc62e72691fe"
+      "bytes": 39633,
+      "sha256": "8ca035dfacc7e4ba7c93cdb3da11199fd32c407c28af49b9dc5c5b189951685e",
+      "gitBlob": "c02cb3e8959567a9a6b6cf1904e735632ed0243d"
     }
   ],
   "executionGranted": false,
@@ -1423,6 +1423,13 @@
       ".github/workflows/procurement-auth-program-validation.yml",
       ".github/workflows/procurement-supplier-address-causal-validation.yml"
     ],
+    "auditSuppressed": false,
+    "publishChanged": false
+  },
+  "auditedAuthWorkflowContract": {
+    "previousProfileGitBlob": "a04b8cf267c2bb8cf4dbb2f21f801fa2202a2022",
+    "previousContractGitBlob": "ec4d915d64b461abc74fae3c77c77e9f5fb015b8",
+    "currentContractGitBlob": "2c6233069a501d5061e51cf481adc6456bf8b35c",
     "auditSuppressed": false,
     "publishChanged": false
   }
