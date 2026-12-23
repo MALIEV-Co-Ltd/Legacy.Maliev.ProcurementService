@@ -4454,7 +4454,7 @@ _RAW_KES_TEST = 'Legacy.Maliev.ProcurementService.Tests/Integration/ProcurementR
 _publish_successor_archive = {'archive': 'scripts/dependency-predecessors/publication-workflow-original.bin', 'bytes': 1279, 'sha256': '1f8789e555794dd7f0785cc1086f1db71609a43a6fe47f60d14ee5267bc08482', 'gitBlob': '226d1c7964c798b2d5d2018bb6ec521212eb3090'}
 _publish_successor_edits = [{'startLine': 34, 'oldLineCount': 1, 'before': '      legacy-service-defaults-ref: ecb05cbbd68717e415f69df2ac488c1d323b1da3\n', 'after': '      legacy-service-defaults-ref: 2ae77236d9c61dbe25b77693e5fd46e9c1867b65\n'}]
 _publish_successor_postimage = {'bytes': 1279, 'sha256': 'cd8d581783ccd9e6c5b6b73c8980b20e00a6878e4028349108f8100a73b79215', 'gitBlob': 'c0d5a41f0f95614e05a5685e7cbe0259c82ca1cc'}
-_publish_new_inputs = {'.github/workflows/procurement-container-security.yml': '08d344e6e8645fbd890099144fb3e1a437506a9e', 'scripts/verify-procurement-container-security.py': '3acc73f8d04c3fd5b9b9e0f16550790dcb62c556', 'Legacy.Maliev.ProcurementService.Tests/Integration/ProcurementRawKestrelFileLiteralTests.cs': 'f16b87a873bcbf3aa4facdb18a7b7e0c7dc9e36d'}
+_publish_new_inputs = {'.github/workflows/procurement-container-security.yml': '5f52481df306198c1f88bf7291ce122379f203cf', 'scripts/verify-procurement-container-security.py': '3acc73f8d04c3fd5b9b9e0f16550790dcb62c556', 'Legacy.Maliev.ProcurementService.Tests/Integration/ProcurementRawKestrelFileLiteralTests.cs': 'f16b87a873bcbf3aa4facdb18a7b7e0c7dc9e36d'}
 need(_PUBLISH_WORKFLOW not in ARCHIVES and _PUBLISH_WORKFLOW not in TRANSFORMS, 'distinct publication predecessor')
 need(all(_publish_successor_archive[k]==ORIGINAL[_PUBLISH_WORKFLOW][k] for k in ('bytes','sha256','gitBlob')), 'exact original publication workflow')
 ARCHIVES[_PUBLISH_WORKFLOW] = _publish_successor_archive
@@ -4495,7 +4495,7 @@ def require_native_compiled_test_successors(candidate,blob,git):
     return current | {_RAW_KES_TEST}
 
 need(CONTROL_SHA256 == 'a4cd37d603eaee138a6b721e7ecd0dd195b83f3853e9db6baca6e6cf9ca270c5', 'retain exact prior dependency control lineage')
-CONTROL_SHA256 = 'a37913ce139cb8e5686699603e0d35ec172597c1af30f6a6fef3d9a9f7196c68'
+CONTROL_SHA256 = '496f92671e55dc5d2c9c012b43a05ea219aac1954cc17a987a4f6182c60a65ef'
 
 if __name__=='__main__':
     import sys

@@ -20,7 +20,7 @@ jobs:
     env:
       SOURCE_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
       DEFAULTS_REF: 2ae77236d9c61dbe25b77693e5fd46e9c1867b65
-      CONTRACTS_REF: 78e48ffc4ee000df0510cba5e7c7a4c4d539d7
+      CONTRACTS_REF: 78e48ffc4ee000df0510cba5e7c7a3c4c4d539d7
     steps:
       - name: Check out exact event source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1

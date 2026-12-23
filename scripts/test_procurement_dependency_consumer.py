@@ -89,6 +89,18 @@ class DependencyConsumerControls(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,'exact raw Kestrel compiled test'):
             d.require_native_compiled_test_successors(self.root,blob,git)
 
+    def test_container_workflow_uses_exact_publisher_and_validation_dependency_pins(self):
+        import re
+        publisher=d.read(self.root,d._PUBLISH_WORKFLOW).decode()
+        workflow=d.read(self.root,'.github/workflows/procurement-container-security.yml').decode()
+        validation=d.read(self.root,'.github/workflows/_build-and-test.yml').decode()
+        for env,key in (("DEFAULTS_REF","legacy-service-defaults-ref"),("CONTRACTS_REF","compatibility-contracts-ref")):
+            pin=re.search(r"^      "+env+r": (\S+)$",workflow,re.M).group(1)
+            expected=re.search(r"^      "+key+r": (\S+)$",publisher,re.M).group(1)
+            self.assertRegex(pin,r"^[0-9a-f]{40}$")
+            self.assertEqual(expected,pin)
+            self.assertIn("          ref: "+pin+"\n",validation)
+
     def test_container_security_report_requires_audited_graph_and_no_findings(self):
         spec=importlib.util.spec_from_file_location("container_audit",self.root/"scripts/verify-procurement-container-security.py")
         module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module)
