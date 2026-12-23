@@ -4447,6 +4447,56 @@ need(CONTROL_SHA256=='ef5aaa50f103fccf49e2e1e87f6a7f70f1904c67cce4934b519fbb2b4a
 CONTROL_SHA256='a4cd37d603eaee138a6b721e7ecd0dd195b83f3853e9db6baca6e6cf9ca270c5'
 
 
+
+# Exact publication security successor plus independently bound wire acceptance.
+_PUBLISH_WORKFLOW = '.github/workflows/publish-image.yml'
+_RAW_KES_TEST = 'Legacy.Maliev.ProcurementService.Tests/Integration/ProcurementRawKestrelFileLiteralTests.cs'
+_publish_successor_archive = {'archive': 'scripts/dependency-predecessors/publication-workflow-original.bin', 'bytes': 1279, 'sha256': '1f8789e555794dd7f0785cc1086f1db71609a43a6fe47f60d14ee5267bc08482', 'gitBlob': '226d1c7964c798b2d5d2018bb6ec521212eb3090'}
+_publish_successor_edits = [{'startLine': 34, 'oldLineCount': 1, 'before': '      legacy-service-defaults-ref: ecb05cbbd68717e415f69df2ac488c1d323b1da3\n', 'after': '      legacy-service-defaults-ref: 2ae77236d9c61dbe25b77693e5fd46e9c1867b65\n'}]
+_publish_successor_postimage = {'bytes': 1279, 'sha256': 'cd8d581783ccd9e6c5b6b73c8980b20e00a6878e4028349108f8100a73b79215', 'gitBlob': 'c0d5a41f0f95614e05a5685e7cbe0259c82ca1cc'}
+_publish_new_inputs = {'.github/workflows/procurement-container-security.yml': '08d344e6e8645fbd890099144fb3e1a437506a9e', 'scripts/verify-procurement-container-security.py': '3acc73f8d04c3fd5b9b9e0f16550790dcb62c556', 'Legacy.Maliev.ProcurementService.Tests/Integration/ProcurementRawKestrelFileLiteralTests.cs': 'f16b87a873bcbf3aa4facdb18a7b7e0c7dc9e36d'}
+need(_PUBLISH_WORKFLOW not in ARCHIVES and _PUBLISH_WORKFLOW not in TRANSFORMS, 'distinct publication predecessor')
+need(all(_publish_successor_archive[k]==ORIGINAL[_PUBLISH_WORKFLOW][k] for k in ('bytes','sha256','gitBlob')), 'exact original publication workflow')
+ARCHIVES[_PUBLISH_WORKFLOW] = _publish_successor_archive
+TRANSFORMS[_PUBLISH_WORKFLOW] = _publish_successor_edits
+need(not set(_publish_new_inputs)&(set(ORIGINAL)|set(_AUDITED_SUPPLIER_VALIDATION)), 'distinct new validation-only input paths')
+_AUDITED_SUPPLIER_VALIDATION.update(_publish_new_inputs)
+_publish_previous_transform = transformed
+_publish_previous_profile = expected_profile
+_publish_previous_compiled = require_native_compiled_test_successors
+
+def transformed(root,name):
+    current = _publish_previous_transform(root,name)
+    if name == _PUBLISH_WORKFLOW:
+        need(same(record(current),_publish_successor_postimage), 'exact publication successor')
+    return current
+
+def expected_profile(root):
+    active = _publish_previous_profile(root)
+    active['schemaVersion'] = 24
+    active['publicationSecuritySuccessor'] = {
+        'previousProfileGitBlob': '88f08805cbbb7c2619de76a122889ac19abd6afb',
+        'sourceHead': '17985c5af3abe03b2e4d7849eb045b65f2ef2e1b',
+        'publisherPath': _PUBLISH_WORKFLOW,
+        'publisherBefore': ORIGINAL[_PUBLISH_WORKFLOW]['gitBlob'],
+        'publisherAfter': _publish_successor_postimage['gitBlob'],
+        'validationOnlyInputs': _publish_new_inputs,
+        'productionEnrollmentProven': False,
+    }
+    return active
+
+def require_native_compiled_test_successors(candidate,blob,git):
+    current = _publish_previous_compiled(candidate,blob,git)
+    digest = _publish_new_inputs[_RAW_KES_TEST]
+    need(blob_bytes(read(candidate,_RAW_KES_TEST))==digest
+        and blob(candidate,_RAW_KES_TEST)==digest
+        and git(candidate,'rev-parse','HEAD:'+_RAW_KES_TEST).decode().strip()==digest,
+        'exact raw Kestrel compiled test source and HEAD')
+    return current | {_RAW_KES_TEST}
+
+need(CONTROL_SHA256 == 'a4cd37d603eaee138a6b721e7ecd0dd195b83f3853e9db6baca6e6cf9ca270c5', 'retain exact prior dependency control lineage')
+CONTROL_SHA256 = 'a37913ce139cb8e5686699603e0d35ec172597c1af30f6a6fef3d9a9f7196c68'
+
 if __name__=='__main__':
     import sys
     if sys.argv[1:] in (['--build-yaml-secured-baseline'], ['--build-yaml-secured-baseline','--disable-build-servers']):

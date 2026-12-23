@@ -1,0 +1,73 @@
+name: Procurement container and transitive security
+
+on:
+  pull_request:
+    branches: [main, develop, staging]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: procurement-container-security-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  container-security:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      SOURCE_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+      DEFAULTS_REF: 2ae77236d9c61dbe25b77693e5fd46e9c1867b65
+      CONTRACTS_REF: 78e48ffc4ee000df0510cba5e7c7a4c4d539d7
+    steps:
+      - name: Check out exact event source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Check out exact audited Defaults
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: MALIEV-Co-Ltd/Legacy.Maliev.ServiceDefaults
+          ref: ${{ env.DEFAULTS_REF }}
+          fetch-depth: 2
+          path: .dependencies/Legacy.Maliev.ServiceDefaults
+          persist-credentials: false
+      - name: Check out exact CompatibilityContracts
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: MALIEV-Co-Ltd/Legacy.Maliev.CompatibilityContracts
+          ref: ${{ env.CONTRACTS_REF }}
+          path: .dependencies/Legacy.Maliev.CompatibilityContracts
+          persist-credentials: false
+      - name: Verify exact source and publication pins without publishing
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$SOURCE_HEAD"
+          test "$(git -C .dependencies/Legacy.Maliev.ServiceDefaults rev-parse HEAD)" = "$DEFAULTS_REF"
+          test "$(git -C .dependencies/Legacy.Maliev.CompatibilityContracts rev-parse HEAD)" = "$CONTRACTS_REF"
+          python3 -B scripts/procurement_dependency_consumer.py --require-live-restore-provider
+          grep -Fqx "      legacy-service-defaults-ref: $DEFAULTS_REF" .github/workflows/publish-image.yml
+          grep -Fqx "      compatibility-contracts-ref: $CONTRACTS_REF" .github/workflows/publish-image.yml
+          grep -Fqx "          ref: $DEFAULTS_REF" .github/workflows/_build-and-test.yml
+          grep -Fqx "          ref: $CONTRACTS_REF" .github/workflows/_build-and-test.yml
+      - name: Build actual image and audit its SDK stage without registry credentials
+        shell: bash
+        run: |
+          set -euo pipefail
+          runtime="procurement-validation:$SOURCE_HEAD"
+          sdk="procurement-validation-sdk:$SOURCE_HEAD"
+          evidence="$(mktemp -d)"
+          trap 'docker image rm "$runtime" "$sdk" >/dev/null 2>&1 || true; rm -rf -- "$evidence"' EXIT
+          docker build --pull --file Legacy.Maliev.ProcurementService.Api/Dockerfile --tag "$runtime" .
+          docker build --file Legacy.Maliev.ProcurementService.Api/Dockerfile --target build --tag "$sdk" .
+          docker run --rm --network none --cap-drop ALL --security-opt no-new-privileges --entrypoint dotnet "$runtime" --list-runtimes | grep -E '^Microsoft\.AspNetCore\.App 11\.'
+          test "$(docker image inspect --format '{{.Config.User}}' "$runtime")" -gt 0
+          api=Legacy.Maliev.ProcurementService.Api/Legacy.Maliev.ProcurementService.Api.csproj
+          docker run --rm --entrypoint cat "$sdk" /src/Legacy.Maliev.ProcurementService.Api/obj/project.assets.json > "$evidence/assets.json"
+          docker run --rm --entrypoint dotnet "$sdk" restore "$api" --force-evaluate -p:MalievWorkspaceRoot=/src/.dependencies -p:NuGetAudit=true -p:NuGetAuditMode=all -warnaserror
+          docker run --rm --entrypoint dotnet "$sdk" package list --project "$api" --vulnerable --include-transitive --format json --no-restore > "$evidence/vulnerabilities.json"
+          python3 -B scripts/verify-procurement-container-security.py "$evidence/assets.json" "$evidence/vulnerabilities.json"

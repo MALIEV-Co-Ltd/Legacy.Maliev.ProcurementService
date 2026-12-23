@@ -73,9 +73,36 @@ class DependencyConsumerControls(unittest.TestCase):
             if row['path']==path:row.update(d.record(raw))
         self.git_rows[path]='100644 blob '+d.blob_bytes(raw);self.save(profile)
 
+    def test_publisher_and_wire_successor_cannot_be_mutated(self):
+        self.assertEqual(d.record(d.archived(self.root,d._PUBLISH_WORKFLOW)),d.ORIGINAL[d._PUBLISH_WORKFLOW])
+        self.assertIn(b"legacy-service-defaults-ref: 2ae77236d9c61dbe25b77693e5fd46e9c1867b65",d.read(self.root,d._PUBLISH_WORKFLOW))
+        original=d.read(self.root,d._PUBLISH_WORKFLOW)
+        (self.root/d._PUBLISH_WORKFLOW).write_bytes(d.archived(self.root,d._PUBLISH_WORKFLOW))
+        with self.assertRaisesRegex(ValueError,"fixed current source"):
+            self.check()
+        (self.root/d._PUBLISH_WORKFLOW).write_bytes(original)
+        def blob(root,path):return d.blob_bytes(d.read(root,path))
+        def git(root,*cmd):return (blob(root,cmd[-1].split(':',1)[1])+'\n').encode()
+        self.assertIn(d._RAW_KES_TEST,d.require_native_compiled_test_successors(self.root,blob,git))
+        raw=d.read(self.root,d._RAW_KES_TEST)
+        (self.root/d._RAW_KES_TEST).write_bytes(raw+b' ')
+        with self.assertRaisesRegex(ValueError,'exact raw Kestrel compiled test'):
+            d.require_native_compiled_test_successors(self.root,blob,git)
+
+    def test_container_security_report_requires_audited_graph_and_no_findings(self):
+        spec=importlib.util.spec_from_file_location("container_audit",self.root/"scripts/verify-procurement-container-security.py")
+        module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module)
+        assets={"libraries":{"Microsoft.Bcl.Cryptography/10.0.16":{}}}
+        report={"version":1,"projects":[{"frameworks":[{"framework":"net11.0"}]}]}
+        module.verify(assets,report)
+        for bad in ({"libraries":{"Microsoft.Bcl.Cryptography/10.0.15":{}}},{"libraries":{}}):
+            with self.assertRaises(ValueError):module.verify(bad,report)
+        for bad in ({},{"version":1,"projects":[]},{"version":1,"projects":[{"frameworks":[{"framework":"net10.0"}]}]},{"version":1,"projects":[{"frameworks":[{"framework":"net11.0","transitivePackages":[{"id":"Microsoft.Bcl.Cryptography","vulnerabilities":[{"advisoryUrl":"https://github.com/advisories/GHSA-jhxf-6qff-p2jg"}]}]}]}]}):
+            with self.assertRaises(ValueError):module.verify(assets,bad)
+
     def test_exact_current_source_and_mock_metadata_admission(self):
         self.assertIs(False,self.check()['executionGranted'])
-        self.assertEqual(56,len(d.TRANSFORMS));self.assertEqual(3,len(d.DEPENDENCIES))
+        self.assertEqual(57,len(d.TRANSFORMS));self.assertEqual(3,len(d.DEPENDENCIES))
         additions={
             '.github/workflows/_build-and-test.yml',
             'Legacy.Maliev.ProcurementService.Api/Dockerfile',
@@ -89,7 +116,7 @@ class DependencyConsumerControls(unittest.TestCase):
         }
         self.assertEqual(additions,set(d._net11_archives))
         self.assertEqual(additions,set(d._net11_transform_roster))
-        self.assertEqual(56,len(d.ARCHIVES))
+        self.assertEqual(57,len(d.ARCHIVES))
         for name in additions:
             self.assertEqual(d.ORIGINAL[name],d.record(d.archived(self.root,name)))
 
@@ -482,7 +509,7 @@ class DependencyConsumerControls(unittest.TestCase):
         }
         def blob(root,path):return d.blob_bytes(d.read(root,path))
         def git(root,*cmd):return (blob(root,cmd[-1].split(':',1)[1])+'\n').encode()
-        self.assertEqual(d.require_native_compiled_test_successors(self.root,blob,git),expected)
+        self.assertEqual(d.require_native_compiled_test_successors(self.root,blob,git),expected | {d._RAW_KES_TEST})
         for name in expected:
             with self.subTest(path=name):
                 original=d.read(self.root,name)

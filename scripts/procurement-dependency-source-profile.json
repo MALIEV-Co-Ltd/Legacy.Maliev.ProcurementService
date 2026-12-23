@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 23,
+  "schemaVersion": 24,
   "profile": "procurement-ef15-net11-current-consumer",
   "predecessorMain": "ebf0b2d77c5afde5844fdecdbb7dc53adf77393f",
   "currentChanges": [
@@ -209,6 +209,19 @@
         "bytes": 7560,
         "sha256": "e100c609b4a2aa883f31928faa856a08fc01acca2de79a7fa5c88bf99c39a7ef",
         "gitBlob": "2f9082cbfc65a9d3a541632aa9a927dec171c918"
+      }
+    },
+    {
+      "path": ".github/workflows/publish-image.yml",
+      "predecessor": {
+        "bytes": 1279,
+        "gitBlob": "226d1c7964c798b2d5d2018bb6ec521212eb3090",
+        "sha256": "1f8789e555794dd7f0785cc1086f1db71609a43a6fe47f60d14ee5267bc08482"
+      },
+      "current": {
+        "bytes": 1279,
+        "sha256": "cd8d581783ccd9e6c5b6b73c8980b20e00a6878e4028349108f8100a73b79215",
+        "gitBlob": "c0d5a41f0f95614e05a5685e7cbe0259c82ca1cc"
       }
     },
     {
@@ -1058,6 +1071,12 @@
       "gitBlob": "2b718a0b66baeab9ee321f23482df27addabd9f3"
     },
     {
+      "path": "scripts/dependency-predecessors/publication-workflow-original.bin",
+      "bytes": 1279,
+      "sha256": "1f8789e555794dd7f0785cc1086f1db71609a43a6fe47f60d14ee5267bc08482",
+      "gitBlob": "226d1c7964c798b2d5d2018bb6ec521212eb3090"
+    },
+    {
       "path": "scripts/dependency-predecessors/supplier-address-causal-workflow-tests-original.bin",
       "bytes": 8463,
       "sha256": "a7de20c862739e50d9428d2fbea5ad60cb20902a301e37c6b3088b1f8bc49165",
@@ -1071,15 +1090,15 @@
     },
     {
       "path": "scripts/procurement_dependency_consumer.py",
-      "bytes": 429819,
-      "sha256": "880837fbd38872dfbea8ec449380eda2707c3e5cb7936f2be96a85e2fed554f6",
-      "gitBlob": "9a861d8f6aa4289b6aa6068c0f5a8cc3a897fe4e"
+      "bytes": 433356,
+      "sha256": "e96c3b803324bbf03c686c94cfd3143f372edc8a0e92e7c77230f1eea24f5b89",
+      "gitBlob": "e93b06e7a8408e022c04348e821b9bd643882a20"
     },
     {
       "path": "scripts/test_procurement_dependency_consumer.py",
-      "bytes": 47646,
-      "sha256": "a4cd37d603eaee138a6b721e7ecd0dd195b83f3853e9db6baca6e6cf9ca270c5",
-      "gitBlob": "c104b1b9d55fe1c792946317e94fcd677217e881"
+      "bytes": 49872,
+      "sha256": "a37913ce139cb8e5686699603e0d35ec172597c1af30f6a6fef3d9a9f7196c68",
+      "gitBlob": "9f0989046a21e2ed4f248c37d7a0f7a3a0db5a4a"
     }
   ],
   "executionGranted": false,
@@ -1592,6 +1611,19 @@
     "path": "Legacy.Maliev.ProcurementService.Tests/Workflows/SupplierAddressCausalWorkflowTests.cs",
     "previousGitBlob": "9310e8d97698f895b6c85944cd869e7d83145880",
     "currentGitBlob": "c6290d427abb3a855a81da25b4ec80b4f99ee024",
+    "productionEnrollmentProven": false
+  },
+  "publicationSecuritySuccessor": {
+    "previousProfileGitBlob": "88f08805cbbb7c2619de76a122889ac19abd6afb",
+    "sourceHead": "17985c5af3abe03b2e4d7849eb045b65f2ef2e1b",
+    "publisherPath": ".github/workflows/publish-image.yml",
+    "publisherBefore": "226d1c7964c798b2d5d2018bb6ec521212eb3090",
+    "publisherAfter": "c0d5a41f0f95614e05a5685e7cbe0259c82ca1cc",
+    "validationOnlyInputs": {
+      ".github/workflows/procurement-container-security.yml": "08d344e6e8645fbd890099144fb3e1a437506a9e",
+      "scripts/verify-procurement-container-security.py": "3acc73f8d04c3fd5b9b9e0f16550790dcb62c556",
+      "Legacy.Maliev.ProcurementService.Tests/Integration/ProcurementRawKestrelFileLiteralTests.cs": "f16b87a873bcbf3aa4facdb18a7b7e0c7dc9e36d"
+    },
     "productionEnrollmentProven": false
   }
 }
