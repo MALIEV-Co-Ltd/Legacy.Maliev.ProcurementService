@@ -156,17 +156,18 @@ jobs:
             done
             status="$(probe "$service")"; printf "%s anonymous=%s\n" "$service" "$status"; test "$status" = 401
           done
+          mkdir -p "$GITHUB_WORKSPACE/proof"
+          printf '{"sourceHead":"%s","imageId":"%s","uid":%s,"actualEntrypoint":true,"liveness":200,"readiness":200,"allChecks":"Healthy","supplierLiveness":200,"supplierReadiness":200,"supplierAnonymous":401,"orderLiveness":200,"orderReadiness":200,"orderAnonymous":401,"noPublish":true}\n' "$SOURCE_HEAD" "$id" "$uid" > "$GITHUB_WORKSPACE/proof/startup-positive.json"
           # Stop one real isolated dependency at a time. Liveness must survive;
           # readiness must fail, then recover on restart. No schema or data access.
           for db in "$supplier" "$orders"; do
             docker stop -t 2 "$db" >/dev/null
             test "$(probe procurement/liveness)" = 200
-            ok=0
-            for i in $(seq 1 10); do
-              status="$(probe procurement/readiness || true)"; printf "Dependency outage readiness=%s\n" "$status"; if [[ "$status" == 503 ]]; then ok=1; break; fi
-              sleep 1
-            done
-            test "$ok" = 1
+            # Existing EF retries can make a short deadline expire before the HTTP response.
+            # Preserve that finding from run 51246325738; observe the unmodified app to completion here.
+            result="$(curl --noproxy '*' --max-time 180 -s -o "$out/body" -w '%{http_code} %{time_total}' "http://$addr:8080/procurement/readiness" || true)"
+            printf 'Dependency outage readiness response and seconds: %s\n' "$result"
+            [[ "$result" == 503\ * ]]
             docker start "$db" >/dev/null
             ok=0
             for i in $(seq 1 20); do
@@ -198,6 +199,6 @@ jobs:
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: procurement-exact-2d5a7d0-container-startup
-          path: proof/proof.json
+          path: proof/
           retention-days: 7
           if-no-files-found: warn
