@@ -1,0 +1,182 @@
+name: Procurement exact-candidate container startup evidence
+
+on:
+  push:
+    branches: [review/procurement-container-proof-2d5a7d0]
+    paths: ['.github/workflows/procurement-exact-container-proof.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  actual-entrypoint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      SOURCE_HEAD: 2d5a7d06d3c193c40794f41224996f09b181b7b1
+      DEFAULTS_REF: 2ae77236d9c61dbe25b77693e5fd46e9c1867b65
+      CONTRACTS_REF: 78e48ffc4ee000df0510cba5e7c7a3c4c4d539d7
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: 2d5a7d06d3c193c40794f41224996f09b181b7b1
+          path: exact-source
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: MALIEV-Co-Ltd/Legacy.Maliev.ServiceDefaults
+          ref: 2ae77236d9c61dbe25b77693e5fd46e9c1867b65
+          path: exact-source/.dependencies/Legacy.Maliev.ServiceDefaults
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: MALIEV-Co-Ltd/Legacy.Maliev.CompatibilityContracts
+          ref: 78e48ffc4ee000df0510cba5e7c7a3c4c4d539d7
+          path: exact-source/.dependencies/Legacy.Maliev.CompatibilityContracts
+          persist-credentials: false
+      - name: Build exact Dockerfile and prove actual isolated startup
+        shell: bash
+        working-directory: exact-source
+        run: |
+          set -euo pipefail
+          umask 077
+          test "$(git rev-parse HEAD)" = "$SOURCE_HEAD"
+          test "$(git -C .dependencies/Legacy.Maliev.ServiceDefaults rev-parse HEAD)" = "$DEFAULTS_REF"
+          test "$(git -C .dependencies/Legacy.Maliev.CompatibilityContracts rev-parse HEAD)" = "$CONTRACTS_REF"
+          test "$(git hash-object Legacy.Maliev.ProcurementService.Api/Dockerfile)" = 253cd8ac921da180268b979174159b27d5d1be26
+          git diff --exit-code HEAD --
+          out="$(mktemp -d)"
+          image="procurement-proof:$SOURCE_HEAD"
+          net="procurement-proof-$(openssl rand -hex 8)"
+          supplier="$net-supplier"
+          orders="$net-orders"
+          redis="$net-redis"
+          api="$net-api"
+          cleanup() {
+            status=$?
+            if [[ "$status" != 0 ]]; then
+              docker inspect --format 'API state {{.State.Status}} Exit {{.State.ExitCode}}' "$api" || true
+            fi
+            docker rm -fv "$api" "$supplier" "$orders" "$redis" >/dev/null 2>&1 || true
+            docker network rm "$net" >/dev/null 2>&1 || true
+            docker image rm "$image" >/dev/null 2>&1 || true
+            rm -rf "$out"
+            exit "$status"
+          }
+          trap cleanup EXIT
+          docker build --pull --file Legacy.Maliev.ProcurementService.Api/Dockerfile --tag "$image" .
+          id="$(docker image inspect --format '{{.Id}}' "$image")"
+          [[ "$id" =~ ^sha256:[a-f0-9]{64}$ ]]
+          test "$(docker image inspect --format '{{json .Config.Entrypoint}}' "$id")" = '["dotnet","Legacy.Maliev.ProcurementService.Api.dll"]'
+          [[ "$(docker image inspect --format '{{.Config.User}}' "$id")" =~ ^[1-9][0-9]*$ ]]
+          runtimes="$(docker run --rm --network none --cap-drop ALL --security-opt no-new-privileges --entrypoint dotnet "$id" --list-runtimes)"
+          grep -Eq '^Microsoft\.AspNetCore\.App 11\.0\.' <<< "$runtimes"
+          grep -Eq '^Microsoft\.NETCore\.App 11\.0\.' <<< "$runtimes"
+          printf '%s\n' "$runtimes"
+          pg='postgres:18.1-bookworm@sha256:cc9f4143a8d2fa8cf3749d0cb4d26ecf2d53a77a2ac807e9ebd67ae22426221a'
+          rr='redis:7.4-alpine@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe'
+          docker pull "$pg" >/dev/null
+          docker pull "$rr" >/dev/null
+          docker network create --internal "$net" >/dev/null
+          test "$(docker network inspect --format '{{.Internal}}' "$net")" = true
+          sp="$(openssl rand -hex 32)"
+          op="$(openssl rand -hex 32)"
+          POSTGRES_PASSWORD="$sp" docker run -d --name "$supplier" --network "$net" --network-alias supplier-db -e POSTGRES_PASSWORD -e POSTGRES_DB=supplier_fixture "$pg" >/dev/null
+          POSTGRES_PASSWORD="$op" docker run -d --name "$orders" --network "$net" --network-alias orders-db -e POSTGRES_PASSWORD -e POSTGRES_DB=orders_fixture "$pg" >/dev/null
+          docker run -d --name "$redis" --network "$net" --network-alias procurement-redis "$rr" redis-server --save '' --appendonly no >/dev/null
+          ok=0
+          for i in $(seq 1 60); do
+            if docker exec "$supplier" pg_isready -h 127.0.0.1 -U postgres -d supplier_fixture >/dev/null 2>&1 &&
+               docker exec "$orders" pg_isready -h 127.0.0.1 -U postgres -d orders_fixture >/dev/null 2>&1 &&
+               [[ "$(docker exec "$redis" redis-cli ping)" == PONG ]]; then ok=1; break; fi
+            sleep 1
+          done
+          test "$ok" = 1
+          openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out "$out/private.pem" 2>/dev/null
+          openssl pkey -in "$out/private.pem" -pubout -out "$out/public.pem" >/dev/null
+          rm "$out/private.pem"
+          public="$(base64 -w0 < "$out/public.pem")"
+          cat > "$out/api.env" <<EOF
+          ASPNETCORE_ENVIRONMENT=Production
+          DOTNET_ENVIRONMENT=Production
+          ConnectionStrings__SupplierDbContext=Host=supplier-db;Port=5432;Database=supplier_fixture;Username=postgres;Password=$sp;Pooling=false
+          ConnectionStrings__PurchaseOrderDbContext=Host=orders-db;Port=5432;Database=orders_fixture;Username=postgres;Password=$op;Pooling=false
+          ConnectionStrings__redis=procurement-redis:6379
+          Cache__RedisEnabled=true
+          CORS__AllowedOrigins__0=https://fixture.invalid
+          Jwt__PublicKey=$public
+          Jwt__Issuer=procurement-fixture
+          Jwt__Audience=procurement-fixture
+          Services__Auth__BaseUrl=https://auth.fixture.invalid
+          Services__IAMService__BaseUrl=https://iam.fixture.invalid
+          OTEL_EXPORTER_OTLP_ENDPOINT=
+          EOF
+          docker create --name "$api" --network "$net" --cap-drop ALL --security-opt no-new-privileges --env-file "$out/api.env" "$id" >/dev/null
+          test "$(docker inspect --format '{{.Image}}' "$api")" = "$id"
+          [[ "$(docker inspect --format '{{json .HostConfig.PortBindings}}' "$api")" =~ ^(null|\{\})$ ]]
+          docker start "$api" >/dev/null
+          addr="$(docker inspect --format '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' "$api")"
+          [[ "$addr" =~ ^[0-9.]+$ ]]
+          probe() { curl --noproxy '*' --max-time 8 -s -o "$out/body" -w '%{http_code}' "http://$addr:8080/$1" ; }
+          ok=0
+          for i in $(seq 1 40); do
+            if [[ "$(probe procurement/liveness || true)" == 200 ]] &&
+               [[ "$(probe procurement/readiness || true)" == 200 ]]; then ok=1; break; fi
+            [[ "$(docker inspect --format '{{.State.Running}}' "$api")" == true ]] || break
+            sleep 2
+          done
+          test "$ok" = 1
+          uid="$(docker exec "$api" id -u)"
+          [[ "$uid" =~ ^[1-9][0-9]*$ ]]
+          for service in suppliers purchaseorders; do
+            for endpoint in liveness readiness; do
+              test "$(probe "$service/$endpoint")" = 200
+              test "$(cat "$out/body")" = Healthy
+            done
+            test "$(probe "$service")" = 401
+          done
+          # Stop one real isolated dependency at a time. Liveness must survive;
+          # readiness must fail, then recover on restart. No schema or data access.
+          for db in "$supplier" "$orders"; do
+            docker stop -t 2 "$db" >/dev/null
+            test "$(probe procurement/liveness)" = 200
+            ok=0
+            for i in $(seq 1 10); do
+              if [[ "$(probe procurement/readiness || true)" == 503 ]]; then ok=1; break; fi
+              sleep 1
+            done
+            test "$ok" = 1
+            docker start "$db" >/dev/null
+            ok=0
+            for i in $(seq 1 20); do
+              if [[ "$(probe procurement/readiness || true)" == 200 ]]; then ok=1; break; fi
+              sleep 2
+            done
+            test "$ok" = 1
+          done
+          mkdir -p "$GITHUB_WORKSPACE/proof"
+          export PROOF_UID="$uid" PROOF_IMAGE="$id" PROOF_RUNTIMES="$runtimes"
+          export PROOF_PG="$(docker image inspect --format '{{.Id}}' "$pg")" PROOF_REDIS="$(docker image inspect --format '{{.Id}}' "$rr")"
+          python3 - <<'PY'
+          import json,os
+          from pathlib import Path
+          env=os.environ
+          result=dict(sourceHead=env['SOURCE_HEAD'], defaults=env['DEFAULTS_REF'], contracts=env['CONTRACTS_REF'],
+            imageId=env['PROOF_IMAGE'], uid=int(env['PROOF_UID']), runtimes=env['PROOF_RUNTIMES'].splitlines(),
+            postgresImageId=env['PROOF_PG'], redisImageId=env['PROOF_REDIS'], actualEntrypoint=True,
+            internalNetwork=True, noPortPublication=True, noImagePublish=True, liveness=200, readiness=200,
+            supplierLiveness=200, supplierReadiness=200, orderLiveness=200, orderReadiness=200,
+            anonymousSupplier=401, anonymousPurchaseOrder=401, eachDatabaseFailureReadiness=503,
+            eachDatabaseRecoveryReadiness=200, schemaOrDataAccessTested=False)
+          path=Path(env['GITHUB_WORKSPACE'])/'proof'/'proof.json'
+          path.write_text(json.dumps(result,sort_keys=True,indent=2)+'\n')
+          print(path.read_text())
+          PY
+      - name: Preserve isolated startup evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: procurement-exact-2d5a7d0-container-startup
+          path: proof/proof.json
+          retention-days: 7
+          if-no-files-found: warn
