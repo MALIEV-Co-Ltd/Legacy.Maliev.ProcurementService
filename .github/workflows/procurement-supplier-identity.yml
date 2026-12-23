@@ -77,8 +77,7 @@ jobs:
         working-directory: .supplier-identity-baseline
         run: |
           export GITHUB_ACTIONS=false
-          dotnet restore Legacy.Maliev.ProcurementService.slnx -p:UseLocalMalievDependencies=true
-          dotnet build Legacy.Maliev.ProcurementService.slnx --configuration Release --no-restore -warnaserror -p:UseLocalMalievDependencies=true
+          python3 -B "$GITHUB_WORKSPACE/scripts/procurement_dependency_consumer.py" --build-yaml-secured-baseline
       - name: Require source and evidence controls in normal and optimized Python
         timeout-minutes: 3
         run: |

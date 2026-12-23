@@ -80,8 +80,7 @@ jobs:
         working-directory: .address-baseline
         run: |
           export GITHUB_ACTIONS=false
-          dotnet restore Legacy.Maliev.ProcurementService.slnx -p:UseLocalMalievDependencies=true
-          dotnet build Legacy.Maliev.ProcurementService.slnx --configuration Release --no-restore -warnaserror -p:UseLocalMalievDependencies=true
+          python3 -B "$GITHUB_WORKSPACE/scripts/procurement_dependency_consumer.py" --build-yaml-secured-baseline
       - name: Execute actual baseline33 and observe providers
         timeout-minutes: 6
         run: python3 -B scripts/observe-supplier-address-providers.py .address-baseline address-causal-results/baseline baseline

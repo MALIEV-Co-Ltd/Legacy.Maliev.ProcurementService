@@ -75,7 +75,7 @@ class DependencyConsumerControls(unittest.TestCase):
 
     def test_exact_current_source_and_mock_metadata_admission(self):
         self.assertIs(False,self.check()['executionGranted'])
-        self.assertEqual(52,len(d.TRANSFORMS));self.assertEqual(3,len(d.DEPENDENCIES))
+        self.assertEqual(55,len(d.TRANSFORMS));self.assertEqual(3,len(d.DEPENDENCIES))
         additions={
             '.github/workflows/_build-and-test.yml',
             'Legacy.Maliev.ProcurementService.Api/Dockerfile',
@@ -89,7 +89,7 @@ class DependencyConsumerControls(unittest.TestCase):
         }
         self.assertEqual(additions,set(d._net11_archives))
         self.assertEqual(additions,set(d._net11_transform_roster))
-        self.assertEqual(52,len(d.ARCHIVES))
+        self.assertEqual(55,len(d.ARCHIVES))
         for name in additions:
             self.assertEqual(d.ORIGINAL[name],d.record(d.archived(self.root,name)))
 
@@ -183,7 +183,11 @@ class DependencyConsumerControls(unittest.TestCase):
         for name, row in d._dual_sdk_workflows.items():
             with self.subTest(workflow=name):
                 old=d.archived(self.root,name)
-                active=d.read(self.root,name)
+                current=d.read(self.root,name)
+                active=d._yaml_baseline_workflow_previous_transform(self.root,name)
+                successor=d._yaml_baseline_workflows[name]
+                self.assertEqual(d.blob_bytes(current),successor['current'])
+                self.assertEqual(current.replace(successor['after'],successor['before'],1),active)
                 self.assertEqual(d.record(old),d.ORIGINAL[name])
                 self.assertEqual(d.blob_bytes(active),row['current'])
                 self.assertIn(b'          dotnet-version: 10.0.x',old)
@@ -345,6 +349,77 @@ class DependencyConsumerControls(unittest.TestCase):
                     self.check()
         finally:
             (self.root/name).write_bytes(current)
+
+    def test_historical_yaml_build_restores_original_bytes_on_success_and_failure(self):
+        import subprocess
+        import hashlib
+        name=d._NET11_GUARD_TEST_PROJECT
+        raw=b'<Project>\n    <PackageReference Include="YamlDotNet" Version="16.3.0" />\n</Project>\n'
+        patched=raw.replace(b'16.3.0',b'18.1.2')
+        head='unit-baseline'
+        root=Path(self.owner.name)/'baseline'
+        target=root/name;target.parent.mkdir(parents=True);target.write_bytes(raw)
+        def git(repo,*args):
+            if args==('rev-parse','HEAD'):return (head+'\n').encode()
+            if args==('show',head+':'+name):return raw
+            if args in [('diff','--name-only'),('diff','--cached','--name-only')]:
+                return b'' if target.read_bytes()==raw else name.encode()+b'\n'
+            self.fail('unexpected metadata query: '+str(args))
+        assets=target.parent/'obj'/'project.assets.json'
+        def run(command,**kwargs):
+            self.assertEqual(patched,target.read_bytes())
+            self.assertNotIn('NuGetAudit=false',' '.join(command))
+            assets.parent.mkdir(exist_ok=True);assets.write_text(json.dumps({'libraries':{'YamlDotNet/18.1.2':{}}}))
+        with mock.patch.dict(d._YAML_BASELINE_PROJECT_BLOBS,{head:d.blob_bytes(raw)},clear=True), mock.patch.object(d,'metadata_git',side_effect=git):
+            self.assertEqual(patched,d.baseline_yaml_overlay_bytes(raw,head))
+            with self.assertRaisesRegex(ValueError,'historical test project identity'):
+                d.baseline_yaml_overlay_bytes(raw+b' ',head)
+            with mock.patch.object(d.subprocess,'run',side_effect=run) as commands:
+                d.build_yaml_secured_baseline(root,True)
+                self.assertEqual(2,commands.call_count)
+                self.assertIn('--disable-build-servers',commands.call_args.args[0])
+            self.assertEqual(raw,target.read_bytes())
+            with mock.patch.object(d.subprocess,'run',side_effect=subprocess.CalledProcessError(1,['dotnet','restore'])):
+                with self.assertRaises(subprocess.CalledProcessError):
+                    d.build_yaml_secured_baseline(root)
+            self.assertEqual(raw,target.read_bytes())
+            def stale(command,**kwargs):
+                self.assertEqual(patched,target.read_bytes())
+                assets.write_text(json.dumps({'libraries':{'YamlDotNet/18.1.1':{}}}))
+            with mock.patch.object(d.subprocess,'run',side_effect=stale):
+                with self.assertRaisesRegex(ValueError,'exact resolved YamlDotNet'):
+                    d.build_yaml_secured_baseline(root)
+            self.assertEqual(raw,target.read_bytes())
+
+    def test_baseline_security_workflows_change_only_the_frozen_build_pair(self):
+        self.assertEqual(8,len(d._yaml_baseline_workflows))
+        for name,row in d._yaml_baseline_workflows.items():
+            with self.subTest(workflow=name):
+                path=self.root/name
+                current=path.read_bytes()
+                self.assertEqual(d.blob_bytes(current),row['current'])
+                predecessor=current.replace(row['after'],row['before'],1)
+                self.assertEqual(d.blob_bytes(predecessor),row['prior'])
+                self.assertEqual(current.count(row['after']),1)
+                self.assertNotIn(b'NuGetAudit=false',current)
+                try:
+                    path.write_bytes(predecessor)
+                    with self.assertRaisesRegex(ValueError,'exact Supplier validation input|fixed current source'):
+                        self.check()
+                finally:
+                    path.write_bytes(current)
+        self.assertIs(False,self.check()['historicalYamlValidationSuccessor']['auditSuppressed'])
+
+    def test_focused_roster_successor_keeps_all_28_original_ids_and_four_native_negatives(self):
+        name='docs/procurement-focused-workflow-contract.json'
+        old=d.parse(d.archived(self.root,name))
+        active=d.parse(d.transformed(self.root,name))
+        self.assertEqual(28,old['expectedCases'])
+        self.assertEqual(32,active['expectedCases'])
+        self.assertEqual(old['cases'],active['cases'][:28])
+        self.assertEqual(4,len({row['id'] for row in active['cases'][28:]}))
+        self.assertTrue(all('ActualAuthProgramJoin_RejectsUnreviewedAuditedOverlayChanges' in row['name'] for row in active['cases'][28:]))
+        self.assertIs(False,self.check()['focusedRosterSuccessor']['productionEnrollmentProven'])
 
     def test_mvc_security_successor_keeps_exact_runtime_and_historical_inputs(self):
         name=d._MVC_SECURITY_PROJECT

@@ -3792,9 +3792,456 @@ need(CONTROL_SHA256 == '38d267f4f2283dd8690253dea3575b775258fb294f61dbd239362b3c
      'retain exact prior controls')
 CONTROL_SHA256 = '8d7ad4ca1d9326e8b841bcdc9d06b5aa0bcdd29643f51d2a31e24b7127ab331b'
 
+# Build an immutable historical witness with only its vulnerable test-only
+# package temporarily serviced. Never alter production source or frozen Git bytes.
+_YAML_BASELINE_PROJECT_BLOBS = {
+    '95d5b212b64f56ba3dfdfe4abe05b18110fc248d': '1d196cdd5f9421fbf99623a59ca3c2db549706b8',
+    '0c0f622d07a03c7bd5dcbb731d3b8afa07b1fbc4': '69b4ebf74c1a85d0949321360e81105db0f671a6',
+    '44c79ed24c142883563e037bbb5be724ea87322a': '69b4ebf74c1a85d0949321360e81105db0f671a6',
+    '9005cfbae5e5ef2b5e4267d1700b343256e7a821': '69b4ebf74c1a85d0949321360e81105db0f671a6',
+    '665f796eab8a6eea37fd1189d3c0821fc1dc5fa9': '69b4ebf74c1a85d0949321360e81105db0f671a6',
+    'e8850889cb81b5bdf5bac5fdd1c55f2ed08cae8d': '69b4ebf74c1a85d0949321360e81105db0f671a6',
+    '1ab8e59d4941ba9caad9c50ca67ad54b2ddf6b79': '69b4ebf74c1a85d0949321360e81105db0f671a6',
+}
+
+def baseline_yaml_overlay_bytes(raw, head):
+    expected = _YAML_BASELINE_PROJECT_BLOBS.get(head)
+    need(expected is not None and blob_bytes(raw) == expected, 'exact historical test project identity')
+    before = b'    <PackageReference Include="YamlDotNet" Version="16.3.0" />\n'
+    after = b'    <PackageReference Include="YamlDotNet" Version="18.1.2" />\n'
+    need(raw.count(before) == 1, 'exact historical YamlDotNet preimage')
+    result = raw.replace(before, after, 1)
+    need(result.replace(after, before, 1) == raw, 'reversible historical test package overlay')
+    return result
+
+def build_yaml_secured_baseline(root, disable_servers=False):
+    root = Path(root).resolve()
+    name = _NET11_GUARD_TEST_PROJECT
+    head = metadata_git(root, 'rev-parse', 'HEAD').decode().strip()
+    raw = read(root, name)
+    need(raw == metadata_git(root, 'show', head + ':' + name), 'untouched historical test project')
+    need(not metadata_git(root, 'diff', '--name-only') and not metadata_git(root, 'diff', '--cached', '--name-only'),
+         'historical tracked source untouched before validation overlay')
+    patched = baseline_yaml_overlay_bytes(raw, head)
+    path = root / name
+    common = ['-p:UseLocalMalievDependencies=true']
+    restore = ['dotnet', 'restore', 'Legacy.Maliev.ProcurementService.slnx'] + common
+    build = ['dotnet', 'build', 'Legacy.Maliev.ProcurementService.slnx', '--configuration', 'Release', '--no-restore']
+    if disable_servers: build.append('--disable-build-servers')
+    build += ['-warnaserror'] + common
+    try:
+        path.write_bytes(patched)
+        need(read(root, name) == patched, 'verified temporary test package overlay')
+        subprocess.run(restore, cwd=root, check=True)
+        assets = path.parent / 'obj' / 'project.assets.json'
+        need(assets.is_file() and not assets.is_symlink() and assets.stat().st_size <= 32 * 1024 * 1024,
+             'bounded resolved baseline package assets')
+        libraries = parse(assets.read_bytes())['libraries']
+        yaml_packages = [key for key in libraries if key.split('/',1)[0].lower() == 'yamldotnet']
+        need(yaml_packages == ['YamlDotNet/18.1.2'], 'exact resolved YamlDotNet security pin')
+        print(json.dumps({'baselineHead':head,'originalProject':blob_bytes(raw),'validationProject':blob_bytes(patched),
+                          'resolvedYamlDotNet':'18.1.2','auditSuppressed':False},sort_keys=True))
+        subprocess.run(build, cwd=root, check=True)
+        need(read(root, name) == patched, 'temporary package pin remained exact through build')
+    finally:
+        path.write_bytes(raw)
+        need(read(root, name) == raw, 'restore exact historical project bytes')
+        need(not metadata_git(root, 'diff', '--name-only') and not metadata_git(root, 'diff', '--cached', '--name-only'),
+             'historical tracked source restored after validation')
+
+
+CONTROL_SHA256 = '917a1a573983b8f7d54f9192770f92405735462c4ea07b5831e8d24d184f2bb8'
+
+
+# One security-only build-step substitution per known historical validation lane.
+_yaml_baseline_workflows = {'.github/workflows/procurement-file-metadata-binding.yml': {'after': b'          python3 -B "$GITHUB_WORKSP'
+                                                                      b'ACE/scripts/procurement_dependency_c'
+                                                                      b'onsumer.py" --build-yaml-secured-bas'
+                                                                      b'eline\n',
+                                                             'before': b'          dotnet restore Legacy.Mali'
+                                                                       b'ev.ProcurementService.slnx -p:UseLoc'
+                                                                       b'alMalievDependencies=true\n      '
+                                                                       b'    dotnet build Legacy.Maliev.Procu'
+                                                                       b'rementService.slnx --configuration R'
+                                                                       b'elease --no-restore -warnaserror -p:'
+                                                                       b'UseLocalMalievDependencies=true\n',
+                                                             'current': '313101ceb17e63881da87cf9db9d1ce121dd669a',
+                                                             'prior': 'c3147c9c8814c2ca16001653ab9ccb8b9ed31451'},
+ '.github/workflows/procurement-header-ignored-fields.yml': {'after': b'          python3 -B "$GITHUB_WORKSP'
+                                                                      b'ACE/scripts/procurement_dependency_c'
+                                                                      b'onsumer.py" --build-yaml-secured-bas'
+                                                                      b'eline --disable-build-servers\n',
+                                                             'before': b'          dotnet restore Legacy.Mali'
+                                                                       b'ev.ProcurementService.slnx -p:UseLoc'
+                                                                       b'alMalievDependencies=true\n      '
+                                                                       b'    dotnet build Legacy.Maliev.Procu'
+                                                                       b'rementService.slnx --configuration R'
+                                                                       b'elease --no-restore --disable-build-'
+                                                                       b'servers -warnaserror -p:UseLocalMali'
+                                                                       b'evDependencies=true\n',
+                                                             'current': '92d93ecc9d1d8f64ab79af1f0eded367c58a589a',
+                                                             'prior': '1b18db1f18270720ab5b6c2d4867d275dcd38fdc'},
+ '.github/workflows/procurement-metadata-identity.yml': {'after': b'          python3 -B "$GITHUB_WORKSPACE/'
+                                                                  b'scripts/procurement_dependency_consumer.'
+                                                                  b'py" --build-yaml-secured-baseline --disa'
+                                                                  b'ble-build-servers\n',
+                                                         'before': b'          dotnet restore Legacy.Maliev.P'
+                                                                   b'rocurementService.slnx -p:UseLocalMaliev'
+                                                                   b'Dependencies=true\n          dotnet b'
+                                                                   b'uild Legacy.Maliev.ProcurementService.sl'
+                                                                   b'nx --configuration Release --no-restore '
+                                                                   b'--disable-build-servers -warnaserror -p:'
+                                                                   b'UseLocalMalievDependencies=true\n',
+                                                         'current': 'd0e97077a2d0800342aaa782fd3998a2fd6c15be',
+                                                         'prior': 'f8da8fcf24898609599bf0a2904d9841eb47acb2'},
+ '.github/workflows/procurement-metadata-ignored-audits.yml': {'after': b'          python3 -B "$GITHUB_WO'
+                                                                        b'RKSPACE/scripts/procurement_depe'
+                                                                        b'ndency_consumer.py" --build-yaml'
+                                                                        b'-secured-baseline --disable-buil'
+                                                                        b'd-servers\n',
+                                                               'before': b'          dotnet restore Legacy.'
+                                                                         b'Maliev.ProcurementService.slnx -'
+                                                                         b'p:UseLocalMalievDependencies=tru'
+                                                                         b'e\n          dotnet build Legacy.'
+                                                                         b'Maliev.ProcurementService.slnx -'
+                                                                         b'-configuration Release --no-rest'
+                                                                         b'ore --disable-build-servers -war'
+                                                                         b'naserror -p:UseLocalMalievDepend'
+                                                                         b'encies=true\n',
+                                                               'current': '81f6b79b1dd427cf02ccfcc536a73aaa125bc580',
+                                                               'prior': 'adb2ca9e4cce427aed5c92dc4fd2dbd6e5729522'},
+ '.github/workflows/procurement-supplier-address-audited-defaults.yml': {'after': b'          python3 -B "$G'
+                                                                                  b'ITHUB_WORKSPACE/scripts/'
+                                                                                  b'procurement_dependency_c'
+                                                                                  b'onsumer.py" --build-yaml'
+                                                                                  b'-secured-baseline\n',
+                                                                         'before': b'          dotnet restore'
+                                                                                   b' Legacy.Maliev.Procureme'
+                                                                                   b'ntService.slnx -p:UseLoc'
+                                                                                   b'alMalievDependencies=tru'
+                                                                                   b'e\n          dotnet b'
+                                                                                   b'uild Legacy.Maliev.Procu'
+                                                                                   b'rementService.slnx --con'
+                                                                                   b'figuration Release --no-'
+                                                                                   b'restore -warnaserror -p:'
+                                                                                   b'UseLocalMalievDependenci'
+                                                                                   b'es=true\n',
+                                                                         'current': '91a9990a11c24e4fe4a327b4c6f530bd588db770',
+                                                                         'prior': '18f2d25f5b7d06a45854d445483980999b434261'},
+ '.github/workflows/procurement-supplier-address-causal-validation.yml': {'after': b'          python3 -B "$G'
+                                                                                   b'ITHUB_WORKSPACE/scripts/'
+                                                                                   b'procurement_dependency_c'
+                                                                                   b'onsumer.py" --build-yaml'
+                                                                                   b'-secured-baseline\n',
+                                                                          'before': b'          dotnet res'
+                                                                                    b'tore Legacy.Maliev.P'
+                                                                                    b'rocurementService.sl'
+                                                                                    b'nx -p:UseLocalMaliev'
+                                                                                    b'Dependencies=true\n  '
+                                                                                    b'        dotnet build'
+                                                                                    b' Legacy.Maliev.Procu'
+                                                                                    b'rementService.slnx -'
+                                                                                    b'-configuration Relea'
+                                                                                    b'se --no-restore -war'
+                                                                                    b'naserror -p:UseLocal'
+                                                                                    b'MalievDependencies=t'
+                                                                                    b'rue\n',
+                                                                          'current': 'd3c0e74b4d75029aac333c3a0ca04da5df37c8ab',
+                                                                          'prior': '6c4f631cc7ae2daba3388f3f6252b203aff82ad9'},
+ '.github/workflows/procurement-supplier-identity.yml': {'after': b'          python3 -B "$GITHUB_WORKSPACE/'
+                                                                  b'scripts/procurement_dependency_consumer.'
+                                                                  b'py" --build-yaml-secured-baseline\n',
+                                                         'before': b'          dotnet restore Legacy.Maliev.P'
+                                                                   b'rocurementService.slnx -p:UseLocalMaliev'
+                                                                   b'Dependencies=true\n          dotnet b'
+                                                                   b'uild Legacy.Maliev.ProcurementService.sl'
+                                                                   b'nx --configuration Release --no-restore '
+                                                                   b'-warnaserror -p:UseLocalMalievDependenci'
+                                                                   b'es=true\n',
+                                                         'current': 'ef8cdd9171c8449e2ec2f07b1deae76ae3b64033',
+                                                         'prior': '68ec1e3751d454d13f6b0ed6edbb95fdd454b94a'},
+ '.github/workflows/procurement-supplier-ignored-audits.yml': {'after': b'          python3 -B "$GITHUB_WO'
+                                                                        b'RKSPACE/scripts/procurement_depe'
+                                                                        b'ndency_consumer.py" --build-yaml'
+                                                                        b'-secured-baseline --disable-buil'
+                                                                        b'd-servers\n',
+                                                               'before': b'          dotnet restore Legacy.'
+                                                                         b'Maliev.ProcurementService.slnx -'
+                                                                         b'p:UseLocalMalievDependencies=tru'
+                                                                         b'e\n          dotnet build Legacy.'
+                                                                         b'Maliev.ProcurementService.slnx -'
+                                                                         b'-configuration Release --no-rest'
+                                                                         b'ore --disable-build-servers -war'
+                                                                         b'naserror -p:UseLocalMalievDepend'
+                                                                         b'encies=true\n',
+                                                               'current': '2f9082cbfc65a9d3a541632aa9a927dec171c918',
+                                                               'prior': '786609c62984f8824d0afe13fccd88f448c6b01a'}}
+_yaml_baseline_workflow_previous_transform = transformed
+_yaml_baseline_workflow_previous_profile = expected_profile
+_YAML_BASELINE_AUDITED_WORKFLOW = '.github/workflows/procurement-supplier-address-audited-defaults.yml'
+need(_AUDITED_SUPPLIER_VALIDATION[_YAML_BASELINE_AUDITED_WORKFLOW] ==
+     _yaml_baseline_workflows[_YAML_BASELINE_AUDITED_WORKFLOW]['prior'],
+     'exact prior audited address validation source')
+_AUDITED_SUPPLIER_VALIDATION[_YAML_BASELINE_AUDITED_WORKFLOW] = _yaml_baseline_workflows[_YAML_BASELINE_AUDITED_WORKFLOW]['current']
+
+def transformed(root,name):
+    old = _yaml_baseline_workflow_previous_transform(root,name)
+    row = _yaml_baseline_workflows.get(name)
+    if row is None:
+        return old
+    need(name != _YAML_BASELINE_AUDITED_WORKFLOW and blob_bytes(old) == row['prior'],
+         'exact historical validation workflow preimage: '+name)
+    # The baseline and candidate build commands can be identical. Identify the
+    # unique baseline working-directory block before replacing only that pair.
+    needle=b'        run: |\n          export GITHUB_ACTIONS=false\n'+row['before']
+    index=old.find(b'        working-directory: .')
+    need(index>=0 and old[index:].find(needle)>=0,'exact baseline scope: '+name)
+    at=old.index(needle,index)+len(needle)-len(row['before'])
+    current=old[:at]+row['after']+old[at+len(row['before']):]
+    need(blob_bytes(current)==row['current'],'exact secured baseline workflow postimage: '+name)
+    return current
+
+def expected_profile(root):
+    active=_yaml_baseline_workflow_previous_profile(root)
+    active['schemaVersion']=21
+    active['historicalYamlValidationSuccessor']={
+        'previousProfileGitBlob':'76c61605b6acabee81d926d9c34e4b0091df218b',
+        'advisory':'GHSA-r5w3-c3gf-w53h',
+        'baselineProjectBlobs':_YAML_BASELINE_PROJECT_BLOBS,
+        'workflowPostimages':[dict(path=name,previousGitBlob=row['prior'],currentGitBlob=row['current'])
+                              for name,row in sorted(_yaml_baseline_workflows.items())],
+        'auditSuppressed':False,'publishChanged':False,'trackedBaselineRestored':True,
+    }
+    return active
+
+CONTROL_SHA256 = 'a7dd7c2f4fe04b7f287974df1b383faeadacc8689b51b291f7f02bef6814923c'
+
+
+# Expand the frozen workflow witness by the four exact native audited-overlay
+# negative cases; retain all 28 original identities and their custody checks.
+_focused_roster_successor = {'docs/procurement-focused-workflow-contract.json': {'archive': {'archive': 'scripts/dependency-predecessors/focused-28-procurement-focused-workflow-contract.json.bin',
+                                                                 'bytes': 8901,
+                                                                 'gitBlob': '5e2952e22083adb18d633b5e2e8a781bff3f5936',
+                                                                 'sha256': '9be8fd79d5f47fee695dd9ae26f2d6b5953b9cf1cd2cb4ca135aa3ed7de2e697'},
+                                                     'edits': [{'after': '  "expectedCases": 32,\n',
+                                                                'before': '  "expectedCases": 28,\n',
+                                                                'oldLineCount': 1,
+                                                                'startLine': 2},
+                                                               {'after': '    },\n'
+                                                                         '    {\n'
+                                                                         '      "name": '
+                                                                         '"Legacy.Maliev.ProcurementService.Tests.Workflows.WorkflowContractTests.ActualAuthProgramJoin_RejectsUnreviewedAuditedOverlayChanges(original: '
+                                                                         '\\"mkdir -p '
+                                                                         'auth-program-results\\", '
+                                                                         'replacement: \\"mkdir -p '
+                                                                         'different-results\\")",\n'
+                                                                         '      "id": '
+                                                                         '"018e6657-15c3-8b20-9d48-b1754709d4ca"\n'
+                                                                         '    },\n'
+                                                                         '    {\n'
+                                                                         '      "name": '
+                                                                         '"Legacy.Maliev.ProcurementService.Tests.Workflows.WorkflowContractTests.ActualAuthProgramJoin_RejectsUnreviewedAuditedOverlayChanges(original: '
+                                                                         '\\"ref: '
+                                                                         '2ae77236d9c61dbe25b77693e5fd46e9c1867b65\\", '
+                                                                         'replacement: \\"ref: main\\")",\n'
+                                                                         '      "id": '
+                                                                         '"87c46bbe-7b4a-9d2d-f4ce-eb376ba2f825"\n'
+                                                                         '    },\n'
+                                                                         '    {\n'
+                                                                         '      "name": '
+                                                                         '"Legacy.Maliev.ProcurementService.Tests.Workflows.WorkflowContractTests.ActualAuthProgramJoin_RejectsUnreviewedAuditedOverlayChanges(original: '
+                                                                         '\\"exact one-package '
+                                                                         'Infrastructure delta\\", '
+                                                                         'replacement: \\"unreviewed '
+                                                                         'overlay\\")",\n'
+                                                                         '      "id": '
+                                                                         '"6a18e542-7bc3-2a2c-4942-30a6e1bcfca2"\n'
+                                                                         '    },\n'
+                                                                         '    {\n'
+                                                                         '      "name": '
+                                                                         '"Legacy.Maliev.ProcurementService.Tests.Workflows.WorkflowContractTests.ActualAuthProgramJoin_RejectsUnreviewedAuditedOverlayChanges(original: '
+                                                                         '\\"path: '
+                                                                         '.joined-audited-defaults\\", '
+                                                                         'replacement: \\"path: '
+                                                                         '.joined-audited-defaults\\\\n          '
+                                                                         'token: u\\"···)",\n'
+                                                                         '      "id": '
+                                                                         '"979993fc-3eff-e535-3f19-5faf6ef47d1e"\n',
+                                                                'before': '',
+                                                                'oldLineCount': 0,
+                                                                'startLine': 115},
+                                                               {'after': '  "productionEnrollmentProven": '
+                                                                         'false,\n'
+                                                                         '  "currentRosterHead": '
+                                                                         '"0a0770fc4781abe882def9c2d314c40274a4e8f2",\n'
+                                                                         '  "nativeRosterEvidence": {\n'
+                                                                         '    "run": 51225209817,\n'
+                                                                         '    "job": 158224732327,\n'
+                                                                         '    "trxSha256": '
+                                                                         '"96fadb5d7b423a0ba72eef22fb79506b69b326011cdd8117a72455025f9fe4b3",\n'
+                                                                         '    "oldRosterRetained": true\n'
+                                                                         '  }\n',
+                                                                'before': '  "productionEnrollmentProven": '
+                                                                          'false\n',
+                                                                'oldLineCount': 1,
+                                                                'startLine': 118}],
+                                                     'postimage': {'bytes': 10409,
+                                                                   'gitBlob': 'f6f0c89755b8ce5bd7f4afff22b14166805338ee',
+                                                                   'sha256': '8fafe2aebde8287e1b56a5f7f580ea091d793c78b24cfe950a011bba6c9802b8'}},
+ 'scripts/test_focused_workflow_results.py': {'archive': {'archive': 'scripts/dependency-predecessors/focused-28-test_focused_workflow_results.py.bin',
+                                                          'bytes': 12649,
+                                                          'gitBlob': '83e45737d20ae821d6d3e57cce80d0b863431cba',
+                                                          'sha256': 'f852b3fd701ebf6df9fb0dcb67efb99b6b920dbaede94e37a0957bf198465679'},
+                                              'edits': [{'after': '        ET.SubElement(summary, '
+                                                                  '"Counters", total="32", executed="32", '
+                                                                  'passed="32", **counters)\n',
+                                                         'before': '        ET.SubElement(summary, '
+                                                                   '"Counters", total="28", executed="28", '
+                                                                   'passed="28", **counters)\n',
+                                                         'oldLineCount': 1,
+                                                         'startLine': 29},
+                                                        {'after': '        self.assertEqual(32, '
+                                                                  'self.check()["passed"])\n',
+                                                         'before': '        self.assertEqual(28, '
+                                                                   'self.check()["passed"])\n',
+                                                         'oldLineCount': 1,
+                                                         'startLine': 47},
+                                                        {'after': '                '
+                                                                  'self.document.find("./ResultSummary/Counters").set("total", '
+                                                                  '"31")\n'
+                                                                  '                '
+                                                                  'self.document.find("./ResultSummary/Counters").set("executed", '
+                                                                  '"31")\n'
+                                                                  '                '
+                                                                  'self.document.find("./ResultSummary/Counters").set("passed", '
+                                                                  '"31")\n',
+                                                         'before': '                '
+                                                                   'self.document.find("./ResultSummary/Counters").set("total", '
+                                                                   '"27")\n'
+                                                                   '                '
+                                                                   'self.document.find("./ResultSummary/Counters").set("executed", '
+                                                                   '"27")\n'
+                                                                   '                '
+                                                                   'self.document.find("./ResultSummary/Counters").set("passed", '
+                                                                   '"27")\n',
+                                                         'oldLineCount': 3,
+                                                         'startLine': 122},
+                                                        {'after': '            '
+                                                                  'self.document.find("./ResultSummary/Counters").set(key, '
+                                                                  '"33")\n',
+                                                         'before': '            '
+                                                                   'self.document.find("./ResultSummary/Counters").set(key, '
+                                                                   '"29")\n',
+                                                         'oldLineCount': 1,
+                                                         'startLine': 135}],
+                                              'postimage': {'bytes': 12649,
+                                                            'gitBlob': 'a2c738f8820a49e6c669d2f569d5b2b20e2d98f2',
+                                                            'sha256': 'db63f747395ec218fb20d1b51fdd904b3c2b88a9f2ba77199c6361f51298e083'}},
+ 'scripts/verify-focused-workflow-results.py': {'archive': {'archive': 'scripts/dependency-predecessors/focused-28-verify-focused-workflow-results.py.bin',
+                                                            'bytes': 5775,
+                                                            'gitBlob': '4ee7a1337d00fb8db29ca20af80911cd48460335',
+                                                            'sha256': '7e4aadc17a6fa4b48eee9cf39ea7c5c8edf55fbb11746f7db74d74bc40b9b819'},
+                                                'edits': [{'after': '"""Require the separately executed, '
+                                                                    'frozen 32 workflow regressions and raw '
+                                                                    'evidence."""\n',
+                                                           'before': '"""Require the separately executed, '
+                                                                     'frozen 28 workflow regressions and raw '
+                                                                     'evidence."""\n',
+                                                           'oldLineCount': 1,
+                                                           'startLine': 1},
+                                                          {'after': '    if manifest["expectedCases"] != 32 '
+                                                                    'or len(expected) != 32 or '
+                                                                    'len(manifest["cases"]) != 32:\n'
+                                                                    '        raise ValueError("The reviewed '
+                                                                    'focused roster must contain exactly 32 '
+                                                                    'distinct identities.")\n',
+                                                           'before': '    if manifest["expectedCases"] != 28 '
+                                                                     'or len(expected) != 28 or '
+                                                                     'len(manifest["cases"]) != 28:\n'
+                                                                     '        raise ValueError("The reviewed '
+                                                                     'focused roster must contain exactly 28 '
+                                                                     'distinct identities.")\n',
+                                                           'oldLineCount': 2,
+                                                           'startLine': 12},
+                                                          {'after': '        if len(rows) != 32 or '
+                                                                    'len(list(run.iter(namespace + name))) '
+                                                                    '!= 32:\n',
+                                                           'before': '        if len(rows) != 28 or '
+                                                                     'len(list(run.iter(namespace + name))) '
+                                                                     '!= 28:\n',
+                                                           'oldLineCount': 1,
+                                                           'startLine': 44},
+                                                          {'after': '    required_counters = {"total": "32", '
+                                                                    '"executed": "32", "passed": "32",\n',
+                                                           'before': '    required_counters = {"total": '
+                                                                     '"28", "executed": "28", "passed": '
+                                                                     '"28",\n',
+                                                           'oldLineCount': 1,
+                                                           'startLine': 48},
+                                                          {'after': '        raise ValueError("All 16 '
+                                                                    'focused counters must report exactly 32 '
+                                                                    'passed and no adverse outcome.")\n'
+                                                                    '    if len(list(run.iter(namespace + '
+                                                                    '"Execution"))) != 32:\n',
+                                                           'before': '        raise ValueError("All 16 '
+                                                                     'focused counters must report exactly '
+                                                                     '28 passed and no adverse outcome.")\n'
+                                                                     '    if len(list(run.iter(namespace + '
+                                                                     '"Execution"))) != 28:\n',
+                                                           'oldLineCount': 2,
+                                                           'startLine': 51},
+                                                          {'after': '    if len(defs) != 32 or len(joins) != '
+                                                                    '32:\n',
+                                                           'before': '    if len(defs) != 28 or len(joins) '
+                                                                     '!= 28:\n',
+                                                           'oldLineCount': 1,
+                                                           'startLine': 56},
+                                                          {'after': '    proof = {"passed": 32, "failed": 0, '
+                                                                    '"skipped": 0, "strictTrxJoins": True,\n',
+                                                           'before': '    proof = {"passed": 28, "failed": '
+                                                                     '0, "skipped": 0, "strictTrxJoins": '
+                                                                     'True,\n',
+                                                           'oldLineCount': 1,
+                                                           'startLine': 85}],
+                                                'postimage': {'bytes': 5775,
+                                                              'gitBlob': '127228916aad4a73d140eed8ef91c0b12b123222',
+                                                              'sha256': 'aed6aefbb88e93358d982caf748e3a362a6b2936f0177319be3d4aca9b3e09bd'}}}
+_focused_roster_previous_transform = transformed
+_focused_roster_previous_profile = expected_profile
+need(not set(_focused_roster_successor).intersection(ARCHIVES), 'distinct historical focused roster archives')
+for name,row in _focused_roster_successor.items():
+    need(all(row['archive'][key] == ORIGINAL[name][key] for key in ('bytes','sha256','gitBlob')),
+         'exact original focused evidence roster: '+name)
+    ARCHIVES[name] = row['archive']
+    TRANSFORMS[name] = row['edits']
+
+def transformed(root,name):
+    current = _focused_roster_previous_transform(root,name)
+    if name in _focused_roster_successor:
+        need(same(record(current),_focused_roster_successor[name]['postimage']),
+             'exact 32-case focused roster successor: '+name)
+    return current
+
+def expected_profile(root):
+    active=_focused_roster_previous_profile(root)
+    active['schemaVersion']=22
+    active['focusedRosterSuccessor']={
+        'previousProfileGitBlob':'76c61605b6acabee81d926d9c34e4b0091df218b',
+        'sourceHead':'0a0770fc4781abe882def9c2d314c40274a4e8f2',
+        'hostedRun':51225209817,'hostedJob':158224732327,
+        'trxSha256':'96fadb5d7b423a0ba72eef22fb79506b69b326011cdd8117a72455025f9fe4b3',
+        'previousCases':28,'currentCases':32,'productionEnrollmentProven':False,
+    }
+    return active
+
+CONTROL_SHA256 = 'ef5aaa50f103fccf49e2e1e87f6a7f70f1904c67cce4934b519fbb2b4aa175ee'
+
 if __name__=='__main__':
     import sys
-    need(sys.argv[1:]==['--require-live-restore-provider'],'one source-only provider proof command')
-    root=Path(__file__).resolve().parents[1]
-    authenticate_dependency(root)
-    print(json.dumps(require_live_restore_provider(root),sort_keys=True))
+    if sys.argv[1:] in (['--build-yaml-secured-baseline'], ['--build-yaml-secured-baseline','--disable-build-servers']):
+        build_yaml_secured_baseline(Path.cwd(),len(sys.argv)==3)
+    else:
+        need(sys.argv[1:]==['--require-live-restore-provider'],'one source-only provider proof command')
+        root=Path(__file__).resolve().parents[1]
+        authenticate_dependency(root)
+        print(json.dumps(require_live_restore_provider(root),sort_keys=True))

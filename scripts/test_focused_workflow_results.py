@@ -26,7 +26,7 @@ class FocusedWorkflowResultsTests(unittest.TestCase):
         counters = {k: "0" for k in ("failed", "error", "timeout", "aborted", "inconclusive", "passedButRunAborted",
                                     "notRunnable", "notExecuted", "disconnected", "warning", "completed", "inProgress", "pending")}
         summary = ET.SubElement(self.document, "ResultSummary", outcome="Completed")
-        ET.SubElement(summary, "Counters", total="28", executed="28", passed="28", **counters)
+        ET.SubElement(summary, "Counters", total="32", executed="32", passed="32", **counters)
         for index, case in enumerate(self.manifest["cases"]):
             execution = str(uuid.uuid5(uuid.NAMESPACE_OID, str(index)))
             definition = ET.SubElement(definitions, "UnitTest", id=case["id"], name=case["name"])
@@ -44,7 +44,7 @@ class FocusedWorkflowResultsTests(unittest.TestCase):
         return focused.verify(self.root, self.manifest)
 
     def test_exact_roster_passes(self):
-        self.assertEqual(28, self.check()["passed"])
+        self.assertEqual(32, self.check()["passed"])
 
     def test_rejects_result_boundary_drift(self):
         original = copy.deepcopy(self.document)
@@ -119,9 +119,9 @@ class FocusedWorkflowResultsTests(unittest.TestCase):
                     identity_key = "id" if container == "TestDefinitions" else "testId"
                     row = next(row for row in parent if row.get(identity_key) == case["id"])
                     parent.remove(row)
-                self.document.find("./ResultSummary/Counters").set("total", "27")
-                self.document.find("./ResultSummary/Counters").set("executed", "27")
-                self.document.find("./ResultSummary/Counters").set("passed", "27")
+                self.document.find("./ResultSummary/Counters").set("total", "31")
+                self.document.find("./ResultSummary/Counters").set("executed", "31")
+                self.document.find("./ResultSummary/Counters").set("passed", "31")
                 with self.assertRaises(ValueError): self.check()
 
     def test_rejects_extra_case_even_with_consistent_joins(self):
@@ -132,7 +132,7 @@ class FocusedWorkflowResultsTests(unittest.TestCase):
         ET.SubElement(self.document.find("Results"), "UnitTestResult", testId=identity, testName="foreign",
                       executionId=execution, outcome="Passed")
         for key in ["total", "executed", "passed"]:
-            self.document.find("./ResultSummary/Counters").set(key, "29")
+            self.document.find("./ResultSummary/Counters").set(key, "33")
         with self.assertRaises(ValueError): self.check()
 
 

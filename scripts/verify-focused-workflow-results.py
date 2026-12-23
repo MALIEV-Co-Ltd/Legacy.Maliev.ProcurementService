@@ -1,4 +1,4 @@
-"""Require the separately executed, frozen 28 workflow regressions and raw evidence."""
+"""Require the separately executed, frozen 32 workflow regressions and raw evidence."""
 import hashlib
 import json
 import pathlib
@@ -9,8 +9,8 @@ import xml.etree.ElementTree as ET
 
 def verify(root, manifest):
     expected = {(v["name"], v["id"]) for v in manifest["cases"]}
-    if manifest["expectedCases"] != 28 or len(expected) != 28 or len(manifest["cases"]) != 28:
-        raise ValueError("The reviewed focused roster must contain exactly 28 distinct identities.")
+    if manifest["expectedCases"] != 32 or len(expected) != 32 or len(manifest["cases"]) != 32:
+        raise ValueError("The reviewed focused roster must contain exactly 32 distinct identities.")
     reports = list(root.rglob("*.trx"))
     if len(reports) != 1:
         raise ValueError("Exactly one separate focused TRX is required.")
@@ -41,19 +41,19 @@ def verify(root, manifest):
     entries = entry_container.findall("./" + namespace + "TestEntry")
     results = result_container.findall("./" + namespace + "UnitTestResult")
     for name, rows in (("UnitTest", definitions), ("TestEntry", entries), ("UnitTestResult", results)):
-        if len(rows) != 28 or len(list(run.iter(namespace + name))) != 28:
+        if len(rows) != 32 or len(list(run.iter(namespace + name))) != 32:
             raise ValueError("Focused cardinality or direct/global result custody differs.")
     nonpassing = ("failed", "error", "timeout", "aborted", "inconclusive", "passedButRunAborted",
                   "notRunnable", "notExecuted", "disconnected", "warning", "completed", "inProgress", "pending")
-    required_counters = {"total": "28", "executed": "28", "passed": "28",
+    required_counters = {"total": "32", "executed": "32", "passed": "32",
                          **{name: "0" for name in nonpassing}}
     if counters.attrib != required_counters:
-        raise ValueError("All 16 focused counters must report exactly 28 passed and no adverse outcome.")
-    if len(list(run.iter(namespace + "Execution"))) != 28:
+        raise ValueError("All 16 focused counters must report exactly 32 passed and no adverse outcome.")
+    if len(list(run.iter(namespace + "Execution"))) != 32:
         raise ValueError("Every focused definition must own exactly one execution.")
     defs = {v.get("id"): v for v in definitions}
     joins = {v.get("testId"): v.get("executionId") for v in entries}
-    if len(defs) != 28 or len(joins) != 28:
+    if len(defs) != 32 or len(joins) != 32:
         raise ValueError("Duplicate definitions or entries are forbidden.")
     actual, executions = set(), set()
     for result in results:
@@ -82,7 +82,7 @@ def verify(root, manifest):
     digests = {hashlib.sha256(v.read_bytes()).hexdigest() for v in coverage}
     if len(digests) != 1 or not ET.parse(coverage[0]).findall("./packages/package/classes/class/lines/line"):
         raise ValueError("Nonempty raw focused coverage with identical copies is required.")
-    proof = {"passed": 28, "failed": 0, "skipped": 0, "strictTrxJoins": True,
+    proof = {"passed": 32, "failed": 0, "skipped": 0, "strictTrxJoins": True,
              "identities": sorted(actual), "trxSha256": hashlib.sha256(reports[0].read_bytes()).hexdigest(),
              "rawCoverageSha256": next(iter(digests)), "rawCopies": len(coverage), "exclusions": [],
              "fullServiceCoverageAcceptance": False, "productionEnrollmentProven": False}
