@@ -325,6 +325,27 @@ class DependencyConsumerControls(unittest.TestCase):
         finally:
             (self.root/name).write_bytes(expected)
 
+    def test_yaml_security_successor_rejects_stale_and_unreviewed_test_project(self):
+        name=d._NET11_GUARD_TEST_PROJECT
+        previous=d._test_yaml_security_previous_transform(self.root,name)
+        current=d.transformed(self.root,name)
+        self.assertEqual(d.blob_bytes(previous),d._TEST_MVC_CURRENT)
+        self.assertEqual(d.blob_bytes(current),d._TEST_YAML_CURRENT)
+        before=b'YamlDotNet" Version="16.3.0'
+        after=b'YamlDotNet" Version="18.1.2'
+        self.assertEqual(previous.count(before),1)
+        self.assertEqual(current,previous.replace(before,after,1))
+        self.assertEqual(d.record(d.archived(self.root,name)),d.ORIGINAL[name])
+        self.assertEqual(d.dependency_runtime_blob(name,d.ORIGINAL[name]['gitBlob']),d._TEST_YAML_CURRENT)
+        self.assertIs(False,self.check()['testYamlSecuritySuccessor']['auditSuppressed'])
+        try:
+            for bad in (previous,current.replace(after,b'YamlDotNet" Version="18.1.1',1),current+b' '):
+                (self.root/name).write_bytes(bad)
+                with self.assertRaisesRegex(ValueError,'fixed current source: '+name):
+                    self.check()
+        finally:
+            (self.root/name).write_bytes(current)
+
     def test_mvc_security_successor_keeps_exact_runtime_and_historical_inputs(self):
         name=d._MVC_SECURITY_PROJECT
         self.assertEqual(d.blob_bytes(d.transformed(self.root,name)),d._MVC_SECURITY_AFTER)

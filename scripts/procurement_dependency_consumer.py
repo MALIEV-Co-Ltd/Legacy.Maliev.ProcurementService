@@ -3757,6 +3757,41 @@ def expected_profile(root):
 
 CONTROL_SHA256 = '38d267f4f2283dd8690253dea3575b775258fb294f61dbd239362b3c9be55ac3'
 
+# Security-only test project update for GHSA-r5w3-c3gf-w53h.
+# Preserve every historical archive and grant, including the MVC predecessor.
+_TEST_YAML_CURRENT = 'f2f199170f7232732affadaaf59cb2323f55a639'
+_test_yaml_security_previous_transform = transformed
+_test_yaml_security_previous_profile = expected_profile
+_test_yaml_original, _test_yaml_native = _net11_consumer_map_successor[_NET11_GUARD_TEST_PROJECT]
+need(_test_yaml_native == _TEST_MVC_CURRENT, 'exact native Tests YamlDotNet predecessor')
+_net11_consumer_map_successor[_NET11_GUARD_TEST_PROJECT] = (_test_yaml_original, _TEST_YAML_CURRENT)
+
+def transformed(root, name):
+    previous = _test_yaml_security_previous_transform(root, name)
+    if name != _NET11_GUARD_TEST_PROJECT:
+        return previous
+    before = b'    <PackageReference Include="YamlDotNet" Version="16.3.0" />\n'
+    after = b'    <PackageReference Include="YamlDotNet" Version="18.1.2" />\n'
+    need(blob_bytes(previous) == _TEST_MVC_CURRENT and previous.count(before) == 1,
+         'exact Tests YamlDotNet security preimage')
+    current = previous.replace(before, after, 1)
+    need(blob_bytes(current) == _TEST_YAML_CURRENT, 'exact Tests YamlDotNet security postimage')
+    return current
+
+def expected_profile(root):
+    active = _test_yaml_security_previous_profile(root)
+    active['schemaVersion'] = 20
+    active['testYamlSecuritySuccessor'] = dict(
+        previousProfileGitBlob='5ecd54baa8c50ec1675a5f3ab71b4ef56ae8765f',
+        advisory='GHSA-r5w3-c3gf-w53h', path=_NET11_GUARD_TEST_PROJECT,
+        previousGitBlob=_TEST_MVC_CURRENT, currentGitBlob=_TEST_YAML_CURRENT,
+        auditSuppressed=False, publishChanged=False)
+    return active
+
+need(CONTROL_SHA256 == '38d267f4f2283dd8690253dea3575b775258fb294f61dbd239362b3c9be55ac3',
+     'retain exact prior controls')
+CONTROL_SHA256 = '8d7ad4ca1d9326e8b841bcdc9d06b5aa0bcdd29643f51d2a31e24b7127ab331b'
+
 if __name__=='__main__':
     import sys
     need(sys.argv[1:]==['--require-live-restore-provider'],'one source-only provider proof command')
