@@ -1,5 +1,5 @@
 {
-  "expectedCases": 28,
+  "expectedCases": 32,
   "cases": [
     {
       "name": "Legacy.Maliev.ProcurementService.Tests.Workflows.WorkflowContractTests.ActualAuthProgramJoin_RejectsMutableProducerOrMissingAcceptanceGate(original: \"99049bab2c100ffdf6606bf11a2f50980c0cf3cf\", replacement: \"main\")",
@@ -112,8 +112,31 @@
     {
       "name": "Legacy.Maliev.ProcurementService.Tests.Workflows.WorkflowContractTests.BuildAndTest_SatisfiesStructuralContract",
       "id": "0ddbb88f-53a8-a769-3f63-ea483930658e"
+    },
+    {
+      "name": "Legacy.Maliev.ProcurementService.Tests.Workflows.WorkflowContractTests.ActualAuthProgramJoin_RejectsUnreviewedAuditedOverlayChanges(original: \"mkdir -p auth-program-results\", replacement: \"mkdir -p different-results\")",
+      "id": "018e6657-15c3-8b20-9d48-b1754709d4ca"
+    },
+    {
+      "name": "Legacy.Maliev.ProcurementService.Tests.Workflows.WorkflowContractTests.ActualAuthProgramJoin_RejectsUnreviewedAuditedOverlayChanges(original: \"ref: 2ae77236d9c61dbe25b77693e5fd46e9c1867b65\", replacement: \"ref: main\")",
+      "id": "87c46bbe-7b4a-9d2d-f4ce-eb376ba2f825"
+    },
+    {
+      "name": "Legacy.Maliev.ProcurementService.Tests.Workflows.WorkflowContractTests.ActualAuthProgramJoin_RejectsUnreviewedAuditedOverlayChanges(original: \"exact one-package Infrastructure delta\", replacement: \"unreviewed overlay\")",
+      "id": "6a18e542-7bc3-2a2c-4942-30a6e1bcfca2"
+    },
+    {
+      "name": "Legacy.Maliev.ProcurementService.Tests.Workflows.WorkflowContractTests.ActualAuthProgramJoin_RejectsUnreviewedAuditedOverlayChanges(original: \"path: .joined-audited-defaults\", replacement: \"path: .joined-audited-defaults\\n          token: u\"···)",
+      "id": "979993fc-3eff-e535-3f19-5faf6ef47d1e"
     }
   ],
   "sourceRosterHead": "ec9bfb6f0d3f2bd179fd7d19f1302c4565a975c1",
-  "productionEnrollmentProven": false
+  "productionEnrollmentProven": false,
+  "currentRosterHead": "0a0770fc4781abe882def9c2d314c40274a4e8f2",
+  "nativeRosterEvidence": {
+    "run": 51225209817,
+    "job": 158224732327,
+    "trxSha256": "96fadb5d7b423a0ba72eef22fb79506b69b326011cdd8117a72455025f9fe4b3",
+    "oldRosterRetained": true
+  }
 }

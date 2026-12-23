@@ -1,0 +1,38 @@
+name: Publish immutable image
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  deployment-gate:
+    if: vars.LEGACY_DEPLOY_ENABLED != 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Record planned-only state
+        run: echo "Deployment remains gated until migration, parity, rollback, capacity, secrets, WIF, GitOps and staging gates pass."
+
+  publish:
+    permissions:
+      contents: read
+      actions: read
+      id-token: write
+    if: vars.LEGACY_DEPLOY_ENABLED == 'true'
+    uses: MALIEV-Co-Ltd/Legacy.Maliev.Workflows/.github/workflows/publish-image.yml@503e8846390a597c267d2889b33a9c26863389b3
+    with:
+      image: ${{ vars.LEGACY_ARTIFACT_REGISTRY }}/legacy-maliev-procurement-service
+      dockerfile: Legacy.Maliev.ProcurementService.Api/Dockerfile
+      context: .
+      legacy-service-defaults-ref: ecb05cbbd68717e415f69df2ac488c1d323b1da3
+      compatibility-contracts-ref: 78e48ffc4ee000df0510cba5e7c7a3c4c4d539d7
+      environment: legacy-production
+      workload-identity-provider: ${{ vars.LEGACY_WORKLOAD_IDENTITY_PROVIDER }}
+      service-account: ${{ vars.LEGACY_PROCUREMENT_PUBLISHER_SERVICE_ACCOUNT }}

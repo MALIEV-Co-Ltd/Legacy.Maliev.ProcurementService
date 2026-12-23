@@ -215,8 +215,8 @@ public sealed class WorkflowContractTests
     public void BuildAndTest_RejectsCommentedDependencySha()
     {
         AssertMutationRejected(
-            "ref: ecb05cbbd68717e415f69df2ac488c1d323b1da3",
-            "ref: main # ecb05cbbd68717e415f69df2ac488c1d323b1da3");
+            "ref: 2ae77236d9c61dbe25b77693e5fd46e9c1867b65",
+            "ref: main # 2ae77236d9c61dbe25b77693e5fd46e9c1867b65");
     }
 
     [Fact]
@@ -348,7 +348,16 @@ public sealed class WorkflowContractTests
         var root = (YamlMappingNode)yaml.Documents.Single().RootNode;
         var job = (YamlMappingNode)ReadNode((YamlMappingNode)ReadNode(root, "jobs"), "auth-program");
         var steps = ((YamlSequenceNode)ReadNode(job, "steps")).Children.Cast<YamlMappingNode>().ToArray();
-        if (steps.Length == 13)
+        var auditedDefaults = !historicalFixture && steps.Length == 13
+            && steps[5].Children.TryGetValue(new YamlScalarNode("name"), out var auditedStepName)
+            && auditedStepName is YamlScalarNode { Value: "Check out only the audited dependency successor" };
+        if (auditedDefaults)
+        {
+            if (ReadScalar(job, "timeout-minutes") != "30")
+                throw new InvalidOperationException("Audited Auth join must retain the bounded deadline.");
+            ValidateAuditedAuthDefaultsOverlay(steps[5], steps[8], steps[9]);
+        }
+        else if (steps.Length == 13)
         {
             if (ReadScalar(job, "timeout-minutes") != "30")
                 throw new InvalidOperationException("Image preload must retain the bounded job deadline.");
@@ -365,7 +374,8 @@ public sealed class WorkflowContractTests
             ("MALIEV-Co-Ltd/Legacy.Maliev.CompatibilityContracts", "78e48ffc4ee000df0510cba5e7c7a3c4c4d539d7"),
             ("MALIEV-Co-Ltd/Legacy.Maliev.ProcurementService", historicalFixture ? HistoricalProcurementVersion : CurrentProcurementVersion),
         }.ToDictionary(entry => entry.Repository, entry => entry.Commit);
-        var checkouts = steps.Where(step => step.Children.TryGetValue(new YamlScalarNode("with"), out var node)
+        var checkouts = steps.Where(step => (!auditedDefaults || !ReferenceEquals(step, steps[5]))
+            && step.Children.TryGetValue(new YamlScalarNode("with"), out var node)
             && node is YamlMappingNode settings && settings.Children.ContainsKey(new YamlScalarNode("repository"))).ToArray();
         if (checkouts.Length != expected.Count) throw new InvalidOperationException("Require exactly the four reviewed producer checkouts.");
         foreach (var checkout in checkouts)
@@ -391,6 +401,56 @@ public sealed class WorkflowContractTests
             throw new InvalidOperationException("Joined executions and failure evidence must always be checked/retained.");
     }
 
+
+    private static void ValidateAuditedAuthDefaultsOverlay(YamlMappingNode checkout, YamlMappingNode swap, YamlMappingNode patch)
+    {
+        RequireExactKeys(checkout, "name", "uses", "with");
+        RequireValue(checkout, "uses", "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1");
+        var settings = (YamlMappingNode)ReadNode(checkout, "with");
+        RequireExactKeys(settings, "repository", "ref", "fetch-depth", "path", "persist-credentials");
+        RequireValue(settings, "repository", "MALIEV-Co-Ltd/Legacy.Maliev.ServiceDefaults");
+        RequireValue(settings, "ref", "2ae77236d9c61dbe25b77693e5fd46e9c1867b65");
+        RequireValue(settings, "fetch-depth", "2");
+        RequireValue(settings, "path", ".joined-audited-defaults");
+        RequireValue(settings, "persist-credentials", "false");
+        VerifyReviewedRun(swap, "Substitute exactly the audited package-only checkout for validation", "1351E5181663145C3BB037464871CF832A7B2EBDB7F8E144CAE25DD9EB5E9C1A");
+        VerifyReviewedRun(patch, "Apply the exact reviewed Auth Infrastructure package overlay", "981473443EB5EA90A109FDD8B7D13F5C6325283BA753B375A9FCC5094AA97C24");
+
+        static void RequireExactKeys(YamlMappingNode node, params string[] keys)
+        {
+            if (node.Children.Count != keys.Length || keys.Any(key => !node.Children.ContainsKey(new YamlScalarNode(key))))
+                throw new InvalidOperationException("Audited Auth steps must retain only reviewed properties.");
+        }
+
+        static void RequireValue(YamlMappingNode node, string key, string expected)
+        {
+            if (!node.Children.TryGetValue(new YamlScalarNode(key), out var actual)
+                || actual is not YamlScalarNode scalar || scalar.Value != expected)
+                throw new InvalidOperationException($"Audited Auth step changed '{key}'.");
+        }
+
+        static void VerifyReviewedRun(YamlMappingNode node, string name, string expectedHash)
+        {
+            RequireExactKeys(node, "name", "run");
+            RequireValue(node, "name", name);
+            var command = ReadScalar(node, "run").Replace("\r\n", "\n", StringComparison.Ordinal).TrimEnd('\n');
+            var hash = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(command)));
+            if (hash != expectedHash)
+                throw new InvalidOperationException("Audited Auth commands differ from the reviewed exact input.");
+        }
+    }
+
+    [Theory]
+    [InlineData("ref: 2ae77236d9c61dbe25b77693e5fd46e9c1867b65", "ref: main")]
+    [InlineData("path: .joined-audited-defaults", "path: .joined-audited-defaults\n          token: unreviewed")]
+    [InlineData("mkdir -p auth-program-results", "mkdir -p different-results")]
+    [InlineData("exact one-package Infrastructure delta", "unreviewed overlay")]
+    public void ActualAuthProgramJoin_RejectsUnreviewedAuditedOverlayChanges(string original, string replacement)
+    {
+        var source = File.ReadAllText(FindRepositoryFile(".github", "workflows", "procurement-auth-program-validation.yml"));
+        Assert.Contains(original, source, StringComparison.Ordinal);
+        Assert.Throws<InvalidOperationException>(() => ValidateAuthProgramJoin(source.Replace(original, replacement, StringComparison.Ordinal)));
+    }
 
     private static void AssertHeaderMutationRejected(Action<YamlSequenceNode> mutation)
     {
@@ -555,16 +615,16 @@ internal static partial class WorkflowContractValidator
             {
                 ["persist-credentials"] = "false",
             });
-        ValidateStep(
-            steps.Children[1],
-            CheckoutAction,
-            new Dictionary<string, string>(StringComparer.Ordinal)
-            {
-                ["repository"] = "MALIEV-Co-Ltd/Legacy.Maliev.ServiceDefaults",
-                ["ref"] = "ecb05cbbd68717e415f69df2ac488c1d323b1da3",
-                ["path"] = ".dependencies/Legacy.Maliev.ServiceDefaults",
-                ["persist-credentials"] = "false",
-            });
+        var defaultsInputs = new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            ["repository"] = "MALIEV-Co-Ltd/Legacy.Maliev.ServiceDefaults",
+            ["ref"] = historicalFixture ? "ecb05cbbd68717e415f69df2ac488c1d323b1da3" : "2ae77236d9c61dbe25b77693e5fd46e9c1867b65",
+            ["path"] = ".dependencies/Legacy.Maliev.ServiceDefaults",
+            ["persist-credentials"] = "false",
+        };
+        if (!historicalFixture)
+            defaultsInputs.Add("fetch-depth", "2");
+        ValidateStep(steps.Children[1], CheckoutAction, defaultsInputs);
         ValidateStep(
             steps.Children[2],
             CheckoutAction,
@@ -575,14 +635,14 @@ internal static partial class WorkflowContractValidator
                 ["path"] = ".dependencies/Legacy.Maliev.CompatibilityContracts",
                 ["persist-credentials"] = "false",
             });
-        ValidateStep(
-            steps.Children[3],
-            SharedValidationAction,
-            new Dictionary<string, string>(StringComparer.Ordinal)
-            {
-                ["solution"] = "Legacy.Maliev.ProcurementService.slnx",
-                ["use-local-maliev-dependencies"] = "true",
-            });
+        var sharedInputs = new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            ["solution"] = "Legacy.Maliev.ProcurementService.slnx",
+            ["use-local-maliev-dependencies"] = "true",
+        };
+        if (!historicalFixture)
+            sharedInputs.Add("dotnet-version", "11.0.101");
+        ValidateStep(steps.Children[3], SharedValidationAction, sharedInputs);
     }
 
 
@@ -755,13 +815,17 @@ internal static partial class WorkflowContractValidator
         if (steps.Children.Count != 11)
             throw new InvalidOperationException("Primary validation must retain the mandatory focused workflow group.");
         ValidateStep(steps.Children[3], "actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68",
-            new Dictionary<string, string>(StringComparer.Ordinal) { ["dotnet-version"] = "10.0.x" });
+            new Dictionary<string, string>(StringComparer.Ordinal) { ["dotnet-version"] = "11.0.101" });
         RequireScalarValue(RequireMapping(steps.Children[3], "focused SDK"), "name", "Set up SDK for mandatory focused workflow checks");
         var build = RequireMapping(steps.Children[4], "focused build");
         RequireStepKeys(build, "name", "timeout-minutes", "run");
         RequireScalarValue(build, "name", "Build before mandatory focused workflow checks");
         RequireScalarValue(build, "timeout-minutes", "5");
-        RequireCommands(build, "export GITHUB_ACTIONS=false\n"
+        RequireCommands(build, "test \"$(dotnet --version)\" = \"11.0.101\"\n"
+            + "dotnet --list-runtimes | grep -F 'Microsoft.NETCore.App 11.0.1 '\n"
+            + "dotnet --list-runtimes | grep -F 'Microsoft.AspNetCore.App 11.0.1 '\n"
+            + "python3 -B scripts/procurement_dependency_consumer.py --require-live-restore-provider\n"
+            + "export GITHUB_ACTIONS=false\n"
             + "dotnet restore Legacy.Maliev.ProcurementService.slnx -p:UseLocalMalievDependencies=true\n"
             + "dotnet build Legacy.Maliev.ProcurementService.slnx --configuration Release --no-restore -warnaserror -p:UseLocalMalievDependencies=true");
         var test = RequireMapping(steps.Children[5], "focused tests");

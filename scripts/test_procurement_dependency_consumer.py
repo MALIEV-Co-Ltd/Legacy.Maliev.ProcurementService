@@ -30,6 +30,26 @@ class DependencyConsumerControls(unittest.TestCase):
         for name in {d.MODULE,d.CONTROLS,d.PROFILE}|{r['archive'] for r in d.ARCHIVES.values()}:
             self.git_rows[name]='100644 blob '+d.blob_bytes(d.read(self.root,name))
 
+        for name,digest in d._AUDITED_SUPPLIER_VALIDATION.items():
+            self.git_rows[name]='100644 blob '+digest
+
+    def test_supplier_validation_requires_exact_both_files_and_blob_modes(self):
+        for name in d._AUDITED_SUPPLIER_VALIDATION:
+            tree_entry=self.git_rows.pop(name)
+            with self.assertRaisesRegex(ValueError,'exact tracked source roster'):
+                self.check()
+            self.git_rows[name]=tree_entry.replace('100644 ','100755 ',1)
+            with self.assertRaisesRegex(ValueError,'current working/HEAD source differs'):
+                self.check()
+            self.git_rows[name]=tree_entry
+            path=self.root/name
+            original=path.read_bytes()
+            path.write_bytes(original+b'\n')
+            with self.assertRaisesRegex(ValueError,'exact Supplier validation input'):
+                self.check()
+            path.write_bytes(original)
+        self.assertIs(False,self.check()['executionGranted'])
+
     def git(self,root,*args):
         self.assertEqual(self.root,root);self.assertEqual(('ls-tree','-r','-z','HEAD'),args)
         return b''.join((v+'\t'+p+'\0').encode() for p,v in sorted(self.git_rows.items()))
@@ -53,9 +73,569 @@ class DependencyConsumerControls(unittest.TestCase):
             if row['path']==path:row.update(d.record(raw))
         self.git_rows[path]='100644 blob '+d.blob_bytes(raw);self.save(profile)
 
+    def test_publisher_and_wire_successor_cannot_be_mutated(self):
+        self.assertEqual(d.record(d.archived(self.root,d._PUBLISH_WORKFLOW)),d.ORIGINAL[d._PUBLISH_WORKFLOW])
+        self.assertIn(b"legacy-service-defaults-ref: 2ae77236d9c61dbe25b77693e5fd46e9c1867b65",d.read(self.root,d._PUBLISH_WORKFLOW))
+        original=d.read(self.root,d._PUBLISH_WORKFLOW)
+        (self.root/d._PUBLISH_WORKFLOW).write_bytes(d.archived(self.root,d._PUBLISH_WORKFLOW))
+        with self.assertRaisesRegex(ValueError,"fixed current source"):
+            self.check()
+        (self.root/d._PUBLISH_WORKFLOW).write_bytes(original)
+        def blob(root,path):return d.blob_bytes(d.read(root,path))
+        def git(root,*cmd):return (blob(root,cmd[-1].split(':',1)[1])+'\n').encode()
+        self.assertIn(d._RAW_KES_TEST,d.require_native_compiled_test_successors(self.root,blob,git))
+        raw=d.read(self.root,d._RAW_KES_TEST)
+        (self.root/d._RAW_KES_TEST).write_bytes(raw+b' ')
+        with self.assertRaisesRegex(ValueError,'exact raw Kestrel compiled test'):
+            d.require_native_compiled_test_successors(self.root,blob,git)
+
+    def test_publisher_permission_contract_exact_successor_and_mutation_rejection(self):
+        name=d._PUBLISH_PERMISSION_TEST
+        old=d.archived(self.root,name)
+        new=d.read(self.root,name)
+        self.assertEqual(d.ORIGINAL[name],d.record(old))
+        self.assertEqual(new,old.replace(b"ecb05cbbd68717e415f69df2ac488c1d323b1da3",b"2ae77236d9c61dbe25b77693e5fd46e9c1867b65",1))
+        def blob(root,path):return d.blob_bytes(d.read(root,path))
+        def git(root,*cmd):return (blob(root,cmd[-1].split(':',1)[1])+'\n').encode()
+        self.assertIn(name,d.require_native_compiled_test_successors(self.root,blob,git))
+        (self.root/name).write_bytes(old)
+        with self.assertRaisesRegex(ValueError,'exact publisher permission compiled test'):
+            d.require_native_compiled_test_successors(self.root,blob,git)
+
+    def test_container_workflow_uses_exact_publisher_and_validation_dependency_pins(self):
+        import re
+        publisher=d.read(self.root,d._PUBLISH_WORKFLOW).decode()
+        workflow=d.read(self.root,'.github/workflows/procurement-container-security.yml').decode()
+        validation=d.read(self.root,'.github/workflows/_build-and-test.yml').decode()
+        for env,key in (("DEFAULTS_REF","legacy-service-defaults-ref"),("CONTRACTS_REF","compatibility-contracts-ref")):
+            pin=re.search(r"^      "+env+r": (\S+)$",workflow,re.M).group(1)
+            expected=re.search(r"^      "+key+r": (\S+)$",publisher,re.M).group(1)
+            self.assertRegex(pin,r"^[0-9a-f]{40}$")
+            self.assertEqual(expected,pin)
+            self.assertIn("          ref: "+pin+"\n",validation)
+
+    def test_container_security_report_requires_audited_graph_and_no_findings(self):
+        spec=importlib.util.spec_from_file_location("container_audit",self.root/"scripts/verify-procurement-container-security.py")
+        module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module)
+        assets={"libraries":{"Microsoft.Bcl.Cryptography/10.0.16":{}}}
+        path="/src/Legacy.Maliev.ProcurementService.Api/Legacy.Maliev.ProcurementService.Api.csproj"
+        inventory={"version":1,"projects":[{"path":path,"frameworks":[{"framework":"net11.0","transitivePackages":[{"id":"Microsoft.Bcl.Cryptography","resolvedVersion":"10.0.16"}]}]}]}
+        report={"version":1,"projects":[{"path":path}]}
+        module.verify(assets,inventory,report)
+        for bad in ({"libraries":{"Microsoft.Bcl.Cryptography/10.0.15":{}}},{"libraries":{}}):
+            with self.assertRaises(ValueError):module.verify(bad,inventory,report)
+        for bad in ({},{"version":1,"projects":[]},{"version":1,"projects":[{"path":path,"frameworks":[{"framework":"net10.0"}]}]}):
+            with self.assertRaises(ValueError):module.verify(assets,bad,report)
+        for bad in ({},{"version":1,"projects":[]},{"version":1,"projects":[{"path":"unexpected-project.csproj"}]},{"version":1,"projects":[{"path":path}],"problems":[{"text":"audit unavailable"}]},{"version":1,"projects":[{"path":path,"frameworks":[{"framework":"net11.0","transitivePackages":[{"id":"Microsoft.Bcl.Cryptography","vulnerabilities":[{"advisoryUrl":"https://github.com/advisories/GHSA-jhxf-6qff-p2jg"}]}]}]}]}):
+            with self.assertRaises(ValueError):module.verify(assets,inventory,bad)
+
     def test_exact_current_source_and_mock_metadata_admission(self):
         self.assertIs(False,self.check()['executionGranted'])
-        self.assertEqual(20,len(d.TRANSFORMS));self.assertEqual(3,len(d.DEPENDENCIES))
+        self.assertEqual(58,len(d.TRANSFORMS));self.assertEqual(3,len(d.DEPENDENCIES))
+        additions={
+            '.github/workflows/_build-and-test.yml',
+            'Legacy.Maliev.ProcurementService.Api/Dockerfile',
+            'Legacy.Maliev.ProcurementService.Application/Legacy.Maliev.ProcurementService.Application.csproj',
+            'Legacy.Maliev.ProcurementService.Domain/Legacy.Maliev.ProcurementService.Domain.csproj',
+            'Legacy.Maliev.ProcurementService.Tests/Integration/ProcurementAddressAndFileCreateLiteralSourceTests.cs',
+            'Legacy.Maliev.ProcurementService.Tests/Legacy.Maliev.ProcurementService.Tests.csproj',
+            'Legacy.Maliev.ProcurementService.Tests/Workflows/WorkflowContractTests.cs',
+            'tools/ProcurementAuthProgram.Tests/Procurement.AuthProgram.Tests.csproj',
+            'Legacy.Maliev.ProcurementService.Tests/Integration/ProcurementChildLifecycleTests.cs',
+        }
+        self.assertEqual(additions,set(d._net11_archives))
+        self.assertEqual(additions,set(d._net11_transform_roster))
+        self.assertEqual(58,len(d.ARCHIVES))
+        for name in additions:
+            self.assertEqual(d.ORIGINAL[name],d.record(d.archived(self.root,name)))
+
+    def test_canonical_audited_workflows_require_exact_successors(self):
+        for name in d._canonical_audited_workflows:
+            path = self.root / name
+            current = path.read_bytes()
+            predecessor = d.archived(self.root, name)
+            self.assertEqual(d.ORIGINAL[name], d.record(predecessor))
+            self.assertNotEqual(current, predecessor)
+            self.assertEqual(current, d.transformed(self.root, name))
+            path.write_bytes(predecessor)
+            with self.assertRaisesRegex(ValueError, 'fixed current source'):
+                self.check()
+            path.write_bytes(current)
+        self.assertIs(False, self.check()['executionGranted'])
+
+    def test_utf16_uri_fixture_is_exact_in_archive_worktree_and_head(self):
+        name=d._UTF16_URI_TEST
+        archive=d.archived(self.root,name)
+        current=d.read(self.root,name)
+        self.assertEqual(d.ORIGINAL[name],d.record(archive))
+        self.assertEqual(d._UTF16_URI_POSTIMAGE,d.blob_bytes(current))
+        self.assertEqual(current,d.transformed(self.root,name))
+        self.git_rows[name]='100644 blob '+d.blob_bytes(archive)
+        with self.assertRaisesRegex(ValueError,'current working/HEAD source differs'):
+            self.check()
+        self.git_rows[name]='100644 blob '+d.blob_bytes(current)
+        (self.root/name).write_bytes(archive)
+        with self.assertRaisesRegex(ValueError,'fixed current source'):
+            self.check()
+        (self.root/name).write_bytes(current)
+        self.assertIs(False,self.check()['executionGranted'])
+
+    def test_current_candidate_test_project_accepts_only_reviewed_predecessor(self):
+        path='Legacy.Maliev.ProcurementService.Tests/Legacy.Maliev.ProcurementService.Tests.csproj'
+        prior,current=d._net11_consumer_map_successor[path]
+        self.assertEqual(current,d.dependency_runtime_blob(path,prior))
+        for bad in (current,'69b4ebf74c1a85d0949321360e81105db0f671a6','0'*40,None):
+            with self.assertRaisesRegex(ValueError,'exact current candidate test project preimage'):
+                d.dependency_runtime_blob(path,bad)
+
+    def test_auth_workflow_transport_requires_exact_predecessor_and_current_git(self):
+        from procurement_artifact_transport_consumer import PREVIOUS_BLOB, CURRENT_BLOB, WORKFLOW
+        runtime=d._AUDITED_WORKFLOW_CONTRACT_GIT_BLOB_POSTIMAGE
+        def current(root,path):return d.record(d.read(root,path))['gitBlob']
+        def tree(root,*cmd):return (runtime+'\n').encode()
+        self.assertEqual(runtime,d.current_workflow_binding(self.root,WORKFLOW,PREVIOUS_BLOB,current,tree))
+        self.assertEqual('non-target',d.current_workflow_binding(self.root,'other.cs','non-target',current,tree))
+        with self.assertRaisesRegex(ValueError,'binding must remain exact'):
+            d.current_workflow_binding(self.root,WORKFLOW,CURRENT_BLOB,current,tree)
+        with self.assertRaisesRegex(ValueError,'working/HEAD identity differs'):
+            d.current_workflow_binding(self.root,WORKFLOW,PREVIOUS_BLOB,current,lambda *_:(CURRENT_BLOB+'\n').encode())
+        prior=d.archived(self.root,WORKFLOW)
+        live=d.read(self.root,WORKFLOW)
+        try:
+            (self.root/WORKFLOW).write_bytes(prior)
+            with self.assertRaisesRegex(ValueError,'exact native Auth workflow source'):
+                d.current_workflow_binding(self.root,WORKFLOW,PREVIOUS_BLOB,current,tree)
+        finally:
+            (self.root/WORKFLOW).write_bytes(live)
+
+    def test_central_workflow_matches_exact_reviewed_provider_and_sdk_contract(self):
+        for name, row in d._central_workflow_successor.items():
+            self.assertEqual(d.record(d.archived(self.root,name)),d.ORIGINAL[name])
+            self.assertEqual(d.blob_bytes(d._audited_auth_contract_transform_prior(self.root,name)),row['current'])
+            prior=d._central_previous_transform(self.root,name)
+            self.assertEqual(d.blob_bytes(prior),row['prior'])
+            result=d.read(self.root,name)
+            if name==d._CENTRAL_CONTRACT:
+                self.assertEqual(d.blob_bytes(result),d._AUDITED_WORKFLOW_CONTRACT_GIT_BLOB_POSTIMAGE)
+                for edit in reversed(d._audited_auth_contract_edits):
+                    before,after=edit['before'].encode(),edit['after'].encode()
+                    self.assertEqual(result.count(after),1)
+                    result=result.replace(after,before,1)
+                self.assertEqual(d.blob_bytes(result),row['current'])
+            for before,after,count in reversed(row['edits']):
+                self.assertEqual(result.count(after),count)
+                result=result.replace(after,before,count)
+            self.assertEqual(result,prior)
+        workflow=d.read(self.root,d._CENTRAL_WORKFLOW)
+        self.assertIn(b'python3 -B scripts/procurement_dependency_consumer.py --require-live-restore-provider',workflow)
+        self.assertIn(b'--filter "FullyQualifiedName~ProcurementPurchaseOrderHeaderBindingTests"',workflow)
+        self.assertEqual(workflow.count(b'dotnet-version: 11.0.101'),2)
+        self.assertNotIn(b'NuGetAudit=false',workflow)
+        self.assertIs(False,self.check()['executionGranted'])
+
+    def test_dual_sdk_successor_preserves_historical_source_and_case_order(self):
+        self.assertEqual(set(d._dual_sdk_workflows), set(d._live_provider_workflows))
+        self.assertIs(False,self.check()['executionGranted'])
+        for name, row in d._dual_sdk_workflows.items():
+            with self.subTest(workflow=name):
+                old=d.archived(self.root,name)
+                current=d.read(self.root,name)
+                active=d._yaml_baseline_workflow_previous_transform(self.root,name)
+                successor=d._yaml_baseline_workflows[name]
+                self.assertEqual(d.blob_bytes(current),successor['current'])
+                self.assertEqual(current.replace(successor['after'],successor['before'],1),active)
+                self.assertEqual(d.record(old),d.ORIGINAL[name])
+                self.assertEqual(d.blob_bytes(active),row['current'])
+                self.assertIn(b'          dotnet-version: 10.0.x',old)
+                self.assertEqual(active.count(d._DUAL_SDK_HISTORICAL),1)
+                self.assertEqual(active.count(d._DUAL_SDK_CANDIDATE),1)
+                self.assertLess(active.index(d._DUAL_SDK_HISTORICAL),active.index(b'Build immutable baseline before execution'))
+                self.assertLess(active.index(d._DUAL_SDK_CANDIDATE),active.index(b'Build reviewed candidate before execution'))
+                restored=active.replace(d._DUAL_SDK_CANDIDATE,b'',1).replace(d._DUAL_SDK_HISTORICAL,d._DUAL_SDK_BEFORE,1)
+                self.assertEqual(d.blob_bytes(restored),row['prior'])
+                self.assertNotIn(b'NuGetAudit=false',active)
+                self.assertEqual(restored.replace(d.after_ref,d.before_ref,1),old)
+
+    def test_live_provider_hook_and_workflow_use_separate_exact_build_input(self):
+        prior = d._LIVE_PROVIDER_PARENT
+        active = d._LIVE_PROVIDER_COMMIT
+        self.assertNotEqual(prior, active)
+        self.assertEqual(6, len(d._live_provider_workflows))
+        for name, current in d._live_provider_workflows.items():
+            with self.subTest(path=name):
+                self.assertIn(prior.encode(), d.archived(self.root, name))
+                self.assertNotIn(active.encode(), d.archived(self.root, name))
+                self.assertEqual(current, d._dual_sdk_workflows[name]["prior"])
+                self.assertNotIn(prior.encode(), d.read(self.root, name))
+                self.assertEqual(d.record(d.archived(self.root, name)),d.ORIGINAL[name])
+        self.assertEqual(6, len(d._live_provider_hooks))
+        for name in d._live_provider_hooks:
+            current=d.read(self.root,name)
+            self.assertIn(b'proof["liveRestoreProvider"] = live_provider',current)
+            self.assertIn(b'live_provider = require_live_restore_provider(candidate, git)',current)
+        with self.assertRaisesRegex(ValueError,'provider checkout must be inside'):
+            d.require_live_restore_provider(self.root,lambda *_: b'')
+
+    def test_live_provider_fails_closed_on_wrong_parent_dirty_or_extra_change(self):
+        root=self.root/'.dependencies'/'Legacy.Maliev.ServiceDefaults'
+        root.mkdir(parents=True)
+        expected={
+            'parent': 'live provider commit, exact parent and tree',
+            'dirty': 'clean live provider checkout',
+            'extra': 'sole live provider project path changed',
+        }
+        for kind,message in expected.items():
+            def git(repo,*args):
+                self.assertEqual(repo,root.resolve())
+                if args[0]=='rev-parse':
+                    parent='0'*40 if kind=='parent' else d._LIVE_PROVIDER_PARENT
+                    return ('\n'.join((d._LIVE_PROVIDER_COMMIT,parent,d._LIVE_PROVIDER_TREE))+'\n').encode()
+                if args[0]=='status':
+                    return b'?? unexpected\n' if kind=='dirty' else b''
+                if args[0]=='diff':
+                    self.assertEqual(kind,'extra')
+                    return ('M\t'+d._LIVE_PROVIDER_PROJECT+'\nA\tunrelated\n').encode()
+                self.fail('Reached unexpected provider Git command: '+str(args))
+            with self.subTest(control=kind), self.assertRaisesRegex(ValueError,message):
+                d.require_live_restore_provider(self.root,git)
+
+    def test_native_header_binding_is_candidate_only_and_preserves_baseline_profile(self):
+        path=self.root/d._HEADER_PHASE_VERIFIER
+        spec=importlib.util.spec_from_file_location("_native_header_evidence_tests",path)
+        evidence=importlib.util.module_from_spec(spec);spec.loader.exec_module(evidence)
+        contract=d.parse(d.read(self.root,'docs/procurement-header-ignored-fields-contract.json'))
+        recorded=contract['assemblyBindings']['candidate']
+        baseline=contract['assemblyBindings']['baseline']
+        native=evidence.ASSEMBLY_WORKSPACE+'/'+evidence.NATIVE_CANDIDATE_ASSEMBLY_SUFFIX
+        olddef={'storage':recorded['storage']}
+        oldmethod={k:recorded[k] for k in ('codeBase','adapterTypeName')}
+        native_def={'storage':native.lower()}
+        native_method={'codeBase':native,'adapterTypeName':recorded['adapterTypeName']}
+        evidence.require_assembly(olddef,oldmethod,contract,'candidate')
+        evidence.require_assembly(native_def,native_method,contract,'candidate',native_candidate=True)
+        evidence.require_assembly({'storage':baseline['storage']},
+            {k:baseline[k] for k in ('codeBase','adapterTypeName')},contract,'baseline')
+        for definition,method,phase,live in [
+            (olddef,oldmethod,'candidate',True),
+            (native_def,native_method,'candidate',False),
+            (native_def,native_method,'baseline',True),
+            (native_def,dict(native_method,adapterTypeName='unreviewed'),'candidate',True),
+            ({'storage':native_def['storage'].replace('/net11.0/','/net9.0/')},native_method,'candidate',True),
+        ]:
+            with self.subTest(definition=definition,method=method,phase=phase,live=live),self.assertRaises(ValueError):
+                evidence.require_assembly(definition,method,contract,phase,native_candidate=live)
+
+    def test_native_red_diagnostic_rejects_cross_profile_and_wrong_token(self):
+        path=self.root/d._NATIVE_RED_VERIFY_PATH
+        spec=importlib.util.spec_from_file_location("_native_red_evidence_tests",path)
+        red=importlib.util.module_from_spec(spec);spec.loader.exec_module(red)
+        contract=d.parse(d.read(self.root,'docs/procurement-po-header-hosted-red-contract.json'))
+        category=contract['failureCategory']
+        case=next(case for case in contract['cases'] if case['token']=='-42')['bindingFailure']
+        stack='\n'.join('   at '+frame+'(String token)' for frame in category['requiredFrames'])
+        diagnostic=("System.Text.Json.JsonException : The JSON value could not be converted to System.String."
+                    " Path: $.SupplierContactPerson | LineNumber: 0 | BytePositionInLine: 28.\n"
+                    "---- System.InvalidOperationException : Cannot get the value of a token type 'Number' as a string.")
+        red.binder_failure(diagnostic,stack,category,case,red.NATIVE_RED_RUNTIME)
+        historical=diagnostic.replace('converted to System.String','converted to '+category['outerTarget'])
+        red.binder_failure(historical,stack,category,case)
+        for message,runtime,bound_stack in [
+            (diagnostic,None,stack),(historical,red.NATIVE_RED_RUNTIME,stack),
+            (diagnostic,'11.0.2',stack),(diagnostic.replace("token type 'Number'","token type 'False'"),red.NATIVE_RED_RUNTIME,stack),
+            (diagnostic.replace('PositionInLine: 28','PositionInLine: 30'),red.NATIVE_RED_RUNTIME,stack),
+            (diagnostic,red.NATIVE_RED_RUNTIME,'bogus frame'),
+        ]:
+            with self.subTest(runtime=runtime,message=message),self.assertRaises(ValueError):
+                red.binder_failure(message,bound_stack,category,case,runtime)
+
+    def test_transport_fixture_successor_keeps_archive_and_native_binding_separate(self):
+        import procurement_artifact_transport_consumer as transport
+        name=d._FROZEN_TRANSPORT_TEST
+        self.assertEqual(d.blob_bytes(d.transformed(self.root,name)),d._FROZEN_TRANSPORT_TEST_CURRENT)
+        self.assertEqual(d.record(d.archived(self.root,name)),d.ORIGINAL[name])
+        self.assertEqual(transport.git_blob(d.archived(self.root,transport.WORKFLOW)),transport.CURRENT_BLOB)
+        self.assertEqual(d.blob_bytes(d.read(self.root,transport.WORKFLOW)),d._AUDITED_WORKFLOW_CONTRACT_GIT_BLOB_POSTIMAGE)
+        self.assertNotEqual(d._AUDITED_WORKFLOW_CONTRACT_GIT_BLOB_POSTIMAGE,transport.CURRENT_BLOB)
+        self.assertIs(False,self.check()['executionGranted'])
+
+    def test_audited_auth_contract_preserves_central_preimage_and_exact_successor(self):
+        name=d._CENTRAL_CONTRACT
+        prior=d._audited_auth_contract_transform_prior(self.root,name)
+        self.assertEqual(d.blob_bytes(prior),d._CENTRAL_CONTRACT_CURRENT)
+        self.assertEqual(d.blob_bytes(d.transformed(self.root,name)),d._AUDITED_WORKFLOW_CONTRACT_GIT_BLOB_POSTIMAGE)
+        self.assertIs(self.check()['auditedAuthWorkflowContract']['auditSuppressed'],False)
+
+    def test_candidate_test_project_servicing_matches_api_and_retains_archived_identity(self):
+        name=d._NET11_GUARD_TEST_PROJECT
+        expected=d.transformed(self.root,name)
+        previous=d._test_mvc_previous_transform(self.root,name)
+        prior,reviewed=d._net11_consumer_map_successor[name]
+        self.assertEqual(d.blob_bytes(previous),d._TEST_MVC_PREDECESSOR)
+        self.assertEqual(d.blob_bytes(expected),reviewed)
+        self.assertEqual(d.record(d.archived(self.root,name)),d.ORIGINAL[name])
+        pin=b'Microsoft.AspNetCore.Mvc.NewtonsoftJson" Version="10.0.16'
+        self.assertIn(pin,expected)
+        self.assertIn(pin,d.read(self.root,d._MVC_SECURITY_PROJECT))
+        self.assertEqual(d.dependency_runtime_blob(name,prior),reviewed)
+        with self.assertRaisesRegex(ValueError,'exact current candidate test project preimage'):
+            d.dependency_runtime_blob(name,d._TEST_MVC_PREDECESSOR)
+        try:
+            (self.root/name).write_bytes(previous)
+            with self.assertRaisesRegex(ValueError,'fixed current source: '+name):self.check()
+        finally:
+            (self.root/name).write_bytes(expected)
+
+    def test_yaml_security_successor_rejects_stale_and_unreviewed_test_project(self):
+        name=d._NET11_GUARD_TEST_PROJECT
+        previous=d._test_yaml_security_previous_transform(self.root,name)
+        current=d.transformed(self.root,name)
+        self.assertEqual(d.blob_bytes(previous),d._TEST_MVC_CURRENT)
+        self.assertEqual(d.blob_bytes(current),d._TEST_YAML_CURRENT)
+        before=b'YamlDotNet" Version="16.3.0'
+        after=b'YamlDotNet" Version="18.1.2'
+        self.assertEqual(previous.count(before),1)
+        self.assertEqual(current,previous.replace(before,after,1))
+        self.assertEqual(d.record(d.archived(self.root,name)),d.ORIGINAL[name])
+        self.assertEqual(d.dependency_runtime_blob(name,d.ORIGINAL[name]['gitBlob']),d._TEST_YAML_CURRENT)
+        self.assertIs(False,self.check()['testYamlSecuritySuccessor']['auditSuppressed'])
+        try:
+            for bad in (previous,current.replace(after,b'YamlDotNet" Version="18.1.1',1),current+b' '):
+                (self.root/name).write_bytes(bad)
+                with self.assertRaisesRegex(ValueError,'fixed current source: '+name):
+                    self.check()
+        finally:
+            (self.root/name).write_bytes(current)
+
+    def test_historical_yaml_build_restores_original_bytes_on_success_and_failure(self):
+        import subprocess
+        import hashlib
+        name=d._NET11_GUARD_TEST_PROJECT
+        raw=b'<Project>\n    <PackageReference Include="YamlDotNet" Version="16.3.0" />\n</Project>\n'
+        patched=raw.replace(b'16.3.0',b'18.1.2')
+        head='unit-baseline'
+        root=Path(self.owner.name)/'baseline'
+        target=root/name;target.parent.mkdir(parents=True);target.write_bytes(raw)
+        def git(repo,*args):
+            if args==('rev-parse','HEAD'):return (head+'\n').encode()
+            if args==('show',head+':'+name):return raw
+            if args in [('diff','--name-only'),('diff','--cached','--name-only')]:
+                return b'' if target.read_bytes()==raw else name.encode()+b'\n'
+            self.fail('unexpected metadata query: '+str(args))
+        assets=target.parent/'obj'/'project.assets.json'
+        def run(command,**kwargs):
+            self.assertEqual(patched,target.read_bytes())
+            self.assertNotIn('NuGetAudit=false',' '.join(command))
+            assets.parent.mkdir(exist_ok=True);assets.write_text(json.dumps({'libraries':{'YamlDotNet/18.1.2':{}}}))
+        with mock.patch.dict(d._YAML_BASELINE_PROJECT_BLOBS,{head:d.blob_bytes(raw)},clear=True), mock.patch.object(d,'metadata_git',side_effect=git):
+            self.assertEqual(patched,d.baseline_yaml_overlay_bytes(raw,head))
+            with self.assertRaisesRegex(ValueError,'historical test project identity'):
+                d.baseline_yaml_overlay_bytes(raw+b' ',head)
+            with mock.patch.object(d.subprocess,'run',side_effect=run) as commands:
+                d.build_yaml_secured_baseline(root,True)
+                self.assertEqual(2,commands.call_count)
+                self.assertIn('--disable-build-servers',commands.call_args.args[0])
+            self.assertEqual(raw,target.read_bytes())
+            with mock.patch.object(d.subprocess,'run',side_effect=subprocess.CalledProcessError(1,['dotnet','restore'])):
+                with self.assertRaises(subprocess.CalledProcessError):
+                    d.build_yaml_secured_baseline(root)
+            self.assertEqual(raw,target.read_bytes())
+            def stale(command,**kwargs):
+                self.assertEqual(patched,target.read_bytes())
+                assets.write_text(json.dumps({'libraries':{'YamlDotNet/18.1.1':{}}}))
+            with mock.patch.object(d.subprocess,'run',side_effect=stale):
+                with self.assertRaisesRegex(ValueError,'exact resolved YamlDotNet'):
+                    d.build_yaml_secured_baseline(root)
+            self.assertEqual(raw,target.read_bytes())
+
+    def test_baseline_security_workflows_change_only_the_frozen_build_pair(self):
+        self.assertEqual(8,len(d._yaml_baseline_workflows))
+        for name,row in d._yaml_baseline_workflows.items():
+            with self.subTest(workflow=name):
+                path=self.root/name
+                current=path.read_bytes()
+                self.assertEqual(d.blob_bytes(current),row['current'])
+                predecessor=current.replace(row['after'],row['before'],1)
+                self.assertEqual(d.blob_bytes(predecessor),row['prior'])
+                self.assertEqual(current.count(row['after']),1)
+                self.assertNotIn(b'NuGetAudit=false',current)
+                try:
+                    path.write_bytes(predecessor)
+                    with self.assertRaisesRegex(ValueError,'exact Supplier validation input|fixed current source'):
+                        self.check()
+                finally:
+                    path.write_bytes(current)
+        self.assertIs(False,self.check()['historicalYamlValidationSuccessor']['auditSuppressed'])
+
+    def test_focused_roster_successor_keeps_all_28_original_ids_and_four_native_negatives(self):
+        name='docs/procurement-focused-workflow-contract.json'
+        old=d.parse(d.archived(self.root,name))
+        active=d.parse(d.transformed(self.root,name))
+        self.assertEqual(28,old['expectedCases'])
+        self.assertEqual(32,active['expectedCases'])
+        self.assertEqual(old['cases'],active['cases'][:28])
+        self.assertEqual(4,len({row['id'] for row in active['cases'][28:]}))
+        self.assertTrue(all('ActualAuthProgramJoin_RejectsUnreviewedAuditedOverlayChanges' in row['name'] for row in active['cases'][28:]))
+        self.assertIs(False,self.check()['focusedRosterSuccessor']['productionEnrollmentProven'])
+
+    def test_supplier_causal_contract_successor_binds_original_and_explicit_canonical_transform(self):
+        name=d._SUPPLIER_CAUSAL_TEST
+        old=d.archived(self.root,name)
+        active=d.transformed(self.root,name)
+        self.assertEqual(d.ORIGINAL[name],d.record(old))
+        self.assertEqual(d._supplier_causal_test_successor['postimage'],d.record(active))
+        self.assertIn(b'ecb05cbbd68717e415f69df2ac488c1d323b1da3',old)
+        self.assertIn(b'AuditedDefaults = "2ae77236d9c61dbe25b77693e5fd46e9c1867b65"',active)
+        self.assertIn(b'--build-yaml-secured-baseline',active)
+        self.assertEqual(active,d.read(self.root,name))
+        self.assertIs(False,self.check()['supplierCausalContractSuccessor']['productionEnrollmentProven'])
+
+    def test_supplier_causal_contract_successor_refuses_stale_or_resealed_candidate(self):
+        name=d._SUPPLIER_CAUSAL_TEST
+        original=d.read(self.root,name)
+        profile=self.profile()
+        for invalid in (d.archived(self.root,name),original+b' '):
+            with self.subTest():
+                self.reseal(name,invalid)
+                try:
+                    with self.assertRaisesRegex(ValueError,'closed source profile|fixed current source'):
+                        self.check()
+                finally:
+                    (self.root/name).write_bytes(original)
+                    self.git_rows[name]='100644 blob '+d.blob_bytes(original)
+                    self.save(profile)
+
+    def test_supplier_causal_contract_successor_refuses_resealed_historical_archive(self):
+        name=d._SUPPLIER_CAUSAL_TEST
+        path=d.ARCHIVES[name]['archive']
+        original=d.read(self.root,path)
+        self.reseal(path,original+b' ')
+        with self.assertRaisesRegex(ValueError,'immutable predecessor'):
+            self.check()
+
+    def test_mvc_security_successor_keeps_exact_runtime_and_historical_inputs(self):
+        name=d._MVC_SECURITY_PROJECT
+        self.assertEqual(d.blob_bytes(d.transformed(self.root,name)),d._MVC_SECURITY_AFTER)
+        self.assertEqual(d.dependency_runtime_blob(name,d.ORIGINAL[name]['gitBlob']),d._MVC_SECURITY_AFTER)
+        with self.assertRaisesRegex(ValueError,'exact dependency preimage'):
+            d.dependency_runtime_blob(name,d._MVC_SECURITY_BEFORE)
+        self.assertIn(b'Microsoft.AspNetCore.Mvc.NewtonsoftJson" Version="10.0.16',d.read(self.root,name))
+        self.assertEqual(d.record(d.archived(self.root,name)),d.ORIGINAL[name])
+        original=d.read(self.root,name)
+        try:
+            (self.root/name).write_bytes(original.replace(b'Microsoft.AspNetCore.Mvc.NewtonsoftJson" Version="10.0.16',
+                                                         b'Microsoft.AspNetCore.Mvc.NewtonsoftJson" Version="10.0.17'))
+            with self.assertRaisesRegex(ValueError,'fixed current source: '+name):
+                self.check()
+        finally:
+            (self.root/name).write_bytes(original)
+
+    def test_compiled_roster_adds_only_four_exact_candidates(self):
+        expected={
+            'Legacy.Maliev.ProcurementService.Tests/Integration/ProcurementAddressAndFileCreateLiteralSourceTests.cs',
+            'Legacy.Maliev.ProcurementService.Tests/Integration/ProcurementChildLifecycleTests.cs',
+            'Legacy.Maliev.ProcurementService.Tests/Integration/PurchaseOrderFileBucketWriteGuardTests.cs',
+            'Legacy.Maliev.ProcurementService.Tests/Workflows/SupplierAddressCausalWorkflowTests.cs',
+        }
+        def blob(root,path):return d.blob_bytes(d.read(root,path))
+        def git(root,*cmd):return (blob(root,cmd[-1].split(':',1)[1])+'\n').encode()
+        self.assertEqual(d.require_native_compiled_test_successors(self.root,blob,git),expected | {d._RAW_KES_TEST,d._PUBLISH_PERMISSION_TEST})
+        for name in expected:
+            with self.subTest(path=name):
+                original=d.read(self.root,name)
+                try:
+                    (self.root/name).write_bytes(d.archived(self.root,name))
+                    failure = ('exact UTF-16 URI native compiled test source and HEAD'
+                               if name == d._UTF16_URI_TEST else 'exact native compiled test source and HEAD')
+                    with self.assertRaisesRegex(ValueError,failure):
+                        d.require_native_compiled_test_successors(self.root,blob,git)
+                finally:
+                    (self.root/name).write_bytes(original)
+
+    def test_defaults_restore_updates_exact_validation_checkouts_only(self):
+        self.assertEqual(len(d._defaults_restore_checkout_roster), 8)
+        for path, entry in d._defaults_restore_checkout_roster.items():
+            with self.subTest(path=path):
+                original=d.archived(self.root,path)
+                result=d.transformed(self.root,path)
+                self.assertEqual(d.record(result),entry['postimage'])
+                self.assertEqual(result.replace(d._defaults_restore_secured_checkout,
+                                                d._defaults_restore_legacy_checkout),original)
+                self.assertEqual(original.count(d._defaults_restore_legacy_checkout),1)
+                self.assertEqual(result.count(d._defaults_restore_secured_checkout),1)
+        for filename in ('publish-image','procurement-auth-program-validation',
+                         'procurement-pagination-source-qualification','procurement-supplier-address-causal-validation'):
+            self.assertNotIn(f'.github/workflows/{filename}.yml',d._defaults_restore_checkout_roster)
+
+    def test_compiled_uri_fixture_rejects_stale_head(self):
+        name = d._UTF16_URI_TEST
+        def blob(root,path):return d.blob_bytes(d.read(root,path))
+        def git(root,*cmd):
+            path=cmd[-1].split(':',1)[1]
+            result=d._utf16_uri_archive['gitBlob'] if path == name else blob(root,path)
+            return (result+'\n').encode()
+        with self.assertRaisesRegex(ValueError,'exact UTF-16 URI native compiled test source and HEAD'):
+            d.require_native_compiled_test_successors(self.root,blob,git)
+
+    def test_candidate_guard_successor_hooks_cannot_be_resealed(self):
+        bindings=(
+            (d._net11_guard_successor,
+             b'dependency_runtime_blob(TEST_PROJECT, manifest["joinTestProject"]["gitBlob"])',
+             b'manifest["joinTestProject"]["gitBlob"]'),
+            (d._net11_auth_guard_hooks,
+             b'from procurement_dependency_consumer import current_workflow_binding',
+             b'from procurement_artifact_transport_consumer import current_workflow_binding'),
+        )
+        for roster,source,replacement in bindings:
+            for name in roster:
+                with self.subTest(path=name,source=source):
+                    current=d.read(self.root,name)
+                    profile=self.profile()
+                    head=self.git_rows[name]
+                    self.assertEqual(current.count(source),1)
+                    bad=current.replace(source,replacement,1)
+                    try:
+                        (self.root/name).write_bytes(bad)
+                        with self.assertRaisesRegex(ValueError,'fixed current source: '+name):
+                            self.check()
+                        self.reseal(name,bad)
+                        with self.assertRaisesRegex(ValueError,'closed source profile/false grants'):
+                            self.check()
+                    finally:
+                        (self.root/name).write_bytes(current)
+                        self.git_rows[name]=head
+                        self.save(profile)
+                    self.assertNotEqual(d.archived(self.root,name),current)
+
+    def test_new_transform_paths_reject_resealed_working_edits_and_wrong_head(self):
+        for path in sorted(d._net11_archives):
+            with self.subTest(path=path):
+                original=d.read(self.root,path);profile=self.profile();head=self.git_rows[path]
+                try:
+                    self.reseal(path,original+b' ')
+                    with self.assertRaises(ValueError):self.check()
+                finally:
+                    (self.root/path).write_bytes(original);self.git_rows[path]=head;self.save(profile)
+                try:
+                    self.git_rows[path]='100644 blob '+'0'*40
+                    with self.assertRaisesRegex(ValueError,'current working/HEAD source differs'):
+                        self.check()
+                finally:
+                    self.git_rows[path]=head
+
+    def test_net11_current_inventory_does_not_relax_predecessor(self):
+        previous={path:'100644 blob '+row['before'] for path,row in d.DEPENDENCIES.items()}
+        previous.update({path:'100644 blob '+pair[0] for path,pair in d._net11_consumer_map_successor.items()})
+        previous.update({f'untouched-{i}':'100644 blob '+'3'*40 for i in range(67)})
+        candidate=d.dependency_consumer_inputs(previous)
+        self.assertEqual(set(previous),set(candidate))
+        self.assertEqual(74,len(candidate))
+        for path,(before,after) in d._net11_consumer_map_successor.items():
+            self.assertEqual('100644 blob '+after,candidate[path])
+            for reject in (None,'100644 blob '+after,'100644 blob '+'0'*40,'100755 blob '+before):
+                changed=dict(previous)
+                if reject is None:changed.pop(path)
+                else:changed[path]=reject
+                with self.assertRaises(ValueError):d.dependency_consumer_inputs(changed)
 
     def test_all_six_actual_current_binding_layers(self):
         self.check()
@@ -72,7 +652,18 @@ class DependencyConsumerControls(unittest.TestCase):
                     for path,value in current.items():self.assertEqual(value.split()[-1],d.canonical_blob(path,d.read(self.root,path)))
                     api=guard.BUILD_PROJECT
                     self.assertEqual(d.DEPENDENCIES[api]['after'],d.dependency_runtime_blob(api,manifest['buildProject']['gitBlob']))
-                self.assertEqual({'Legacy.Maliev.ProcurementService.Data/Legacy.Maliev.ProcurementService.Data.csproj'},d.require_dependency_runtime(self.root,actual,self.git))
+                runtime=d.require_dependency_runtime(self.root,actual,self.git)
+                self.assertEqual({
+                    'Legacy.Maliev.ProcurementService.Api/Dockerfile',
+                    'Legacy.Maliev.ProcurementService.Application/Legacy.Maliev.ProcurementService.Application.csproj',
+                    'Legacy.Maliev.ProcurementService.Data/Legacy.Maliev.ProcurementService.Data.csproj',
+                    'Legacy.Maliev.ProcurementService.Domain/Legacy.Maliev.ProcurementService.Domain.csproj',
+                },runtime)
+                project='Legacy.Maliev.ProcurementService.Tests/Legacy.Maliev.ProcurementService.Tests.csproj'
+                self.assertNotIn(project,runtime)
+                binding=manifest.get('candidateJoinTestProject',manifest.get('joinTestProject'))
+                if binding is not None:
+                    self.assertEqual(actual(self.root,project),d.dependency_runtime_blob(project,binding['gitBlob']))
                 if hasattr(guard,'require_script_bindings'):
                     # Original function also queries rev-parse; use a bounded
                     # pure fixture callback for those exact paths, not real HEAD.
@@ -204,8 +795,11 @@ class DependencyConsumerControls(unittest.TestCase):
         restored=d.parse((evidence/'restoration.json').read_bytes())
         self.assertEqual(11,len(restored['restored']))
         api='Legacy.Maliev.ProcurementService.Api/Legacy.Maliev.ProcurementService.Api.csproj'
-        self.assertEqual(d.record(d.read(self.root,api))['sha256'],restored['restored'][api]['sha256'])
-        for name in ['Directory.Build.props','Legacy.Maliev.ProcurementService.Data/Legacy.Maliev.ProcurementService.Data.csproj']:
+        tests='Legacy.Maliev.ProcurementService.Tests/Legacy.Maliev.ProcurementService.Tests.csproj'
+        self.assertEqual(set(contract['candidateBindings']),set(restored['restored']))
+        for name in (api,tests):
+            self.assertEqual(d.record(d.read(self.root,name))['sha256'],restored['restored'][name]['sha256'])
+        for name in ['Directory.Build.props','Legacy.Maliev.ProcurementService.Data/Legacy.Maliev.ProcurementService.Data.csproj',tests]:
             raw=d.read(self.root,name);(self.root/name).write_bytes(raw+b' ')
             with self.assertRaises(ValueError):guard.restore(self.root,contract,sources,evidence,'unit-head')
             (self.root/name).write_bytes(raw)

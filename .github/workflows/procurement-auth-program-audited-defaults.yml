@@ -1,0 +1,126 @@
+name: Actual Auth Program and Procurement IAM join (audited Defaults)
+
+on:
+  pull_request:
+    branches: [main, develop, staging]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: procurement-auth-audited-defaults-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  auth-program:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'codex/procurement-native11-validation-20261210'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      TreatWarningsAsErrors: 'true'
+      BuildInParallel: 'false'
+      DOTNET_PROCESSOR_COUNT: '1'
+      DOTNET_CLI_DO_NOT_USE_MSBUILD_SERVER: '1'
+      MSBUILDDISABLENODEREUSE: '1'
+      UseSharedCompilation: 'false'
+      MalievWorkspaceRoot: ${{ github.workspace }}/.joined-public
+      VSTestCollect: XPlat Code Coverage
+      VSTestLogger: trx
+      VSTestResultsDirectory: ${{ github.workspace }}/auth-program-results
+    steps:
+      - name: Check out owned join
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Check out actual Auth producer
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: MALIEV-Co-Ltd/Legacy.Maliev.AuthService
+          ref: b27fbef06a3aa58c1f4fc0e75d7c70b32be76266
+          path: .joined-public/Legacy.Maliev.AuthService
+          persist-credentials: false
+      - name: Check out accepted Defaults
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: MALIEV-Co-Ltd/Legacy.Maliev.ServiceDefaults
+          ref: ecb05cbbd68717e415f69df2ac488c1d323b1da3
+          path: .joined-public/Legacy.Maliev.ServiceDefaults
+          persist-credentials: false
+      - name: Check out CompatibilityContracts
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: MALIEV-Co-Ltd/Legacy.Maliev.CompatibilityContracts
+          ref: 78e48ffc4ee000df0510cba5e7c7a3c4c4d539d7
+          path: .joined-public/Legacy.Maliev.CompatibilityContracts
+          persist-credentials: false
+      - name: Check out reviewed Supplier omitted-size producer
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: MALIEV-Co-Ltd/Legacy.Maliev.ProcurementService
+          ref: e45300a59be9804775761bd3ba7826406da534d8
+          path: .joined-public/Legacy.Maliev.ProcurementService
+          persist-credentials: false
+      - name: Check out only the audited dependency successor
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: MALIEV-Co-Ltd/Legacy.Maliev.ServiceDefaults
+          ref: 2ae77236d9c61dbe25b77693e5fd46e9c1867b65
+          fetch-depth: 2
+          path: .joined-audited-defaults
+          persist-credentials: false
+      - name: Verify immutable producer graph and actual runtime inputs
+        run: python3 -B scripts/verify-procurement-auth-program.py inputs .joined-public
+      - name: Require runtime input guard mutation controls
+        run: python3 -B -m unittest discover -s scripts -p test_procurement_auth_program_inputs.py
+      - name: Substitute exactly the audited package-only checkout for validation
+        run: |
+          test "$(git -C .joined-public/Legacy.Maliev.ServiceDefaults rev-parse HEAD)" = ecb05cbbd68717e415f69df2ac488c1d323b1da3
+          test -z "$(git -C .joined-public/Legacy.Maliev.ServiceDefaults status --porcelain --untracked-files=all)"
+          test ! -e .joined-original-defaults
+          mkdir -p auth-program-results
+          python3 -B scripts/verify_supplier_defaults_input.py .joined-audited-defaults > auth-program-results/audited-defaults-provenance.txt
+          mv .joined-public/Legacy.Maliev.ServiceDefaults .joined-original-defaults
+          mv .joined-audited-defaults .joined-public/Legacy.Maliev.ServiceDefaults
+          python3 -B scripts/verify_supplier_defaults_input.py .joined-public/Legacy.Maliev.ServiceDefaults
+      - name: Apply the exact reviewed Auth Infrastructure package overlay
+        run: |
+          python3 -B - <<'PYTHON'
+          import hashlib, json, subprocess, xml.etree.ElementTree as ET
+          from pathlib import Path
+          root=Path('.joined-public/Legacy.Maliev.AuthService').resolve(strict=True)
+          rel=Path('Legacy.Maliev.AuthService.Infrastructure/Legacy.Maliev.AuthService.Infrastructure.csproj')
+          target=(root/rel).resolve(strict=True)
+          baseline='b27fbef06a3aa58c1f4fc0e75d7c70b32be76266'
+          def git(*args):
+              return subprocess.check_output(['git','-C',str(root),*args],timeout=10)
+          def require(good,message):
+              if not good: raise ValueError(message)
+          require(target==root/rel and git('rev-parse','HEAD').decode().strip()==baseline and not git('status','--porcelain','--untracked-files=all'), 'exact clean Auth producer before audit overlay')
+          before=target.read_bytes()
+          anchor=b'    <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.12" />\n'
+          reference=b'    <PackageReference Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />\n'
+          digest=lambda b:hashlib.sha256(b).hexdigest()
+          require(digest(before)=='63c5c09375663419c3b1d5555ce66c8705f1c91bda08f12eaf8e72ea2fe0e54a' and before.count(anchor)==1 and reference not in before, 'exact frozen Infrastructure bytes')
+          after=before.replace(anchor,reference+anchor,1)
+          require(digest(after)=='8a9dffa465b39bc7107ef28e88c2fe82789134a03f2f91b698df900ad7b8b348' and after.replace(reference,b'',1)==before, 'exact one-package Infrastructure delta')
+          require(any(x.get('Include')=='Microsoft.Bcl.Cryptography' and x.get('Version')=='10.0.16' for x in ET.fromstring(after).iter('PackageReference')), 'valid direct package reference')
+          target.write_bytes(after)
+          require(git('diff','--numstat','HEAD').decode().strip()==f'1\t0\t{rel.as_posix()}' and not git('diff','--cached','--name-only'),'only the scoped package changed')
+          Path('auth-program-results/audited-auth-infrastructure.json').write_text(json.dumps({'frozenAuth':baseline,'path':rel.as_posix(),'beforeSha256':digest(before),'afterSha256':digest(after)},sort_keys=True)+'\n')
+          PYTHON
+      - name: Validate normal Auth and Procurement join
+        uses: MALIEV-Co-Ltd/Legacy.Maliev.Workflows/actions/dotnet-validate@e3a6093324a24968876782153286f52db8b29fd8
+        with:
+          solution: tools/ProcurementAuthProgram.Tests/Procurement.AuthProgram.Tests.csproj
+          use-local-maliev-dependencies: 'true'
+      - name: Require every actual Auth Program join execution
+        if: always()
+        run: python3 -B scripts/verify-procurement-auth-program.py results auth-program-results
+      - name: Preserve actual Auth Program evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: procurement-auth-audited-defaults-${{ github.sha }}
+          path: auth-program-results
+          if-no-files-found: warn
+          retention-days: 7

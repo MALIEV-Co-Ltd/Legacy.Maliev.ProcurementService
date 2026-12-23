@@ -5,10 +5,13 @@ import tempfile
 import unittest
 from unittest import mock
 import procurement_artifact_transport_consumer as transport
+import procurement_dependency_consumer as dependency
 
 class ArtifactTransportConsumerControls(unittest.TestCase):
     def setUp(self):
-        self.source = (Path(__file__).resolve().parents[1] / transport.WORKFLOW).read_bytes()
+        # This suite proves the old transport-only inverse, not the active native workflow adapter.
+        self.source = dependency.archived(Path(__file__).resolve().parents[1], transport.WORKFLOW)
+        self.assertEqual(transport.git_blob(self.source), transport.CURRENT_BLOB)
         self.temporary = tempfile.TemporaryDirectory()
         self.addCleanup(self.temporary.cleanup)
         self.root = Path(self.temporary.name)
