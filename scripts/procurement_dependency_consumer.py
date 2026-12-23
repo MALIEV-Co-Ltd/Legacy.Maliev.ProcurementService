@@ -3755,7 +3755,7 @@ def expected_profile(root):
         publishChanged=False)
     return result
 
-CONTROL_SHA256 = '8ca035dfacc7e4ba7c93cdb3da11199fd32c407c28af49b9dc5c5b189951685e'
+CONTROL_SHA256 = '38d267f4f2283dd8690253dea3575b775258fb294f61dbd239362b3c9be55ac3'
 
 if __name__=='__main__':
     import sys
