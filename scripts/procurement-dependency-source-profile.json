@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 22,
+  "schemaVersion": 23,
   "profile": "procurement-ef15-net11-current-consumer",
   "predecessorMain": "ebf0b2d77c5afde5844fdecdbb7dc53adf77393f",
   "currentChanges": [
@@ -352,6 +352,19 @@
         "bytes": 1799,
         "sha256": "060d03bf7878bd52d6da9c8e4b17a97b44e1b1ee6a4cb466882ce46addc723f6",
         "gitBlob": "f2f199170f7232732affadaaf59cb2323f55a639"
+      }
+    },
+    {
+      "path": "Legacy.Maliev.ProcurementService.Tests/Workflows/SupplierAddressCausalWorkflowTests.cs",
+      "predecessor": {
+        "bytes": 8463,
+        "gitBlob": "9310e8d97698f895b6c85944cd869e7d83145880",
+        "sha256": "a7de20c862739e50d9428d2fbea5ad60cb20902a301e37c6b3088b1f8bc49165"
+      },
+      "current": {
+        "bytes": 11756,
+        "sha256": "6f52bd93487176d5cddd8b292971b6783d6b6d9dc89dff8c6057c33371760f80",
+        "gitBlob": "c6290d427abb3a855a81da25b4ec80b4f99ee024"
       }
     },
     {
@@ -1045,6 +1058,12 @@
       "gitBlob": "2b718a0b66baeab9ee321f23482df27addabd9f3"
     },
     {
+      "path": "scripts/dependency-predecessors/supplier-address-causal-workflow-tests-original.bin",
+      "bytes": 8463,
+      "sha256": "a7de20c862739e50d9428d2fbea5ad60cb20902a301e37c6b3088b1f8bc49165",
+      "gitBlob": "9310e8d97698f895b6c85944cd869e7d83145880"
+    },
+    {
       "path": "scripts/dependency-predecessors/utf16-url-transport-fixture-original.bin",
       "bytes": 10702,
       "sha256": "1dd7233e3b670f7da43db431c873abeabb8c5c0e9c215c3b7ec536b142d6f429",
@@ -1052,15 +1071,15 @@
     },
     {
       "path": "scripts/procurement_dependency_consumer.py",
-      "bytes": 414857,
-      "sha256": "c89840e2d7b88d77fd1ac6aa1de0bd4ade3c8f8aada6925117c5cd88f77ae68a",
-      "gitBlob": "f815ae99bacbf58b84ff18529f62924fcda0c503"
+      "bytes": 429819,
+      "sha256": "880837fbd38872dfbea8ec449380eda2707c3e5cb7936f2be96a85e2fed554f6",
+      "gitBlob": "9a861d8f6aa4289b6aa6068c0f5a8cc3a897fe4e"
     },
     {
       "path": "scripts/test_procurement_dependency_consumer.py",
-      "bytes": 45727,
-      "sha256": "ef5aaa50f103fccf49e2e1e87f6a7f70f1904c67cce4934b519fbb2b4aa175ee",
-      "gitBlob": "77351b1a703bbdca6ead3655e8018794e948047d"
+      "bytes": 47646,
+      "sha256": "a4cd37d603eaee138a6b721e7ecd0dd195b83f3853e9db6baca6e6cf9ca270c5",
+      "gitBlob": "c104b1b9d55fe1c792946317e94fcd677217e881"
     }
   ],
   "executionGranted": false,
@@ -1565,6 +1584,14 @@
     "trxSha256": "96fadb5d7b423a0ba72eef22fb79506b69b326011cdd8117a72455025f9fe4b3",
     "previousCases": 28,
     "currentCases": 32,
+    "productionEnrollmentProven": false
+  },
+  "supplierCausalContractSuccessor": {
+    "previousProfileGitBlob": "4b62e4e4a207d7f7b4371d0d050a115519345e7a",
+    "sourceHead": "91b9e8aa0b3ba70952a1b6991b29537c606e45d2",
+    "path": "Legacy.Maliev.ProcurementService.Tests/Workflows/SupplierAddressCausalWorkflowTests.cs",
+    "previousGitBlob": "9310e8d97698f895b6c85944cd869e7d83145880",
+    "currentGitBlob": "c6290d427abb3a855a81da25b4ec80b4f99ee024",
     "productionEnrollmentProven": false
   }
 }

@@ -4236,6 +4236,217 @@ def expected_profile(root):
 
 CONTROL_SHA256 = 'ef5aaa50f103fccf49e2e1e87f6a7f70f1904c67cce4934b519fbb2b4aa175ee'
 
+
+# A separately reviewed C# structural-contract successor. The old source is
+# indispensable to the exact historical Git tree; admit only the fixed line
+# replacements and exact candidate bytes, never a resealed historical map.
+_SUPPLIER_CAUSAL_TEST = 'Legacy.Maliev.ProcurementService.Tests/Workflows/SupplierAddressCausalWorkflowTests.cs'
+_supplier_causal_test_successor = {'archive': {'archive': 'scripts/dependency-predecessors/supplier-address-causal-workflow-tests-original.bin',
+             'bytes': 8463,
+             'sha256': 'a7de20c862739e50d9428d2fbea5ad60cb20902a301e37c6b3088b1f8bc49165',
+             'gitBlob': '9310e8d97698f895b6c85944cd869e7d83145880'},
+ 'edits': [{'startLine': 8,
+            'oldLineCount': 0,
+            'before': '',
+            'after': '    private const string AuditedDefaults = "2ae77236d9c61dbe25b77693e5fd46e9c1867b65";\n'},
+           {'startLine': 21,
+            'oldLineCount': 1,
+            'before': '            ("ref: ecb05cbbd68717e415f69df2ac488c1d323b1da3", "ref: main"),\n',
+            'after': '            ("ref: " + AuditedDefaults, "ref: main"),\n'
+                     '            ("ref: " + AuditedDefaults, "ref: ecb05cbbd68717e415f69df2ac488c1d323b1da3"),\n'
+                     '            ("fetch-depth: 2", "fetch-depth: 1"),\n'
+                     '            ("repository: MALIEV-Co-Ltd/Legacy.Maliev.ServiceDefaults", "repository: '
+                     'MALIEV-Co-Ltd/Legacy.Maliev.CompatibilityContracts"),\n'
+                     '            ("path: .dependencies/Legacy.Maliev.ServiceDefaults", "path: '
+                     '.dependencies/unreviewed-defaults"),\n'
+                     '            ("11.0.101", "11.0.x"),\n'
+                     '            ("name: Require exact SDK and audited shared producer before either restore", "name: '
+                     'Require exact SDK and audited shared producer before either restore\\n        if: false"),\n'
+                     '            ("python3 -B scripts/verify_supplier_defaults_input.py '
+                     '.dependencies/Legacy.Maliev.ServiceDefaults > '
+                     'address-causal-results/audited-defaults-provenance.txt", "echo verified"),\n'
+                     '            ("python3 -B \\"$GITHUB_WORKSPACE/scripts/procurement_dependency_consumer.py\\" '
+                     '--build-yaml-secured-baseline", "dotnet build Legacy.Maliev.ProcurementService.slnx"),\n'
+                     '            ("retention-days: 7", "retention-days: 1"),\n'},
+           {'startLine': 23,
+            'oldLineCount': 0,
+            'before': '',
+            'after': '            ("timeout-minutes: 30", "timeout-minutes: 30\\n    if: false"),\n'
+                     '            ("name: Check out candidate\\n", "name: Check out candidate\\n        if: '
+                     'false\\n"),\n'
+                     '            ("persist-credentials: false", "persist-credentials: true"),\n'},
+           {'startLine': 49,
+            'oldLineCount': 0,
+            'before': '',
+            'after': '        Require(!job.Children.ContainsKey(new YamlScalarNode("if")) && '
+                     '!job.Children.ContainsKey(new YamlScalarNode("continue-on-error")));\n'},
+           {'startLine': 53,
+            'oldLineCount': 1,
+            'before': '            "Check out CompatibilityContracts", "Set up accepted SDK", "Verify causal verifier '
+                      'controls",\n',
+            'after': '            "Check out CompatibilityContracts", "Set up accepted SDK",\n'
+                     '            "Require exact SDK and audited shared producer before either restore", "Verify '
+                     'causal verifier controls",\n'},
+           {'startLine': 64,
+            'oldLineCount': 1,
+            'before': '            Require(index == 13 || !steps[index].Children.ContainsKey(new '
+                      'YamlScalarNode("if")));\n',
+            'after': '            Require(index == 14 || !steps[index].Children.ContainsKey(new '
+                     'YamlScalarNode("if")));\n'},
+           {'startLine': 71,
+            'oldLineCount': 0,
+            'before': '',
+            'after': '        Require(Map(steps[0], "with").Children.Count == 1);\n'
+                     '        Require(Map(steps[1], "with").Children.Count == 3);\n'},
+           {'startLine': 73,
+            'oldLineCount': 2,
+            'before': '        Require(Scalar(Map(steps[2], "with"), "ref") == '
+                      '"ecb05cbbd68717e415f69df2ac488c1d323b1da3");\n'
+                      '        Require(Scalar(Map(steps[3], "with"), "ref") == '
+                      '"78e48ffc4ee000df0510cba5e7c7a3c4c4d539d7");\n',
+            'after': '        var defaults = Map(steps[2], "with");\n'
+                     '        Require(Scalar(defaults, "repository") == '
+                     '"MALIEV-Co-Ltd/Legacy.Maliev.ServiceDefaults");\n'
+                     '        Require(Scalar(defaults, "ref") == AuditedDefaults);\n'
+                     '        Require(Scalar(defaults, "fetch-depth") == "2");\n'
+                     '        Require(Scalar(defaults, "path") == ".dependencies/Legacy.Maliev.ServiceDefaults");\n'
+                     '        var contracts = Map(steps[3], "with");\n'
+                     '        Require(Scalar(contracts, "repository") == '
+                     '"MALIEV-Co-Ltd/Legacy.Maliev.CompatibilityContracts");\n'
+                     '        Require(Scalar(contracts, "ref") == "78e48ffc4ee000df0510cba5e7c7a3c4c4d539d7");\n'
+                     '        Require(Scalar(contracts, "path") == '
+                     '".dependencies/Legacy.Maliev.CompatibilityContracts");\n'},
+           {'startLine': 76,
+            'oldLineCount': 2,
+            'before': '        Require(Scalar(Map(steps[4], "with"), "dotnet-version") == "10.0.x");\n'
+                      '        Commands(steps[5], "python3 -B -m unittest discover -s scripts -p '
+                      'test_supplier_address_causal_results.py\\n"\n',
+            'after': '        Require(Scalar(Map(steps[4], "with"), "dotnet-version").Replace("\\r\\n", "\\n", '
+                     'StringComparison.Ordinal).TrimEnd() == "10.0.x\\n11.0.101");\n'
+                     '        Commands(steps[5], "test \\"$(dotnet --version)\\" = 11.0.101\\n"\n'
+                     '            + "dotnet --list-runtimes | grep -F \'Microsoft.NETCore.App 10.0.\'\\n"\n'
+                     '            + "dotnet --list-runtimes | grep -F \'Microsoft.AspNetCore.App 10.0.\'\\n"\n'
+                     '            + "dotnet --list-runtimes | grep -F \'Microsoft.NETCore.App 11.0.1 \'\\n"\n'
+                     '            + "dotnet --list-runtimes | grep -F \'Microsoft.AspNetCore.App 11.0.1 \'\\n"\n'
+                     '            + "mkdir -p address-causal-results\\n"\n'
+                     '            + "python3 -B scripts/verify_supplier_defaults_input.py '
+                     '.dependencies/Legacy.Maliev.ServiceDefaults > '
+                     'address-causal-results/audited-defaults-provenance.txt");\n'
+                     '        Commands(steps[6], "python3 -B -m unittest discover -s scripts -p '
+                     'test_supplier_address_causal_results.py\\n"\n'},
+           {'startLine': 81,
+            'oldLineCount': 1,
+            'before': '        Commands(steps[6], "python3 -B scripts/prepare-supplier-address-causal-baseline.py '
+                      '.address-baseline docs/procurement-supplier-address-causal-contract.json");\n',
+            'after': '        Commands(steps[7], "python3 -B scripts/prepare-supplier-address-causal-baseline.py '
+                     '.address-baseline docs/procurement-supplier-address-causal-contract.json");\n'},
+           {'startLine': 84,
+            'oldLineCount': 9,
+            'before': '        Commands(steps[7], build);\n'
+                      '        Require(Scalar(steps[7], "working-directory") == ".address-baseline");\n'
+                      '        Commands(steps[10], build);\n'
+                      '        foreach (var index in new[] { 7, 10 }) Require(Scalar(steps[index], "timeout-minutes") '
+                      '== "5");\n'
+                      '        foreach (var index in new[] { 8, 11 }) Require(Scalar(steps[index], "timeout-minutes") '
+                      '== "6");\n'
+                      '        Commands(steps[8], "python3 -B scripts/observe-supplier-address-providers.py '
+                      '.address-baseline address-causal-results/baseline baseline");\n'
+                      '        Commands(steps[9], "python3 -B scripts/verify-supplier-address-causal-results.py '
+                      'address-causal-results/baseline docs/procurement-supplier-address-causal-contract.json baseline '
+                      '\\"$(cat address-causal-results/baseline/test-exit-code.txt)\\"");\n'
+                      '        Commands(steps[11], "python3 -B scripts/observe-supplier-address-providers.py . '
+                      'address-causal-results/candidate candidate");\n'
+                      '        Commands(steps[12], "python3 -B scripts/verify-supplier-address-causal-results.py '
+                      'address-causal-results/candidate docs/procurement-supplier-address-causal-contract.json '
+                      'candidate \\"$(cat address-causal-results/candidate/test-exit-code.txt)\\"\\n"\n',
+            'after': '        Commands(steps[8], "export GITHUB_ACTIONS=false\\n"\n'
+                     '            + "python3 -B \\"$GITHUB_WORKSPACE/scripts/procurement_dependency_consumer.py\\" '
+                     '--build-yaml-secured-baseline");\n'
+                     '        Require(Scalar(steps[8], "working-directory") == ".address-baseline");\n'
+                     '        Commands(steps[11], build);\n'
+                     '        foreach (var index in new[] { 8, 11 }) Require(Scalar(steps[index], "timeout-minutes") '
+                     '== "5");\n'
+                     '        foreach (var index in new[] { 9, 12 }) Require(Scalar(steps[index], "timeout-minutes") '
+                     '== "6");\n'
+                     '        Commands(steps[9], "python3 -B scripts/observe-supplier-address-providers.py '
+                     '.address-baseline address-causal-results/baseline baseline");\n'
+                     '        Commands(steps[10], "python3 -B scripts/verify-supplier-address-causal-results.py '
+                     'address-causal-results/baseline docs/procurement-supplier-address-causal-contract.json baseline '
+                     '\\"$(cat address-causal-results/baseline/test-exit-code.txt)\\"");\n'
+                     '        Commands(steps[12], "python3 -B scripts/observe-supplier-address-providers.py . '
+                     'address-causal-results/candidate candidate");\n'
+                     '        Commands(steps[13], "python3 -B scripts/verify-supplier-address-causal-results.py '
+                     'address-causal-results/candidate docs/procurement-supplier-address-causal-contract.json '
+                     'candidate \\"$(cat address-causal-results/candidate/test-exit-code.txt)\\"\\n"\n'},
+           {'startLine': 94,
+            'oldLineCount': 3,
+            'before': '        Require(Scalar(steps[13], "if") == "always()");\n'
+                      '        Require(Scalar(steps[13], "uses") == '
+                      '"actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02");\n'
+                      '        Require(Scalar(Map(steps[13], "with"), "path") == "address-causal-results");\n',
+            'after': '        Require(Scalar(steps[14], "if") == "always()");\n'
+                     '        Require(Scalar(steps[14], "uses") == '
+                     '"actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02");\n'
+                     '        var artifact = Map(steps[14], "with");\n'
+                     '        Require(Scalar(artifact, "name") == "procurement-supplier-address-audited-defaults-${{ '
+                     'github.sha }}");\n'
+                     '        Require(Scalar(artifact, "path") == "address-causal-results");\n'
+                     '        Require(Scalar(artifact, "if-no-files-found") == "warn");\n'
+                     '        Require(Scalar(artifact, "retention-days") == "7");\n'}],
+ 'postimage': {'bytes': 11756,
+               'sha256': '6f52bd93487176d5cddd8b292971b6783d6b6d9dc89dff8c6057c33371760f80',
+               'gitBlob': 'c6290d427abb3a855a81da25b4ec80b4f99ee024'}}
+_supplier_causal_previous_transform = transformed
+_supplier_causal_previous_profile = expected_profile
+_supplier_causal_previous_compiled = require_native_compiled_test_successors
+need(_SUPPLIER_CAUSAL_TEST not in ARCHIVES and _SUPPLIER_CAUSAL_TEST not in TRANSFORMS,
+     'distinct historical supplier causal contract archive')
+need(all(_supplier_causal_test_successor['archive'][key] == ORIGINAL[_SUPPLIER_CAUSAL_TEST][key]
+         for key in ('bytes','sha256','gitBlob')), 'exact original supplier causal contract')
+ARCHIVES[_SUPPLIER_CAUSAL_TEST] = _supplier_causal_test_successor['archive']
+TRANSFORMS[_SUPPLIER_CAUSAL_TEST] = _supplier_causal_test_successor['edits']
+
+
+def transformed(root,name):
+    current = _supplier_causal_previous_transform(root,name)
+    if name == _SUPPLIER_CAUSAL_TEST:
+        need(same(record(current),_supplier_causal_test_successor['postimage']),
+             'exact supplier causal contract successor')
+    return current
+
+
+def require_native_compiled_test_successors(candidate,blob,git):
+    current_set = _supplier_causal_previous_compiled(candidate,blob,git)
+    name = _SUPPLIER_CAUSAL_TEST
+    need(same(record(archived(candidate,name)),ORIGINAL[name]), 'exact supplier causal compiled predecessor')
+    current = transformed(candidate,name)
+    digest = _supplier_causal_test_successor['postimage']['gitBlob']
+    need(read(candidate,name)==current and blob_bytes(current)==digest
+         and blob(candidate,name)==digest
+         and git(candidate,'rev-parse','HEAD:'+name).decode().strip()==digest,
+         'exact native compiled test source and HEAD: '+name)
+    return current_set | {name}
+
+
+def expected_profile(root):
+    active = _supplier_causal_previous_profile(root)
+    active['schemaVersion'] = 23
+    active['supplierCausalContractSuccessor'] = {
+        'previousProfileGitBlob':'4b62e4e4a207d7f7b4371d0d050a115519345e7a',
+        'sourceHead':'91b9e8aa0b3ba70952a1b6991b29537c606e45d2',
+        'path':_SUPPLIER_CAUSAL_TEST,
+        'previousGitBlob':ORIGINAL[_SUPPLIER_CAUSAL_TEST]['gitBlob'],
+        'currentGitBlob':_supplier_causal_test_successor['postimage']['gitBlob'],
+        'productionEnrollmentProven':False,
+    }
+    return active
+
+
+need(CONTROL_SHA256=='ef5aaa50f103fccf49e2e1e87f6a7f70f1904c67cce4934b519fbb2b4aa175ee',
+     'retain exact 32-case controls lineage')
+CONTROL_SHA256='a4cd37d603eaee138a6b721e7ecd0dd195b83f3853e9db6baca6e6cf9ca270c5'
+
+
 if __name__=='__main__':
     import sys
     if sys.argv[1:] in (['--build-yaml-secured-baseline'], ['--build-yaml-secured-baseline','--disable-build-servers']):

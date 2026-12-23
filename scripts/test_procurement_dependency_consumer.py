@@ -75,7 +75,7 @@ class DependencyConsumerControls(unittest.TestCase):
 
     def test_exact_current_source_and_mock_metadata_admission(self):
         self.assertIs(False,self.check()['executionGranted'])
-        self.assertEqual(55,len(d.TRANSFORMS));self.assertEqual(3,len(d.DEPENDENCIES))
+        self.assertEqual(56,len(d.TRANSFORMS));self.assertEqual(3,len(d.DEPENDENCIES))
         additions={
             '.github/workflows/_build-and-test.yml',
             'Legacy.Maliev.ProcurementService.Api/Dockerfile',
@@ -89,7 +89,7 @@ class DependencyConsumerControls(unittest.TestCase):
         }
         self.assertEqual(additions,set(d._net11_archives))
         self.assertEqual(additions,set(d._net11_transform_roster))
-        self.assertEqual(55,len(d.ARCHIVES))
+        self.assertEqual(56,len(d.ARCHIVES))
         for name in additions:
             self.assertEqual(d.ORIGINAL[name],d.record(d.archived(self.root,name)))
 
@@ -421,6 +421,41 @@ class DependencyConsumerControls(unittest.TestCase):
         self.assertTrue(all('ActualAuthProgramJoin_RejectsUnreviewedAuditedOverlayChanges' in row['name'] for row in active['cases'][28:]))
         self.assertIs(False,self.check()['focusedRosterSuccessor']['productionEnrollmentProven'])
 
+    def test_supplier_causal_contract_successor_binds_original_and_explicit_canonical_transform(self):
+        name=d._SUPPLIER_CAUSAL_TEST
+        old=d.archived(self.root,name)
+        active=d.transformed(self.root,name)
+        self.assertEqual(d.ORIGINAL[name],d.record(old))
+        self.assertEqual(d._supplier_causal_test_successor['postimage'],d.record(active))
+        self.assertIn(b'ecb05cbbd68717e415f69df2ac488c1d323b1da3',old)
+        self.assertIn(b'AuditedDefaults = "2ae77236d9c61dbe25b77693e5fd46e9c1867b65"',active)
+        self.assertIn(b'--build-yaml-secured-baseline',active)
+        self.assertEqual(active,d.read(self.root,name))
+        self.assertIs(False,self.check()['supplierCausalContractSuccessor']['productionEnrollmentProven'])
+
+    def test_supplier_causal_contract_successor_refuses_stale_or_resealed_candidate(self):
+        name=d._SUPPLIER_CAUSAL_TEST
+        original=d.read(self.root,name)
+        profile=self.profile()
+        for invalid in (d.archived(self.root,name),original+b' '):
+            with self.subTest():
+                self.reseal(name,invalid)
+                try:
+                    with self.assertRaisesRegex(ValueError,'closed source profile|fixed current source'):
+                        self.check()
+                finally:
+                    (self.root/name).write_bytes(original)
+                    self.git_rows[name]='100644 blob '+d.blob_bytes(original)
+                    self.save(profile)
+
+    def test_supplier_causal_contract_successor_refuses_resealed_historical_archive(self):
+        name=d._SUPPLIER_CAUSAL_TEST
+        path=d.ARCHIVES[name]['archive']
+        original=d.read(self.root,path)
+        self.reseal(path,original+b' ')
+        with self.assertRaisesRegex(ValueError,'immutable predecessor'):
+            self.check()
+
     def test_mvc_security_successor_keeps_exact_runtime_and_historical_inputs(self):
         name=d._MVC_SECURITY_PROJECT
         self.assertEqual(d.blob_bytes(d.transformed(self.root,name)),d._MVC_SECURITY_AFTER)
@@ -438,11 +473,12 @@ class DependencyConsumerControls(unittest.TestCase):
         finally:
             (self.root/name).write_bytes(original)
 
-    def test_compiled_roster_adds_only_three_exact_candidates(self):
+    def test_compiled_roster_adds_only_four_exact_candidates(self):
         expected={
             'Legacy.Maliev.ProcurementService.Tests/Integration/ProcurementAddressAndFileCreateLiteralSourceTests.cs',
             'Legacy.Maliev.ProcurementService.Tests/Integration/ProcurementChildLifecycleTests.cs',
             'Legacy.Maliev.ProcurementService.Tests/Integration/PurchaseOrderFileBucketWriteGuardTests.cs',
+            'Legacy.Maliev.ProcurementService.Tests/Workflows/SupplierAddressCausalWorkflowTests.cs',
         }
         def blob(root,path):return d.blob_bytes(d.read(root,path))
         def git(root,*cmd):return (blob(root,cmd[-1].split(':',1)[1])+'\n').encode()
