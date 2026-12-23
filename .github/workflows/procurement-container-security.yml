@@ -70,4 +70,5 @@ jobs:
           docker run --rm --entrypoint cat "$sdk" /src/Legacy.Maliev.ProcurementService.Api/obj/project.assets.json > "$evidence/assets.json"
           docker run --rm --entrypoint dotnet "$sdk" restore "$api" --force-evaluate -p:MalievWorkspaceRoot=/src/.dependencies -p:NuGetAudit=true -p:NuGetAuditMode=all -warnaserror
           docker run --rm --entrypoint dotnet "$sdk" package list --project "$api" --vulnerable --include-transitive --format json --no-restore > "$evidence/vulnerabilities.json"
-          python3 -B scripts/verify-procurement-container-security.py "$evidence/assets.json" "$evidence/vulnerabilities.json"
+          docker run --rm --entrypoint dotnet "$sdk" package list --project "$api" --include-transitive --format json --no-restore > "$evidence/inventory.json"
+          python3 -B scripts/verify-procurement-container-security.py "$evidence/assets.json" "$evidence/inventory.json" "$evidence/vulnerabilities.json"

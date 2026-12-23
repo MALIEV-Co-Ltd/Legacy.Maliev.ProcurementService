@@ -89,6 +89,19 @@ class DependencyConsumerControls(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,'exact raw Kestrel compiled test'):
             d.require_native_compiled_test_successors(self.root,blob,git)
 
+    def test_publisher_permission_contract_exact_successor_and_mutation_rejection(self):
+        name=d._PUBLISH_PERMISSION_TEST
+        old=d.archived(self.root,name)
+        new=d.read(self.root,name)
+        self.assertEqual(d.ORIGINAL[name],d.record(old))
+        self.assertEqual(new,old.replace(b"ecb05cbbd68717e415f69df2ac488c1d323b1da3",b"2ae77236d9c61dbe25b77693e5fd46e9c1867b65",1))
+        def blob(root,path):return d.blob_bytes(d.read(root,path))
+        def git(root,*cmd):return (blob(root,cmd[-1].split(':',1)[1])+'\n').encode()
+        self.assertIn(name,d.require_native_compiled_test_successors(self.root,blob,git))
+        (self.root/name).write_bytes(old)
+        with self.assertRaisesRegex(ValueError,'exact publisher permission compiled test'):
+            d.require_native_compiled_test_successors(self.root,blob,git)
+
     def test_container_workflow_uses_exact_publisher_and_validation_dependency_pins(self):
         import re
         publisher=d.read(self.root,d._PUBLISH_WORKFLOW).decode()
@@ -105,16 +118,20 @@ class DependencyConsumerControls(unittest.TestCase):
         spec=importlib.util.spec_from_file_location("container_audit",self.root/"scripts/verify-procurement-container-security.py")
         module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module)
         assets={"libraries":{"Microsoft.Bcl.Cryptography/10.0.16":{}}}
-        report={"version":1,"projects":[{"frameworks":[{"framework":"net11.0"}]}]}
-        module.verify(assets,report)
+        path="/src/Legacy.Maliev.ProcurementService.Api/Legacy.Maliev.ProcurementService.Api.csproj"
+        inventory={"version":1,"projects":[{"path":path,"frameworks":[{"framework":"net11.0","transitivePackages":[{"id":"Microsoft.Bcl.Cryptography","resolvedVersion":"10.0.16"}]}]}]}
+        report={"version":1,"projects":[{"path":path}]}
+        module.verify(assets,inventory,report)
         for bad in ({"libraries":{"Microsoft.Bcl.Cryptography/10.0.15":{}}},{"libraries":{}}):
-            with self.assertRaises(ValueError):module.verify(bad,report)
-        for bad in ({},{"version":1,"projects":[]},{"version":1,"projects":[{"frameworks":[{"framework":"net10.0"}]}]},{"version":1,"projects":[{"frameworks":[{"framework":"net11.0","transitivePackages":[{"id":"Microsoft.Bcl.Cryptography","vulnerabilities":[{"advisoryUrl":"https://github.com/advisories/GHSA-jhxf-6qff-p2jg"}]}]}]}]}):
-            with self.assertRaises(ValueError):module.verify(assets,bad)
+            with self.assertRaises(ValueError):module.verify(bad,inventory,report)
+        for bad in ({},{"version":1,"projects":[]},{"version":1,"projects":[{"path":path,"frameworks":[{"framework":"net10.0"}]}]}):
+            with self.assertRaises(ValueError):module.verify(assets,bad,report)
+        for bad in ({},{"version":1,"projects":[]},{"version":1,"projects":[{"path":"unexpected-project.csproj"}]},{"version":1,"projects":[{"path":path}],"problems":[{"text":"audit unavailable"}]},{"version":1,"projects":[{"path":path,"frameworks":[{"framework":"net11.0","transitivePackages":[{"id":"Microsoft.Bcl.Cryptography","vulnerabilities":[{"advisoryUrl":"https://github.com/advisories/GHSA-jhxf-6qff-p2jg"}]}]}]}]}):
+            with self.assertRaises(ValueError):module.verify(assets,inventory,bad)
 
     def test_exact_current_source_and_mock_metadata_admission(self):
         self.assertIs(False,self.check()['executionGranted'])
-        self.assertEqual(57,len(d.TRANSFORMS));self.assertEqual(3,len(d.DEPENDENCIES))
+        self.assertEqual(58,len(d.TRANSFORMS));self.assertEqual(3,len(d.DEPENDENCIES))
         additions={
             '.github/workflows/_build-and-test.yml',
             'Legacy.Maliev.ProcurementService.Api/Dockerfile',
@@ -128,7 +145,7 @@ class DependencyConsumerControls(unittest.TestCase):
         }
         self.assertEqual(additions,set(d._net11_archives))
         self.assertEqual(additions,set(d._net11_transform_roster))
-        self.assertEqual(57,len(d.ARCHIVES))
+        self.assertEqual(58,len(d.ARCHIVES))
         for name in additions:
             self.assertEqual(d.ORIGINAL[name],d.record(d.archived(self.root,name)))
 
@@ -521,7 +538,7 @@ class DependencyConsumerControls(unittest.TestCase):
         }
         def blob(root,path):return d.blob_bytes(d.read(root,path))
         def git(root,*cmd):return (blob(root,cmd[-1].split(':',1)[1])+'\n').encode()
-        self.assertEqual(d.require_native_compiled_test_successors(self.root,blob,git),expected | {d._RAW_KES_TEST})
+        self.assertEqual(d.require_native_compiled_test_successors(self.root,blob,git),expected | {d._RAW_KES_TEST,d._PUBLISH_PERMISSION_TEST})
         for name in expected:
             with self.subTest(path=name):
                 original=d.read(self.root,name)

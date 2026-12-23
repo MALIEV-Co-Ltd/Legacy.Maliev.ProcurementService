@@ -4454,7 +4454,7 @@ _RAW_KES_TEST = 'Legacy.Maliev.ProcurementService.Tests/Integration/ProcurementR
 _publish_successor_archive = {'archive': 'scripts/dependency-predecessors/publication-workflow-original.bin', 'bytes': 1279, 'sha256': '1f8789e555794dd7f0785cc1086f1db71609a43a6fe47f60d14ee5267bc08482', 'gitBlob': '226d1c7964c798b2d5d2018bb6ec521212eb3090'}
 _publish_successor_edits = [{'startLine': 34, 'oldLineCount': 1, 'before': '      legacy-service-defaults-ref: ecb05cbbd68717e415f69df2ac488c1d323b1da3\n', 'after': '      legacy-service-defaults-ref: 2ae77236d9c61dbe25b77693e5fd46e9c1867b65\n'}]
 _publish_successor_postimage = {'bytes': 1279, 'sha256': 'cd8d581783ccd9e6c5b6b73c8980b20e00a6878e4028349108f8100a73b79215', 'gitBlob': 'c0d5a41f0f95614e05a5685e7cbe0259c82ca1cc'}
-_publish_new_inputs = {'.github/workflows/procurement-container-security.yml': '5f52481df306198c1f88bf7291ce122379f203cf', 'scripts/verify-procurement-container-security.py': '3acc73f8d04c3fd5b9b9e0f16550790dcb62c556', 'Legacy.Maliev.ProcurementService.Tests/Integration/ProcurementRawKestrelFileLiteralTests.cs': 'f16b87a873bcbf3aa4facdb18a7b7e0c7dc9e36d'}
+_publish_new_inputs = {'.github/workflows/procurement-container-security.yml': 'df92a2835568546392029753382f18cacae48dd0', 'scripts/verify-procurement-container-security.py': '9d2ac1d1678706f9779d7f2b4648c5677364697b', 'Legacy.Maliev.ProcurementService.Tests/Integration/ProcurementRawKestrelFileLiteralTests.cs': 'f16b87a873bcbf3aa4facdb18a7b7e0c7dc9e36d'}
 need(_PUBLISH_WORKFLOW not in ARCHIVES and _PUBLISH_WORKFLOW not in TRANSFORMS, 'distinct publication predecessor')
 need(all(_publish_successor_archive[k]==ORIGINAL[_PUBLISH_WORKFLOW][k] for k in ('bytes','sha256','gitBlob')), 'exact original publication workflow')
 ARCHIVES[_PUBLISH_WORKFLOW] = _publish_successor_archive
@@ -4496,6 +4496,52 @@ def require_native_compiled_test_successors(candidate,blob,git):
 
 need(CONTROL_SHA256 == 'a4cd37d603eaee138a6b721e7ecd0dd195b83f3853e9db6baca6e6cf9ca270c5', 'retain exact prior dependency control lineage')
 CONTROL_SHA256 = '496f92671e55dc5d2c9c012b43a05ea219aac1954cc17a987a4f6182c60a65ef'
+
+
+# Exact permission-contract synchronization: only the already-audited Defaults SHA changes.
+_PUBLISH_PERMISSION_TEST = 'Legacy.Maliev.ProcurementService.Tests/PublishWorkflowPermissionContractTests.cs'
+_publish_perm_archive = {'archive':'scripts/dependency-predecessors/publication-permission-contract-original.bin', **{'bytes': 6315, 'sha256': 'b835d916d0808f566e71a63184be5fe8c608cae4a8e95d8669f14a036c12d7df', 'gitBlob': '1909a03f285ceaaae0df1c4bccaa1e54f81f600a'}}
+_publish_perm_edits = [{'startLine': 63, 'oldLineCount': 1, 'before': '        Assert.Equal("ecb05cbbd68717e415f69df2ac488c1d323b1da3", Scalar(inputs, "legacy-service-defaults-ref"));\n', 'after': '        Assert.Equal("2ae77236d9c61dbe25b77693e5fd46e9c1867b65", Scalar(inputs, "legacy-service-defaults-ref"));\n'}]
+_publish_perm_postimage = {'bytes': 6315, 'sha256': 'ab26ace1083ef88c50070a52903fd8f5e4c9c9510026055ea50481613b6fcbc4', 'gitBlob': '61037065651c9fdb2521c0b95b0466e15e675037'}
+need(_PUBLISH_PERMISSION_TEST not in ARCHIVES and _PUBLISH_PERMISSION_TEST not in TRANSFORMS, 'distinct publisher permission predecessor')
+need(all(_publish_perm_archive[k]==ORIGINAL[_PUBLISH_PERMISSION_TEST][k] for k in ('bytes','sha256','gitBlob')), 'exact original publisher permission test')
+ARCHIVES[_PUBLISH_PERMISSION_TEST] = _publish_perm_archive
+TRANSFORMS[_PUBLISH_PERMISSION_TEST] = _publish_perm_edits
+_publish_perm_previous_transform = transformed
+_publish_perm_previous_profile = expected_profile
+_publish_perm_previous_compiled = require_native_compiled_test_successors
+
+def transformed(root,name):
+    current = _publish_perm_previous_transform(root,name)
+    if name == _PUBLISH_PERMISSION_TEST:
+        need(same(record(current),_publish_perm_postimage), 'exact publisher permission successor')
+    return current
+
+def expected_profile(root):
+    profile = _publish_perm_previous_profile(root)
+    profile['schemaVersion'] = 25
+    profile['publisherPermissionContractSuccessor'] = {
+        'previousProfileGitBlob': '3425b2b52d05355e8468811e997f249be1051ccc',
+        'sourceHead': '28fb566a9d2787aeb3ae8a7a4c6f1f9e5a7854dd',
+        'path': _PUBLISH_PERMISSION_TEST,
+        'previousGitBlob': ORIGINAL[_PUBLISH_PERMISSION_TEST]['gitBlob'],
+        'currentGitBlob': _publish_perm_postimage['gitBlob'],
+        'productionEnrollmentProven': False,
+    }
+    return profile
+
+def require_native_compiled_test_successors(candidate,blob,git):
+    current = _publish_perm_previous_compiled(candidate,blob,git)
+    name = _PUBLISH_PERMISSION_TEST
+    digest = _publish_perm_postimage['gitBlob']
+    need(read(candidate,name)==transformed(candidate,name)
+        and blob(candidate,name)==digest
+        and git(candidate,'rev-parse','HEAD:'+name).decode().strip()==digest,
+        'exact publisher permission compiled test source and HEAD')
+    return current | {name}
+
+need(CONTROL_SHA256=='496f92671e55dc5d2c9c012b43a05ea219aac1954cc17a987a4f6182c60a65ef', 'retain exact prior publication controls')
+CONTROL_SHA256='e8a40110611dfbc137f1f981d3af2fec354c6cf1cfcc69fff6c1ccd634ff311e'
 
 if __name__=='__main__':
     import sys

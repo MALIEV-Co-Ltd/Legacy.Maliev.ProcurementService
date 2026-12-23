@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 24,
+  "schemaVersion": 25,
   "profile": "procurement-ef15-net11-current-consumer",
   "predecessorMain": "ebf0b2d77c5afde5844fdecdbb7dc53adf77393f",
   "currentChanges": [
@@ -365,6 +365,19 @@
         "bytes": 1799,
         "sha256": "060d03bf7878bd52d6da9c8e4b17a97b44e1b1ee6a4cb466882ce46addc723f6",
         "gitBlob": "f2f199170f7232732affadaaf59cb2323f55a639"
+      }
+    },
+    {
+      "path": "Legacy.Maliev.ProcurementService.Tests/PublishWorkflowPermissionContractTests.cs",
+      "predecessor": {
+        "bytes": 6315,
+        "gitBlob": "1909a03f285ceaaae0df1c4bccaa1e54f81f600a",
+        "sha256": "b835d916d0808f566e71a63184be5fe8c608cae4a8e95d8669f14a036c12d7df"
+      },
+      "current": {
+        "bytes": 6315,
+        "sha256": "ab26ace1083ef88c50070a52903fd8f5e4c9c9510026055ea50481613b6fcbc4",
+        "gitBlob": "61037065651c9fdb2521c0b95b0466e15e675037"
       }
     },
     {
@@ -1071,6 +1084,12 @@
       "gitBlob": "2b718a0b66baeab9ee321f23482df27addabd9f3"
     },
     {
+      "path": "scripts/dependency-predecessors/publication-permission-contract-original.bin",
+      "bytes": 6315,
+      "sha256": "b835d916d0808f566e71a63184be5fe8c608cae4a8e95d8669f14a036c12d7df",
+      "gitBlob": "1909a03f285ceaaae0df1c4bccaa1e54f81f600a"
+    },
+    {
       "path": "scripts/dependency-predecessors/publication-workflow-original.bin",
       "bytes": 1279,
       "sha256": "1f8789e555794dd7f0785cc1086f1db71609a43a6fe47f60d14ee5267bc08482",
@@ -1090,15 +1109,15 @@
     },
     {
       "path": "scripts/procurement_dependency_consumer.py",
-      "bytes": 433356,
-      "sha256": "cf6a4c1fa381bc0597a2f36367eac0339398f78e9bb6f96a07f28067c9a103be",
-      "gitBlob": "07a74a2e552a0bf472ceb373df1ba1e2ce7dbccd"
+      "bytes": 436417,
+      "sha256": "810fe72adc828c9ce07a3fbc0d7b1214e02bb13b6187221bea2692bb350834ef",
+      "gitBlob": "53cbffcde82168893a1ea6d6f68719916311c4c1"
     },
     {
       "path": "scripts/test_procurement_dependency_consumer.py",
-      "bytes": 50673,
-      "sha256": "496f92671e55dc5d2c9c012b43a05ea219aac1954cc17a987a4f6182c60a65ef",
-      "gitBlob": "472f36dfd10ce1e271b66ce59a58ba7a3da1e896"
+      "bytes": 52137,
+      "sha256": "e8a40110611dfbc137f1f981d3af2fec354c6cf1cfcc69fff6c1ccd634ff311e",
+      "gitBlob": "c45b74a20c6b4a5d7c3e425f8a10b3babf575d0d"
     }
   ],
   "executionGranted": false,
@@ -1620,10 +1639,18 @@
     "publisherBefore": "226d1c7964c798b2d5d2018bb6ec521212eb3090",
     "publisherAfter": "c0d5a41f0f95614e05a5685e7cbe0259c82ca1cc",
     "validationOnlyInputs": {
-      ".github/workflows/procurement-container-security.yml": "5f52481df306198c1f88bf7291ce122379f203cf",
-      "scripts/verify-procurement-container-security.py": "3acc73f8d04c3fd5b9b9e0f16550790dcb62c556",
+      ".github/workflows/procurement-container-security.yml": "df92a2835568546392029753382f18cacae48dd0",
+      "scripts/verify-procurement-container-security.py": "9d2ac1d1678706f9779d7f2b4648c5677364697b",
       "Legacy.Maliev.ProcurementService.Tests/Integration/ProcurementRawKestrelFileLiteralTests.cs": "f16b87a873bcbf3aa4facdb18a7b7e0c7dc9e36d"
     },
+    "productionEnrollmentProven": false
+  },
+  "publisherPermissionContractSuccessor": {
+    "previousProfileGitBlob": "3425b2b52d05355e8468811e997f249be1051ccc",
+    "sourceHead": "28fb566a9d2787aeb3ae8a7a4c6f1f9e5a7854dd",
+    "path": "Legacy.Maliev.ProcurementService.Tests/PublishWorkflowPermissionContractTests.cs",
+    "previousGitBlob": "1909a03f285ceaaae0df1c4bccaa1e54f81f600a",
+    "currentGitBlob": "61037065651c9fdb2521c0b95b0466e15e675037",
     "productionEnrollmentProven": false
   }
 }
