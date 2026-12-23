@@ -995,15 +995,15 @@
     },
     {
       "path": "scripts/procurement_dependency_consumer.py",
-      "bytes": 372670,
-      "sha256": "46be78c7d30ed6c4ee0bba0ac4d4ac82b7256c0507b84de27c19a4d655a92edf",
-      "gitBlob": "dd54e16fb907d73cf7cc8a501144b43c06200683"
+      "bytes": 372838,
+      "sha256": "4041da80094edbc02dfeec5634a6251f5bad3246bf29adc70b0c3d452b9a105b",
+      "gitBlob": "565ba49d04b4a6ed42ceb3eb96929ecc6235ae6c"
     },
     {
       "path": "scripts/test_procurement_dependency_consumer.py",
-      "bytes": 39633,
-      "sha256": "8ca035dfacc7e4ba7c93cdb3da11199fd32c407c28af49b9dc5c5b189951685e",
-      "gitBlob": "c02cb3e8959567a9a6b6cf1904e735632ed0243d"
+      "bytes": 39698,
+      "sha256": "38d267f4f2283dd8690253dea3575b775258fb294f61dbd239362b3c9be55ac3",
+      "gitBlob": "43ba69b0dfce39299b26b35950a308af53aa081e"
     }
   ],
   "executionGranted": false,
