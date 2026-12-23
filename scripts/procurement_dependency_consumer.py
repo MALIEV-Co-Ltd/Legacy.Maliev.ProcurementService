@@ -2711,11 +2711,11 @@ def current_workflow_binding(candidate,path,historical,blob,git):
          'exact reviewed pre-central native workflow source')
     before=read(candidate,path)
     expected=transformed(candidate,path)
-    need(before==expected and blob_bytes(expected)==_AUDITED_AUTH_CONTRACT_POSTIMAGE,'exact native Auth workflow source')
-    need(blob(candidate,path)==_AUDITED_AUTH_CONTRACT_POSTIMAGE
-         and git(candidate,'rev-parse','HEAD:'+path).decode().strip()==_AUDITED_AUTH_CONTRACT_POSTIMAGE,
+    need(before==expected and blob_bytes(expected)==_AUDITED_WORKFLOW_CONTRACT_GIT_BLOB_POSTIMAGE,'exact native Auth workflow source')
+    need(blob(candidate,path)==_AUDITED_WORKFLOW_CONTRACT_GIT_BLOB_POSTIMAGE
+         and git(candidate,'rev-parse','HEAD:'+path).decode().strip()==_AUDITED_WORKFLOW_CONTRACT_GIT_BLOB_POSTIMAGE,
          'Current Auth artifact transport working/HEAD identity differs')
-    return _AUDITED_AUTH_CONTRACT_POSTIMAGE
+    return _AUDITED_WORKFLOW_CONTRACT_GIT_BLOB_POSTIMAGE
 
 
 def expected_profile(root):
@@ -3637,7 +3637,8 @@ CONTROL_SHA256 = '1cb5eb5728b419483497795655f8209719f4ab56cecf7b8d4020c3866e0220
 
 
 # Audit-specific structural contract, layered over the immutable central source.
-_AUDITED_AUTH_CONTRACT_POSTIMAGE = '2c6233069a501d5061e51cf481adc6456bf8b35c'
+# This pin is a public Git blob object ID, not an authentication credential.
+_AUDITED_WORKFLOW_CONTRACT_GIT_BLOB_POSTIMAGE = '2c6233069a501d5061e51cf481adc6456bf8b35c'
 _audited_auth_contract_transform_prior = transformed
 _audited_auth_contract_profile_prior = expected_profile
 _audited_auth_contract_edits = [{'after': '        var auditedDefaults = !historicalFixture && steps.Length == 13\n'
@@ -3740,7 +3741,7 @@ def transformed(root, name):
         need(b''.join(lines[at:end]) == edit['before'].encode(), 'exact audited Auth contract edit preimage')
         lines[at:end] = [edit['after'].encode()]
     successor = b''.join(lines)
-    need(blob_bytes(successor) == _AUDITED_AUTH_CONTRACT_POSTIMAGE, 'exact audited Auth contract successor')
+    need(blob_bytes(successor) == _AUDITED_WORKFLOW_CONTRACT_GIT_BLOB_POSTIMAGE, 'exact audited Auth contract successor')
     return successor
 
 def expected_profile(root):
@@ -3749,7 +3750,7 @@ def expected_profile(root):
     result['auditedAuthWorkflowContract'] = dict(
         previousProfileGitBlob='a04b8cf267c2bb8cf4dbb2f21f801fa2202a2022',
         previousContractGitBlob=_CENTRAL_CONTRACT_CURRENT,
-        currentContractGitBlob=_AUDITED_AUTH_CONTRACT_POSTIMAGE,
+        currentContractGitBlob=_AUDITED_WORKFLOW_CONTRACT_GIT_BLOB_POSTIMAGE,
         auditSuppressed=False,
         publishChanged=False)
     return result

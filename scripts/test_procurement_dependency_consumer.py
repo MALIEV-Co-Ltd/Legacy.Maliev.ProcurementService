@@ -134,7 +134,7 @@ class DependencyConsumerControls(unittest.TestCase):
 
     def test_auth_workflow_transport_requires_exact_predecessor_and_current_git(self):
         from procurement_artifact_transport_consumer import PREVIOUS_BLOB, CURRENT_BLOB, WORKFLOW
-        runtime=d._AUDITED_AUTH_CONTRACT_POSTIMAGE
+        runtime=d._AUDITED_WORKFLOW_CONTRACT_GIT_BLOB_POSTIMAGE
         def current(root,path):return d.record(d.read(root,path))['gitBlob']
         def tree(root,*cmd):return (runtime+'\n').encode()
         self.assertEqual(runtime,d.current_workflow_binding(self.root,WORKFLOW,PREVIOUS_BLOB,current,tree))
@@ -160,7 +160,7 @@ class DependencyConsumerControls(unittest.TestCase):
             self.assertEqual(d.blob_bytes(prior),row['prior'])
             result=d.read(self.root,name)
             if name==d._CENTRAL_CONTRACT:
-                self.assertEqual(d.blob_bytes(result),d._AUDITED_AUTH_CONTRACT_POSTIMAGE)
+                self.assertEqual(d.blob_bytes(result),d._AUDITED_WORKFLOW_CONTRACT_GIT_BLOB_POSTIMAGE)
                 for edit in reversed(d._audited_auth_contract_edits):
                     before,after=edit['before'].encode(),edit['after'].encode()
                     self.assertEqual(result.count(after),1)
@@ -294,15 +294,15 @@ class DependencyConsumerControls(unittest.TestCase):
         self.assertEqual(d.blob_bytes(d.transformed(self.root,name)),d._FROZEN_TRANSPORT_TEST_CURRENT)
         self.assertEqual(d.record(d.archived(self.root,name)),d.ORIGINAL[name])
         self.assertEqual(transport.git_blob(d.archived(self.root,transport.WORKFLOW)),transport.CURRENT_BLOB)
-        self.assertEqual(d.blob_bytes(d.read(self.root,transport.WORKFLOW)),d._AUDITED_AUTH_CONTRACT_POSTIMAGE)
-        self.assertNotEqual(d._AUDITED_AUTH_CONTRACT_POSTIMAGE,transport.CURRENT_BLOB)
+        self.assertEqual(d.blob_bytes(d.read(self.root,transport.WORKFLOW)),d._AUDITED_WORKFLOW_CONTRACT_GIT_BLOB_POSTIMAGE)
+        self.assertNotEqual(d._AUDITED_WORKFLOW_CONTRACT_GIT_BLOB_POSTIMAGE,transport.CURRENT_BLOB)
         self.assertIs(False,self.check()['executionGranted'])
 
     def test_audited_auth_contract_preserves_central_preimage_and_exact_successor(self):
         name=d._CENTRAL_CONTRACT
         prior=d._audited_auth_contract_transform_prior(self.root,name)
         self.assertEqual(d.blob_bytes(prior),d._CENTRAL_CONTRACT_CURRENT)
-        self.assertEqual(d.blob_bytes(d.transformed(self.root,name)),d._AUDITED_AUTH_CONTRACT_POSTIMAGE)
+        self.assertEqual(d.blob_bytes(d.transformed(self.root,name)),d._AUDITED_WORKFLOW_CONTRACT_GIT_BLOB_POSTIMAGE)
         self.assertIs(self.check()['auditedAuthWorkflowContract']['auditSuppressed'],False)
 
     def test_candidate_test_project_servicing_matches_api_and_retains_archived_identity(self):
