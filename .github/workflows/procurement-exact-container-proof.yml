@@ -38,7 +38,8 @@ jobs:
         shell: bash
         working-directory: exact-source
         run: |
-          set -euo pipefail
+          set -Eeu -o pipefail
+          trap 'printf "Failure line %s\n" "$LINENO"' ERR
           umask 077
           test "$(git rev-parse HEAD)" = "$SOURCE_HEAD"
           test "$(git -C .dependencies/Legacy.Maliev.ServiceDefaults rev-parse HEAD)" = "$DEFAULTS_REF"
@@ -56,6 +57,17 @@ jobs:
             status=$?
             if [[ "$status" != 0 ]]; then
               docker inspect --format 'API state {{.State.Status}} Exit {{.State.ExitCode}}' "$api" || true
+              docker logs "$api" > "$out/api.log" 2>&1 || true
+              python3 - "$out/api.log" <<'PY' || true
+          import json,re,sys
+          for line in open(sys.argv[1],errors='replace'):
+            try: row=json.loads(line)
+            except ValueError: continue
+            if not isinstance(row,dict): continue
+            safe={k:v for k,v in row.items() if k in ('eventId','severity','EventName','Operation','exceptionType') and
+              (type(v) is int or isinstance(v,str) and re.fullmatch(r'[A-Za-z0-9_.+~`-]{1,256}',v))}
+            if safe: print(json.dumps(safe))
+          PY
             fi
             docker rm -fv "$api" "$supplier" "$orders" "$redis" >/dev/null 2>&1 || true
             docker network rm "$net" >/dev/null 2>&1 || true
@@ -120,8 +132,17 @@ jobs:
           probe() { curl --noproxy '*' --max-time 8 -s -o "$out/body" -w '%{http_code}' "http://$addr:8080/$1" ; }
           ok=0
           for i in $(seq 1 40); do
-            if [[ "$(probe procurement/liveness || true)" == 200 ]] &&
-               [[ "$(probe procurement/readiness || true)" == 200 ]]; then ok=1; break; fi
+            live="$(probe procurement/liveness || true)"
+            ready="$(probe procurement/readiness || true)"
+            printf 'Startup attempt %s liveness=%s readiness=%s\n' "$i" "$live" "$ready"
+            python3 - "$out/body" <<'PY' || true
+          import json,sys
+          try: d=json.load(open(sys.argv[1]))
+          except (ValueError,OSError): sys.exit(0)
+          if isinstance(d,dict) and isinstance(d.get('checks'),dict):
+            print({k:v.get('status') for k,v in d['checks'].items() if isinstance(v,dict)})
+          PY
+            if [[ "$live" == 200 && "$ready" == 200 ]]; then ok=1; break; fi
             [[ "$(docker inspect --format '{{.State.Running}}' "$api")" == true ]] || break
             sleep 2
           done
@@ -130,10 +151,10 @@ jobs:
           [[ "$uid" =~ ^[1-9][0-9]*$ ]]
           for service in suppliers purchaseorders; do
             for endpoint in liveness readiness; do
-              test "$(probe "$service/$endpoint")" = 200
+              status="$(probe "$service/$endpoint")"; printf "%s/%s=%s\n" "$service" "$endpoint" "$status"; test "$status" = 200
               test "$(cat "$out/body")" = Healthy
             done
-            test "$(probe "$service")" = 401
+            status="$(probe "$service")"; printf "%s anonymous=%s\n" "$service" "$status"; test "$status" = 401
           done
           # Stop one real isolated dependency at a time. Liveness must survive;
           # readiness must fail, then recover on restart. No schema or data access.
@@ -142,7 +163,7 @@ jobs:
             test "$(probe procurement/liveness)" = 200
             ok=0
             for i in $(seq 1 10); do
-              if [[ "$(probe procurement/readiness || true)" == 503 ]]; then ok=1; break; fi
+              status="$(probe procurement/readiness || true)"; printf "Dependency outage readiness=%s\n" "$status"; if [[ "$status" == 503 ]]; then ok=1; break; fi
               sleep 1
             done
             test "$ok" = 1
