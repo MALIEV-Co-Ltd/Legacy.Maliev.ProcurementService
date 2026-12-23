@@ -1,0 +1,53 @@
+name: Procurement exact redacted scan diagnostic
+on:
+  push:
+    branches: [work/procurement-redacted-scan-20261223]
+permissions:
+  contents: read
+jobs:
+  location-only:
+    if: github.ref == 'refs/heads/work/procurement-redacted-scan-20261223'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Check out exact previously scanned PR merge (read only)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: bddc1dbe8e9dcdb936d542c7d3009413805e4672
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Scan exact snapshot, emit locations only
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = bddc1dbe8e9dcdb936d542c7d3009413805e4672
+          test "$(git rev-parse HEAD^{tree})" = afa8f5ba31891efb75f4c85597f1052cefe39c6a
+          temp_dir="$(mktemp -d "${RUNNER_TEMP}/redacted-scan.XXXXXXXX")"
+          trap 'rm -rf -- "$temp_dir"' EXIT
+          export GOBIN="$temp_dir/bin"
+          mkdir -p "$GOBIN"
+          go install github.com/zricethezav/gitleaks/v8@6eaad039603a4de39fddd1cf5f727391efe9974e >/dev/null 2>&1
+          go version -m "$GOBIN/gitleaks" | grep -F 'github.com/zricethezav/gitleaks/v8' >/dev/null
+          python3 -I - "$GOBIN/gitleaks" "$temp_dir/report.json" <<'PY'
+          import json, pathlib, re, subprocess, sys
+          binary, report_arg = sys.argv[1:]
+          report = pathlib.Path(report_arg)
+          result = subprocess.run([binary, "git", "--redact=100", "--exit-code", "1", "--report-format", "json", "--report-path", str(report)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=120, check=False)
+          if result.returncode not in (0, 1) or not report.is_file():
+              raise SystemExit("Diagnostic scan failed; no report printed")
+          if not 0 < report.stat().st_size <= 1024 * 1024:
+              raise SystemExit("Diagnostic report invalid; no report printed")
+          rows = json.loads(report.read_bytes())
+          if not isinstance(rows, list) or len(rows)>100 or bool(rows) != bool(result.returncode):
+              raise SystemExit("Diagnostic outcome invalid; no report printed")
+          locations = []
+          for row in rows:
+              rule, file, start, end = (row.get(key) for key in ("RuleID", "File", "StartLine", "EndLine"))
+              if not (isinstance(rule,str) and re.fullmatch(r"[a-z0-9][a-z0-9._-]{0,127}",rule) and isinstance(file,str) and re.fullmatch(r"[A-Za-z0-9_./+-]{1,512}",file) and not file.startswith("/") and all(x not in ("", ".", "..") for x in file.split("/")) and type(start) is int and type(end) is int and 1 <= start <= end <= 10000000):
+                  raise SystemExit("Invalid location; no report printed")
+              locations.append(dict(rule=rule,file=file,start=start,end=end))
+          for location in locations:
+              print(json.dumps(location, ensure_ascii=True))
+          print("Exact diagnostic findings:", len(locations))
+          raise SystemExit(result.returncode)
+          PY
