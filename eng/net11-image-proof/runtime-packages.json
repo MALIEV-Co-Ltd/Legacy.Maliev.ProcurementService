@@ -1,0 +1,302 @@
+{
+  "Asp.Versioning.Abstractions/10.2.1": {
+    "content": "sha512-jMBztsVim+rYVrkNY23dMuOjTGXGQ9+je1xb3i17KgUof7OcBZtMMDduEWoCQ52SpTlYqKsuzgJyUMCMOFCBfg==",
+    "dllSHA256": "45c683b2238a578ec538828b0a60ea4a4f33258faaa9ad3274d4882c413e9daf",
+    "member": "lib/net10.0/Asp.Versioning.Abstractions.dll"
+  },
+  "Asp.Versioning.Http/10.2.1": {
+    "content": "sha512-XaVOKS4AV6a6JdFsiuyLkNwU0ilWhUK2U71mBEXJsgi5AGpo24UkfZ4KUhpRGpuMmQNrugS7yxCIscGcnujdFA==",
+    "dllSHA256": "025f1fb8d1142d6a2383ce6f75f9328cde6dc61d315560519acf0734c03820a4",
+    "member": "lib/net10.0/Asp.Versioning.Http.dll"
+  },
+  "Asp.Versioning.Mvc.ApiExplorer/10.2.1": {
+    "content": "sha512-Tv1megkpUy+3FN9yfVJKIcYMLXTe5CPs4zftBxGaZhADJe6h9CJZ2Okh5cG4PoE7wzHTef+AK++8IuZta3Ppog==",
+    "dllSHA256": "abf201c5401bba9d4a2c839ab9c5136467a72ce01adf2e560118db897da93322",
+    "member": "lib/net10.0/Asp.Versioning.Mvc.ApiExplorer.dll"
+  },
+  "Asp.Versioning.Mvc/10.2.1": {
+    "content": "sha512-fMzUraYZOAobKQn2PffrgPsULbCWFeWroYRYndPasxPsiQl1+i8x5qYRuMYZAbzDrBnymPUMBxT2gZG2PwbkcQ==",
+    "dllSHA256": "65f74f90cc91466b958617bfec9ef38342d4c1317ace8607b7b231f5f1c959ab",
+    "member": "lib/net10.0/Asp.Versioning.Mvc.dll"
+  },
+  "Asp.Versioning.OpenApi/10.2.3": {
+    "content": "sha512-wi5rcQc7YjO6q/3RAvrhQ/bceBGAKImBU1DKF1OvSvX3mLOgXu3GyxBcYB+aJMupc1Th4r2Sb9ggCptUe6JUBQ==",
+    "dllSHA256": "7e43826e02f0bba6d581167a87c7cb482e1564dda96badbbb73483804e5a2b31",
+    "member": "lib/net10.0/Asp.Versioning.OpenApi.dll"
+  },
+  "AspNetCore.HealthChecks.Rabbitmq/9.0.0": {
+    "content": "sha512-7WSQ7EwioA5niakzzLtGVcZMEOh+42fSwrI24vnNsT7gZuVGOViNekyz38G6wBPYKcpL/lUkMdg3ZaCiZTi/Dw==",
+    "dllSHA256": "258cf95771cab344da41843ad69f19598fafe6847ce4200ea3045819ca654983",
+    "member": "lib/net8.0/HealthChecks.Rabbitmq.dll"
+  },
+  "AspNetCore.HealthChecks.Redis/9.0.0": {
+    "content": "sha512-yNH0h8GLRbAf+PU5HNVLZ5hNeyq9mDVmRKO9xuZsme/znUYoBJlQvI0gq45gaZNlLncCHkMhR4o90MuT+gxxPw==",
+    "dllSHA256": "3ce9e611ecd44219f4bed786d665712759583b87a1bb9228355e9161ce7ffa52",
+    "member": "lib/net8.0/HealthChecks.Redis.dll"
+  },
+  "MassTransit.Abstractions/9.2.2": {
+    "content": "sha512-IiHPBPoeZ8kjvC00xMsUT/mwHIqEkyQuf+KCupGu4kmeBUU9huuK7iBSH666S83azr/yYkYMVxa1o5ZbZLvISw==",
+    "dllSHA256": "8bd07387e2287544a6f1c866d366ed1f43e5d2bc558044c81609c437a4bbf045",
+    "member": "lib/net10.0/MassTransit.Abstractions.dll"
+  },
+  "MassTransit.RabbitMQ/9.2.2": {
+    "content": "sha512-Nf8ldx5tgZrfulK4mzkRIt149cMEpVGJAbiS+FA0GGDgnRZRNJtFJPzwdx4iV9knaJH1vXsmJVChQaSRS/myjg==",
+    "dllSHA256": "a8592d3fe855e9919b1da430f985cb74b7fe059b2701ee00ff47080059f8e3c9",
+    "member": "lib/net10.0/MassTransit.RabbitMqTransport.dll"
+  },
+  "MassTransit/9.2.2": {
+    "content": "sha512-ihHu8frvV6/sLPxYurx9uvfmLGoRoqQGtYpDpoqSeXOYeQSwN5LgXJcL8SqIQZI84Zoo9Z9aXnWPb4uukIxeQQ==",
+    "dllSHA256": "6978d33070c4d23d28bd60448ab45a22a99b78cbbbb9ec0006543c26b6e5d0fe",
+    "member": "lib/net10.0/MassTransit.dll"
+  },
+  "Microsoft.AspNet.WebApi.Client/6.0.0": {
+    "content": "sha512-zXeWP03dTo67AoDHUzR+/urck0KFssdCKOC+dq7Nv1V2YbFh/nIg09L0/3wSvyRONEdwxGB/ssEGmPNIIhAcAw==",
+    "dllSHA256": "61fb9dfd0bf26b6a5be8a2aac62611c0034330fad2fac7ab112a146129f125d1",
+    "member": "lib/netstandard2.0/System.Net.Http.Formatting.dll"
+  },
+  "Microsoft.AspNetCore.Authentication.JwtBearer/10.0.12": {
+    "content": "sha512-DeE+Bq2OqB3FikFkZk+7gFBeLOQhkSolejLrbi+a9zpfvXtW1Ff6Nd6DIvHXIm+pc4aM4+52vDy3jnuau0qoUQ==",
+    "dllSHA256": "a27586987ad45cb33eb9ece6f3e96c49455cdf6129ffb34da9f16c739a35693a",
+    "member": "lib/net10.0/Microsoft.AspNetCore.Authentication.JwtBearer.dll"
+  },
+  "Microsoft.AspNetCore.JsonPatch/10.0.16": {
+    "content": "sha512-bTStDqlDDJWH0nGmLGqv7/5SoRz8ajm8wZWLcsZ0nmHO/uJ7visQcFNLaQZJU83hI7g3PZxUBMJTPks16qT0vA==",
+    "dllSHA256": "41bfa5c381be4ac95b1f9828634476d2464bd0e71c64e3d4bd657e1ed72fb24b",
+    "member": "lib/net10.0/Microsoft.AspNetCore.JsonPatch.dll"
+  },
+  "Microsoft.AspNetCore.Mvc.NewtonsoftJson/10.0.16": {
+    "content": "sha512-UMBx+2AiaMvm/48loU1FyIkcAMvLtgt/kVprp18AoqRTF0N5FuiUAKxsV+Fx1URffzmJKFeLorl34nYU8OBvQQ==",
+    "dllSHA256": "5f34b02ac41427004af1615cf7c1040577dd4e93749a36fe9d72510148a249d6",
+    "member": "lib/net10.0/Microsoft.AspNetCore.Mvc.NewtonsoftJson.dll"
+  },
+  "Microsoft.AspNetCore.OpenApi/10.0.12": {
+    "content": "sha512-7RnQ/UKn+kK3JDLmTpW+vVqNErWthGPAVAy1aIiBzv4ucQ6g9NFvOJUuT0PHcpvcJxGVxctMxj6t+NESWMrgHQ==",
+    "dllSHA256": "bc4e4ddf1607b64202437b1f11aff533eac124c155de617b8ab7600e0306ca3c",
+    "member": "lib/net10.0/Microsoft.AspNetCore.OpenApi.dll"
+  },
+  "Microsoft.Bcl.Cryptography/10.0.16": {
+    "content": "sha512-RwBTKBhOWE9vu8iX9RQPoEooRSaBwGdQMK+fRRjzan21cmjstnitC5d31xmxzdtXnpxXSFVhw1GZFOIo7NTHkA==",
+    "dllSHA256": "09ecb24ecbdb6c9a4cb27961661d2618e653b5f8324200c1b5b1067ec0af8ad8",
+    "member": "lib/net10.0/Microsoft.Bcl.Cryptography.dll"
+  },
+  "Microsoft.EntityFrameworkCore.Abstractions/10.0.15": {
+    "content": "sha512-aLHlTnngp1CcWF5gWbqNwcfROjINCaQVKoySCFpl8O/EQaCdvtW+miv9KoSpKDtWIN+W7lZ8yr4KnbK3hp9oYQ==",
+    "dllSHA256": "f31bb4b2260ca542538c75c6998cf05445de0187f0df19a900c792ed7d7bfdff",
+    "member": "lib/net10.0/Microsoft.EntityFrameworkCore.Abstractions.dll"
+  },
+  "Microsoft.EntityFrameworkCore.Relational/10.0.15": {
+    "content": "sha512-8rEj7IN4+cW1fXkENqCsHeqDrty3izIvWIw6YlXA3sYLPpie1S1MMAWrF3/QjPSI9AWL3sXT6tQqBeNeX6QWEw==",
+    "dllSHA256": "fcec4758f845b3cf38c5187694d8741d65417da0631a5aa0bc3888151694f869",
+    "member": "lib/net10.0/Microsoft.EntityFrameworkCore.Relational.dll"
+  },
+  "Microsoft.EntityFrameworkCore/10.0.15": {
+    "content": "sha512-cp0ocqFrk6SXPy5xAI4gf2RlTk7jO4LcybDGWKp5F5zjPKyn2fEulElXIrCWreQFe8/4u01xoVhscrabhOOnhw==",
+    "dllSHA256": "43d486891d48045957bcd538bc6ed9519510ba3ada75df8ad618c003ac2f15b3",
+    "member": "lib/net10.0/Microsoft.EntityFrameworkCore.dll"
+  },
+  "Microsoft.Extensions.AmbientMetadata.Application/10.10.0": {
+    "content": "sha512-Sa4xD2ab5yNRJYt4piS05C9b5Gpd1G3TZpvVJFgHyqLYdRThUNLcLHpREI4yjkmElCjHXoPcF+SHUim9cZ8cvQ==",
+    "dllSHA256": "a7e80a5ed7efaaa21da13993a01be345a3221ce92422c2cb33655399a357dc6f",
+    "member": "lib/net10.0/Microsoft.Extensions.AmbientMetadata.Application.dll"
+  },
+  "Microsoft.Extensions.Caching.StackExchangeRedis/10.0.12": {
+    "content": "sha512-iQoMgbt02dl49cv7GLNeh771xstAbg9xKpuWosYmnOU0CJ9ni10F3+1IrgvbjyaV0JGulauGRrNir50QKWonKQ==",
+    "dllSHA256": "82be89fff3f6760550d3baff5e24f2b08c9f6cae60b13fa5562c0742d33735cf",
+    "member": "lib/net10.0/Microsoft.Extensions.Caching.StackExchangeRedis.dll"
+  },
+  "Microsoft.Extensions.Compliance.Abstractions/10.10.0": {
+    "content": "sha512-Sh3ujDRJpCMNY4x+43ljCROt4qBOoWfsL8l816RPYZS1S+Tw277r5002rbB15Sh6hFcCT8mGYBO7NtpfSYrQ0Q==",
+    "dllSHA256": "b99d010d6b9e5bb863399959d6140bc59ed29ef921957bea3f666ada7995aa50",
+    "member": "lib/net10.0/Microsoft.Extensions.Compliance.Abstractions.dll"
+  },
+  "Microsoft.Extensions.DependencyInjection.AutoActivation/10.10.0": {
+    "content": "sha512-AJ2lFnzzJkN2ZRvfPBKQ5k3EJFkhmsm1tEhWzK58KsxU+WK3GVOh/5WHUhQ56TWjnxGZCGgr0+U1QUuJ4rJVuA==",
+    "dllSHA256": "a73a6c6404212d70a80f8cccde2bc527976f9fcb693360f6cf32e9b2d38c9a8b",
+    "member": "lib/net10.0/Microsoft.Extensions.DependencyInjection.AutoActivation.dll"
+  },
+  "Microsoft.Extensions.Diagnostics.ExceptionSummarization/10.10.0": {
+    "content": "sha512-/6C1XjuRYRXst3QUoFnQdL0Q2ZihDlxr8PQ4jei8MyjVRZEGFg+le6N90d/CdpdgIbDz/h8JIKY1psACYDhPRQ==",
+    "dllSHA256": "476e2c7298b102b6cfce2d6ae2acad52ce7248d4511f36d42ce35a77fde1df55",
+    "member": "lib/net10.0/Microsoft.Extensions.Diagnostics.ExceptionSummarization.dll"
+  },
+  "Microsoft.Extensions.Diagnostics.HealthChecks.EntityFrameworkCore/10.0.12": {
+    "content": "sha512-BMG8waDSju79jJGdnOPrFrpqUv9/A+Qbg43WLmqUwMgdN26ozOK5iLXVCdaXgX71TvwEGX3HWCAGy711vGAl2Q==",
+    "dllSHA256": "0455a0c09e5ed91f387f0fa095aa68d68051e55a2c2e133cdf44e5f44abfc290",
+    "member": "lib/net10.0/Microsoft.Extensions.Diagnostics.HealthChecks.EntityFrameworkCore.dll"
+  },
+  "Microsoft.Extensions.Http.Diagnostics/10.10.0": {
+    "content": "sha512-yt9uQJSwh3hJag5NSDGEyWFbPKHaYem0w17TlSgv533NP8Kn56c5si870grJWGSL7aQyeUqxfKvDZxZpFaQUhw==",
+    "dllSHA256": "347d266abd3c7376b56ab7b10b36510abe2fe3a36e0cda5e7ad0fd668f5f8102",
+    "member": "lib/net10.0/Microsoft.Extensions.Http.Diagnostics.dll"
+  },
+  "Microsoft.Extensions.Http.Resilience/10.10.0": {
+    "content": "sha512-KZw4jCU4RxHwjOXS7BUal3CnaupEJdGkJ9tPzE1Y2CR5x6IHMuxc6vNNWDiFIlnMa1TKGkta/Dfz3DQiFF1fxQ==",
+    "dllSHA256": "eb573ea6c8f24d2178d733c1f7f6fdf2856056c6aa5322f667d685afdd20afbb",
+    "member": "lib/net10.0/Microsoft.Extensions.Http.Resilience.dll"
+  },
+  "Microsoft.Extensions.Resilience/10.10.0": {
+    "content": "sha512-aYIiuCSqsIqpaqya2JchArkaWibMhiXTNj4+wkjv0s7A/Uy1dvc4MsCPTOtvOU3ffz0+vYRHi7GHcXqynZfdbQ==",
+    "dllSHA256": "ef993eca52f7d1dfa47d34678c4d4d69ad35e4052797f679a2f6fec2eea820ef",
+    "member": "lib/net10.0/Microsoft.Extensions.Resilience.dll"
+  },
+  "Microsoft.Extensions.ServiceDiscovery.Abstractions/10.10.0": {
+    "content": "sha512-4zhzINrA/ChIzU47J5EaJdVenCJvSXpcNPo7arvTXy8VrUijkjWqOksBSdoxTmlpSo1XBK/H4pKoNbNdLL4n1w==",
+    "dllSHA256": "71b9dd7eecee472e9e392ab2268c1d165198f7f6eb3dd98ded81bf7e8e61b181",
+    "member": "lib/net10.0/Microsoft.Extensions.ServiceDiscovery.Abstractions.dll"
+  },
+  "Microsoft.Extensions.ServiceDiscovery/10.10.0": {
+    "content": "sha512-YdTl+XNxLiy8OYCFsYuSKkTGE9VyBaJlL+hlN+g9fSLwn77z37mkkdsjMnw3JhUZLd5nHotl9yQMI4s57FX1Dw==",
+    "dllSHA256": "834c87457b69c0e598f4ee01b51b40db5e70295ed3a3abf29aa316195c7a67e4",
+    "member": "lib/net10.0/Microsoft.Extensions.ServiceDiscovery.dll"
+  },
+  "Microsoft.Extensions.Telemetry.Abstractions/10.10.0": {
+    "content": "sha512-I76SAZ95I5lYh4whVZvLpKhpvHI1o21FfGqiASU85GtIVA4ULv+TVIE5+swKhnC63+xI4XjCcIWa9LbyR3pFNw==",
+    "dllSHA256": "052ae9f51b926b0a61b06081eebca430c603ca41af463fa925aba4434d0b4628",
+    "member": "lib/net10.0/Microsoft.Extensions.Telemetry.Abstractions.dll"
+  },
+  "Microsoft.Extensions.Telemetry/10.10.0": {
+    "content": "sha512-GeJofTliWSVoYAeTfRbnp+TaOUl502yZIcZ+qHFiyOoAIzwTk12eKypnSR9uN2oiHgGW32Y0XN1i+VaQizl0IQ==",
+    "dllSHA256": "7cea61a2885a8fef83e85dc3615a9e8add8748cec129e45e7cf4240cce61528b",
+    "member": "lib/net10.0/Microsoft.Extensions.Telemetry.dll"
+  },
+  "Microsoft.IdentityModel.Abstractions/8.23.0": {
+    "content": "sha512-JjiBkKj12OKvuWr+kB5sQwb7fmWW5bi03Mq/rd2Fu/7YwZ1RWQO9KhI9lBxki4o1VvY0wzqny8c7nwx1uuZzVg==",
+    "dllSHA256": "46f14d67dfc1894eb24d80282895526db25a854af227eee2fa06a0383fd09e4c",
+    "member": "lib/net10.0/Microsoft.IdentityModel.Abstractions.dll"
+  },
+  "Microsoft.IdentityModel.JsonWebTokens/8.23.0": {
+    "content": "sha512-ePEm+mv5iswzckE3mygh52uFUeQpVlHa1B10nS4jpEyNV5tL1mLgRS9U5sMaRlhsPRsZ1DJP0+FhxSrOIfMGIg==",
+    "dllSHA256": "b48515aeaa4a8fadc5fcacb45978c808a4d5bbffaf74f8894cc57c0769a9fb9e",
+    "member": "lib/net10.0/Microsoft.IdentityModel.JsonWebTokens.dll"
+  },
+  "Microsoft.IdentityModel.Logging/8.23.0": {
+    "content": "sha512-wSXXOoV4b4hhRcC492jyNBZkO0LWrcWtWP5Cl5ujrON3vTMlufXDT39gTZfBhFAZCV2XJtNU6DLHMDR6E9YpUg==",
+    "dllSHA256": "90b6fa70f28a3b7711fe95aa30a0c5551f1e6aa28565187aa7b3681194215c84",
+    "member": "lib/net10.0/Microsoft.IdentityModel.Logging.dll"
+  },
+  "Microsoft.IdentityModel.Protocols.OpenIdConnect/8.19.2": {
+    "content": "sha512-1XOcyY36cVymzE3qKdzKaUEZ4Pzt7ZpSa14JZoPPK1NLFUkQDs85TCqpV6XDo0YjFXj6nVK00AfOHppjghjhtw==",
+    "dllSHA256": "7921aef6fa1da2e563a237dda129b12407ac6c56448bb0eb7eebc59bb6c6babb",
+    "member": "lib/net10.0/Microsoft.IdentityModel.Protocols.OpenIdConnect.dll"
+  },
+  "Microsoft.IdentityModel.Protocols/8.19.2": {
+    "content": "sha512-sGxSsSrZXNmca6D+jHH2rVRyo2nNRd/g4H9CFbPmLLq0xgoH1U0orLWE5minfijw7+zq49tBs7txenbfAErRoQ==",
+    "dllSHA256": "40ada0b98384788970117cadf63863edd99bd5bd6fb8076f6da68d65f6dbda4f",
+    "member": "lib/net10.0/Microsoft.IdentityModel.Protocols.dll"
+  },
+  "Microsoft.IdentityModel.Tokens/8.23.0": {
+    "content": "sha512-PUowLq8gqICt+oepHWmKBOJmnVmWoQ5dOVn2CgwFMBZZOAEMHgCQLWs8ONYdsjAyjhDHaFy+AAx0OMG/oV06Zw==",
+    "dllSHA256": "84409b8c3a52313fe4f4f621fce39544f42074109e870ac2631e627c8b70210f",
+    "member": "lib/net10.0/Microsoft.IdentityModel.Tokens.dll"
+  },
+  "Microsoft.OpenApi/2.12.2": {
+    "content": "sha512-ZkT7qiJe0Kj0+DTZOZo+xrDy1kNmdsWFQVPIQLNx9ZJ0T9cB2LG7r+Bi60so8/+yg1nkS7QCPadrzsTG4VPKrA==",
+    "dllSHA256": "dae97412c5804da0906639014cb6bd73b2cf37ad02da95437ded59578946e6e9",
+    "member": "lib/net8.0/Microsoft.OpenApi.dll"
+  },
+  "Newtonsoft.Json.Bson/1.0.2": {
+    "content": "sha512-QYFyxhaABwmq3p/21VrZNYvCg3DaEoN/wUuw5nmfAf0X3HLjgupwhkEWdgfb9nvGAUIv3osmZoD3kKl4jxEmYQ==",
+    "dllSHA256": "f3c56166d7f90296bbe6b03f64335623c3165ed25948288f1f316fa74dd8327f",
+    "member": "lib/netstandard2.0/Newtonsoft.Json.Bson.dll"
+  },
+  "Newtonsoft.Json/13.0.3": {
+    "content": "sha512-HrC5BXdl00IP9zeV+0Z848QWPAoCr9P3bDEZguI+gkLcBKAOxix/tLEAAHC+UvDNPv4a2d18lOReHMOagPa+zQ==",
+    "dllSHA256": "22c649f75fce5be7c7ccda8880473b634ef69ecf33f5d1ab8ad892caf47d5a07",
+    "member": "lib/net6.0/Newtonsoft.Json.dll"
+  },
+  "Npgsql.EntityFrameworkCore.PostgreSQL/10.0.4": {
+    "content": "sha512-KRFbmHOn260bgSSQTKZsKtvEFW1k1AaZUtb/IPmW31M47qMkzAOglP7FHQgMeqpZeMJ2rjRwczfEUP5lyWUAdA==",
+    "dllSHA256": "12a417f7a810b98012f4467503bf0a7f5c594f2f21c31318408be7cc4bca5d40",
+    "member": "lib/net10.0/Npgsql.EntityFrameworkCore.PostgreSQL.dll"
+  },
+  "Npgsql/10.0.4": {
+    "content": "sha512-m2VCpcU9MKD8lLxTn+YaNIRWd+Gz3y/9wIaM+2ifDF24xZ2Kvvjx4CDB2BIgobr1Gj6a/gsdmfz1sQ+kmd7liw==",
+    "dllSHA256": "8e8e3ab73fbb8a424be58647427f82172d7894a75b7ea12e374cde5c38d71beb",
+    "member": "lib/net10.0/Npgsql.dll"
+  },
+  "OpenTelemetry.Api.ProviderBuilderExtensions/1.19.1": {
+    "content": "sha512-HtGe72B/IhzKqdU0a3fNE5osax/Cegwxd+p4u6lOFy20nsgmeaFuP2NRyFs1WvrOv/bpkII3IvvBkKoZXG8BLg==",
+    "dllSHA256": "dec906a34dbafcfd2c23b73fd05e58defc7f8c1627890fad4e4461c23b8de989",
+    "member": "lib/net10.0/OpenTelemetry.Api.ProviderBuilderExtensions.dll"
+  },
+  "OpenTelemetry.Api/1.19.1": {
+    "content": "sha512-9JKIH+xrV0HNTFjQC8zrx9gZpDOMEljN5Htg/U0VE2IvO3N+7bKALCCsGy5tp09marX5dd8UkrgQFoLaulIBRw==",
+    "dllSHA256": "b92d1b32ba9f7ddf4f06a7efab22c6424beba8760976f0eb5811ed3713d81f4c",
+    "member": "lib/net10.0/OpenTelemetry.Api.dll"
+  },
+  "OpenTelemetry.Exporter.OpenTelemetryProtocol/1.19.1": {
+    "content": "sha512-vsYYOBf/KxNubnuoja8pjJ9LG0zCC9HAYPay+R6N5ZKZMbhNdKWbaq6JZqJqTvK+55rudiqErJySekf9ql8okA==",
+    "dllSHA256": "be37059eb65a9f4af95081c2d4795afd198a657dbf2e35363cca6444fd75b2ab",
+    "member": "lib/net10.0/OpenTelemetry.Exporter.OpenTelemetryProtocol.dll"
+  },
+  "OpenTelemetry.Exporter.Prometheus.AspNetCore/1.14.0-beta.1": {
+    "content": "sha512-YL9hQA1BDXCTQ4AkrQJ7DQST0W/7zwOSwJg8MTyIArWP1tCwyC0bh+ih6TjXhuridJkFGfh6UNgEtLgSTZak7A==",
+    "dllSHA256": "0701a0d493e095c3aa44f72df49882157c415921ddbe6a788f053ca5d472ac25",
+    "member": "lib/net10.0/OpenTelemetry.Exporter.Prometheus.AspNetCore.dll"
+  },
+  "OpenTelemetry.Extensions.Hosting/1.19.1": {
+    "content": "sha512-3qqZfVmW8mKA2/fRwI83o8z+yZd33KbEqRlXrlX0+3e/U7i+z0MQiCr0L3Axxa0jGdiylIrpWX4DIT9nAbJ00A==",
+    "dllSHA256": "5f5157a8042853b21077855d5888ef0178bfda07a1fac815b8e6145b283f72a7",
+    "member": "lib/net10.0/OpenTelemetry.Extensions.Hosting.dll"
+  },
+  "OpenTelemetry.Instrumentation.AspNetCore/1.19.0": {
+    "content": "sha512-reypo7g0Nzyssg1EkbfWU6W58CVFgtgkSEGrFXtbpA+bNit7HUs7587DOkOdPCgqWr3IL4f6X9B2yhnU6POrFA==",
+    "dllSHA256": "61447a9a879187724a73129c61277ef9ff01f360ab5ca6ec3d022413ebc4726d",
+    "member": "lib/net10.0/OpenTelemetry.Instrumentation.AspNetCore.dll"
+  },
+  "OpenTelemetry.Instrumentation.Http/1.19.0": {
+    "content": "sha512-+egJpWBRfYP3ldfexV2bmJyzOWkkOPVYikw/vUEtbUvf2exJfY3RGInXrYlubhBIH6rmNEn6sI/FmqenZJwkjw==",
+    "dllSHA256": "b75143059235ae9cd079bb6c83f4641b39679d599de23dcdc6914fcd447f7d7c",
+    "member": "lib/net10.0/OpenTelemetry.Instrumentation.Http.dll"
+  },
+  "OpenTelemetry.Instrumentation.Runtime/1.19.0": {
+    "content": "sha512-VIH2tQ2h31j4wQyZ9Utk8ZXIyj7Z1j0xIiyPRGjYu1MmZjJtpxRh0Y/NnB6fEBimNg/WrX0jDyfMeEjPQqmaMA==",
+    "dllSHA256": "ecc5ab3b910a9f8d05bf20f64293f8eb85b68cbc44345684876621cac706a1dc",
+    "member": "lib/net10.0/OpenTelemetry.Instrumentation.Runtime.dll"
+  },
+  "OpenTelemetry/1.19.1": {
+    "content": "sha512-6ywhc3upf+dq8EsOohj7I7zS3l4yX9vfbtFkvyEC8xIUY4Z9iDIOVuke356eCAzIZaWtmwmmyl2UXYCp5n7I3Q==",
+    "dllSHA256": "6623430269ed62f1a8e097e3909b9c8d778ae72b9b69f096140c71d06e0eb043",
+    "member": "lib/net10.0/OpenTelemetry.dll"
+  },
+  "Pipelines.Sockets.Unofficial/2.2.8": {
+    "content": "sha512-zG2FApP5zxSx6OcdJQLbZDk2AVlN2BNQD6MorwIfV6gVj0RRxWPEp2LXAxqDGZqeNV1Zp0BNPcNaey/GXmTdvQ==",
+    "dllSHA256": "fa2cdb1d5ffbb2b06512c92ce8bd18918a1a996171d0a72dfc73035bc586a711",
+    "member": "lib/net5.0/Pipelines.Sockets.Unofficial.dll"
+  },
+  "Polly.Core/8.4.2": {
+    "content": "sha512-BpE2I6HBYYA5tF0Vn4eoQOGYTYIK1BlF5EXVgkWGn3mqUUjbXAr13J6fZVbp7Q3epRR8yshacBMlsHMhpOiV3g==",
+    "dllSHA256": "37762ea6fcf05154685b0a616461705c837c2f07d98e4037dc3a0e4b4c186ea5",
+    "member": "lib/net8.0/Polly.Core.dll"
+  },
+  "Polly.Extensions/8.4.2": {
+    "content": "sha512-GZ9vRVmR0jV2JtZavt+pGUsQ1O1cuRKG7R7VOZI6ZDy9y6RNPvRvXK1tuS4ffUrv8L0FTea59oEuQzgS0R7zSA==",
+    "dllSHA256": "8adac7a20cd056b9a8623efb6e6f9b99a82e18d3c7b7f6c788f7fc4b20ce5f18",
+    "member": "lib/net8.0/Polly.Extensions.dll"
+  },
+  "Polly.RateLimiting/8.4.2": {
+    "content": "sha512-ehTImQ/eUyO07VYW2WvwSmU9rRH200SKJ/3jku9rOkyWE0A2JxNFmAVms8dSn49QLSjmjFRRSgfNyOgr/2PSmA==",
+    "dllSHA256": "afe3042cd4062438857d42880623845f32575375f460fd1ac07f705ea0211804",
+    "member": "lib/net8.0/Polly.RateLimiting.dll"
+  },
+  "RabbitMQ.Client/7.2.2": {
+    "content": "sha512-k4b6RnTXpLbsF96V93ooNYxgPMnoA2tEm24B6AXNJr1mG8wwNYdA1XJtgU66L5xqeGyveS7SJriRzlX3cbqQNA==",
+    "dllSHA256": "22d9ffa8cc2de798c61ec95b3f0b576c90d3370afa7128998859d3b2734d2910",
+    "member": "lib/net8.0/RabbitMQ.Client.dll"
+  },
+  "Scalar.AspNetCore/2.17.10": {
+    "content": "sha512-lASwa/do5YYLNp+EQ/LTfm9gxBykypyzQh52aJNYnYkMfFJDwsQ+W7+mKSFejfxA1jGaorFPSeUQHHslnBsdtA==",
+    "dllSHA256": "f5929c27c891bf3a7dee8cd6e95190c8029c607be79b5ce5e31875a2d2095bcb",
+    "member": "lib/net10.0/Scalar.AspNetCore.dll"
+  },
+  "StackExchange.Redis/2.7.27": {
+    "content": "sha512-Uqc2OQHglqj9/FfGQ6RkKFkZfHySfZlfmbCl+hc+u2I/IqunfelQ7QJi7ZhvAJxUtu80pildVX6NPLdDaUffOw==",
+    "dllSHA256": "e78cbee5a5a1071e45246c9b400de869ba6c9bec5c67870f0b99253923d67799",
+    "member": "lib/net6.0/StackExchange.Redis.dll"
+  },
+  "System.IdentityModel.Tokens.Jwt/8.23.0": {
+    "content": "sha512-mUuRjk0KKvF3dlF7CKcnjHn/4TFaWRDGjDRtn1rACitoIflv96apfLD9KPDisyCEuc/0ierocnHCvIXBvCL4Sw==",
+    "dllSHA256": "593c82287b671e9cceefaf10c51df96793f6db30f9cfa60daabaaf80474670bf",
+    "member": "lib/net10.0/System.IdentityModel.Tokens.Jwt.dll"
+  }
+}

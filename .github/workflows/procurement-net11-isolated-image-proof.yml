@@ -1,0 +1,96 @@
+name: Procurement .NET 11 isolated image check
+on:
+  pull_request:
+    types: [opened]
+    branches: [codex/procurement-net11-boot-input-20261227]
+
+permissions:
+  contents: read
+
+jobs:
+  isolated:
+    if: >-
+      github.repository == 'MALIEV-Co-Ltd/Legacy.Maliev.ProcurementService' &&
+      github.event.action == 'opened' && github.event.pull_request.draft == true &&
+      github.event.pull_request.head.repo.id == 1301217121 &&
+      github.event.pull_request.base.repo.id == 1301217121 &&
+      github.event.pull_request.base.ref == 'codex/procurement-net11-boot-input-20261227' &&
+      github.event.pull_request.head.ref == 'codex/procurement-net11-boot-evidence-20261227' &&
+      github.event.pull_request.base.sha == '3508a5a2b4b9e125fbbda07cf56db9d6a41e6502'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - name: Check out diagnostic
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          path: diagnostic
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Check literal head and diagnostic inputs
+        id: scope
+        working-directory: diagnostic
+        env:
+          SOURCE_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          test "$GITHUB_RUN_ATTEMPT" = 1
+          test "$(git rev-parse HEAD)" = "$SOURCE_HEAD"
+          test "$(git show -s --format=%P HEAD)" = 3508a5a2b4b9e125fbbda07cf56db9d6a41e6502
+          test "$(git rev-parse 'HEAD^^{tree}')" = 8fa70de79c88cd2d50760f0cd64b1b8467e527f8
+          test -z "$(git status --porcelain --ignored=matching)"
+          test "$(git diff --name-only --no-renames HEAD^ HEAD | wc -l)" -eq 7
+          test "$(git diff --name-only --diff-filter=A HEAD^ HEAD -- eng/net11-image-proof | wc -l)" -eq 6
+          test "$(git diff --name-only --diff-filter=A HEAD^ HEAD -- .github/workflows/procurement-net11-isolated-image-proof.yml)" = .github/workflows/procurement-net11-isolated-image-proof.yml
+          git diff --raw --no-renames HEAD^ HEAD | awk '$1 != ":000000" || $2 != "100644" || $5 != "A" {exit 1}'
+          sha256sum --check --strict <<'HASHES'
+          cc6e88b7437289a34c64ccf4d2405e4383ec0fe85a41be17a6d750b73635778c  eng/net11-image-proof/README.md
+          b5903ccb136725f738d3c9fe5fd5c408d9e9ff20c70b11c8a13e209942a99abc  eng/net11-image-proof/image.py
+          ae309a64fddd415cd87570d04eab6974ab8d93f1ad248814ba6bc04a67377ba7  eng/net11-image-proof/probe.py
+          db44e0b474e60b256337cd29462ad990ae7675093a60b2416cdfccdd71aa721e  eng/net11-image-proof/runtime-packages.json
+          d8c07b68545c59863ab7024f719b6377b5bb21370c862186d39b4fa9137d707e  eng/net11-image-proof/test_image.py
+          03d6e52e0ade38b0fd3f69e3b60f158cba702a258fbbd3c4d22a7ec14a874d6e  eng/net11-image-proof/test_probe.py
+          HASHES
+          git rev-parse HEAD 'HEAD^{tree}' HEAD^ > "$RUNNER_TEMP/diagnostic.txt"
+          sha256sum .github/workflows/procurement-net11-isolated-image-proof.yml >> "$RUNNER_TEMP/diagnostic.txt"
+      - name: Run offline proof controls
+        working-directory: diagnostic/eng/net11-image-proof
+        run: |
+          set -euo pipefail
+          python3 -B -W error -m unittest discover
+          python3 -B -O -W error -m unittest discover
+      - name: Check out the exact protected Procurement revision
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: 3508a5a2b4b9e125fbbda07cf56db9d6a41e6502
+          path: subject
+          persist-credentials: false
+      - name: Verify the public Defaults revision separately
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: MALIEV-Co-Ltd/Legacy.Maliev.ServiceDefaults
+          ref: 2ae77236d9c61dbe25b77693e5fd46e9c1867b65
+          path: defaults
+          persist-credentials: false
+      - name: Verify the public Contracts revision separately
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: MALIEV-Co-Ltd/Legacy.Maliev.CompatibilityContracts
+          ref: 78e48ffc4ee000df0510cba5e7c7a3c4c4d539d7
+          path: contracts
+          persist-credentials: false
+      - name: Build the unpublished image and test isolated liveness
+        run: |
+          set -euo pipefail
+          python3 -I -B diagnostic/eng/net11-image-proof/image.py "$RUNNER_TEMP/procurement-image-result"
+      - name: Preserve only the allowlisted receipts
+        if: always() && steps.scope.outcome == 'success'
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: procurement-net11-isolated-image
+          path: |
+            ${{ runner.temp }}/diagnostic.txt
+            ${{ runner.temp }}/procurement-image-result/build.json
+            ${{ runner.temp }}/procurement-image-result/probe.json
+          if-no-files-found: error
+          retention-days: 7
