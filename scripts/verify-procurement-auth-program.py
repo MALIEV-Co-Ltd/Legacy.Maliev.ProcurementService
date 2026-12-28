@@ -597,5 +597,7 @@ if __name__ == "__main__":
         inputs(root, manifest)
     elif mode == "results":
         results(root, manifest)
+        import verify_focused_sdk
+        verify_focused_sdk.require_focused_sdk(verify_focused_sdk.AUTH)
     else:
         raise ValueError("Unknown validation mode")

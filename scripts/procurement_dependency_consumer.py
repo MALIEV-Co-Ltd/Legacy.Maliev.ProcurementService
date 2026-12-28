@@ -4543,6 +4543,181 @@ def require_native_compiled_test_successors(candidate,blob,git):
 need(CONTROL_SHA256=='496f92671e55dc5d2c9c012b43a05ea219aac1954cc17a987a4f6182c60a65ef', 'retain exact prior publication controls')
 CONTROL_SHA256='e8a40110611dfbc137f1f981d3af2fec354c6cf1cfcc69fff6c1ccd634ff311e'
 
+# The focused native jobs use the same candidate SDK as central validation.
+# Keep the six independent historical/candidate comparisons unchanged.
+_focused_sdk_previous_transform = transformed
+_focused_sdk_previous_profile = expected_profile
+_focused_sdk_workflows = {
+    '.github/workflows/procurement-auth-program-audited-defaults.yml':
+        ('fe4b2aa78c1c4324d6ace8f05ad9e40aec251486', '0aa13c650f6db9f15a20213ae1ab76ce693363fe'),
+    '.github/workflows/procurement-auth-program-validation.yml':
+        ('7b8ef5bda024089ef7ac24e667d5d954f7bb7190', '0886e6ec41e0f91499023ee7f109d79882ce7a6b'),
+    '.github/workflows/procurement-defaults-owner-deadline.yml':
+        ('5471c30b7e345416f4e00614f3eadb1a65ed7307', 'c7fc692bd25f3a8850b53d381dc6648edc4a4d77'),
+    '.github/workflows/procurement-health-aliases.yml':
+        ('7fa552ad30e8a663702a08d2a27f33a46a74c666', 'cdd69a0b86063abf74fd28055fff14780636f2a4'),
+    '.github/workflows/procurement-lifecycle-focused-validation.yml':
+        ('3cecc026f0bfc2d008da254baf86ae9cac9fa667', '2a9b39abad0090abd740f0500be4f9ae3ed512e0'),
+    '.github/workflows/procurement-literal-boundaries.yml':
+        ('91f2ab21539d64529ca735e64b3f7039f7a6dac7', '941e331bf453d28e3a599c5979a88120a02520e1'),
+    '.github/workflows/procurement-master-query-validation.yml':
+        ('fa5442691038cc7fb449fc39d526edef481efbef', 'a535f8c42889fcf48475b3288c5dde058f9d3603'),
+    '.github/workflows/procurement-nullable-sort-source.yml':
+        ('d0863fa96ad13d760051a6a735d5cb09d88b93f8', '6a365ddbdc494f08eca3a432d7c61c9d80e20488'),
+    '.github/workflows/procurement-string-boundaries.yml':
+        ('6a743ee9ab2b527da49faf2039fa707ee94dce26', 'e5d922f016bbfeb3e4f310e9b58a97584cd5d6ea'),
+    '.github/workflows/supplier-address-parent-audit-source.yml':
+        ('6d7eea94681e70676ea02473477aac6d9c49f0bd', '2dbac8a46570ad503ff533deaada15873a115806'),
+}
+_FOCUSED_AUDITED_AUTH = '.github/workflows/procurement-auth-program-audited-defaults.yml'
+need(set(_focused_sdk_workflows) == set(_defaults_restore_checkout_roster) | {
+    '.github/workflows/procurement-auth-program-validation.yml', _FOCUSED_AUDITED_AUTH,
+}, 'exact native validation SDK callers')
+# This additional validation input has no predecessor archive.
+need(_AUDITED_SUPPLIER_VALIDATION[_FOCUSED_AUDITED_AUTH] == _focused_sdk_workflows[_FOCUSED_AUDITED_AUTH][0],
+     'exact prior audited Auth validation caller')
+_AUDITED_SUPPLIER_VALIDATION[_FOCUSED_AUDITED_AUTH] = _focused_sdk_workflows[_FOCUSED_AUDITED_AUTH][1]
+
+def transformed(root,name):
+    old = _focused_sdk_previous_transform(root,name)
+    if name not in _focused_sdk_workflows:
+        return old
+    previous,current = _focused_sdk_workflows[name]
+    marker = b"          use-local-maliev-dependencies: 'true'\n"
+    need(blob_bytes(old) == previous and old.count(marker) == 1 and b'dotnet-version:' not in old,
+         'exact native validation caller before SDK setup: '+name)
+    result = old.replace(marker,b'          dotnet-version: 11.0.101\n'+marker,1)
+    need(blob_bytes(result) == current,'exact native validation caller SDK setup: '+name)
+    return result
+
+def expected_profile(root):
+    profile = _focused_sdk_previous_profile(root)
+    profile['schemaVersion'] = 26
+    profile['focusedSdkSuccessor'] = {
+        'previousProfileGitBlob': 'cf5bbab683d3c442dac9a0e708d5e03ee3448ef3',
+        'sourceHead': '3508a5a2b4b9e125fbbda07cf56db9d6a41e6502',
+        'requestedSdk': '11.0.101',
+        'workflows': [
+            dict(path=name,previousGitBlob=old,currentGitBlob=new)
+            for name,(old,new) in sorted(_focused_sdk_workflows.items())
+        ],
+    }
+    return profile
+
+need(CONTROL_SHA256=='e8a40110611dfbc137f1f981d3af2fec354c6cf1cfcc69fff6c1ccd634ff311e', 'retain exact publisher permission controls')
+CONTROL_SHA256='6533a4f2ef45e3d7cbfe5172f1e21d75e5835640ca895b79d9de58fdf612ef1e'
+
+# Add the exact exporter pin after MVC servicing. The archived projects, test
+# inventories of the original baselines and all source manifests stay frozen.
+_metrics_previous_transform = transformed
+_metrics_previous_profile = expected_profile
+_metrics_previous_compiled = require_native_compiled_test_successors
+_METRICS_PROJECT_GIT_BLOB = '6a31fd3418ead6e48c7b2a5d8824d673d31a5dd4'
+_METRICS_TEST = 'Legacy.Maliev.ProcurementService.Tests/Integration/ProcurementMetricsHttpTests.cs'
+_METRICS_TEST_BLOB = 'edd4b4f315295ab0c86e36454b426a8d03c75008'
+need(DEPENDENCIES[_MVC_SECURITY_PROJECT]['after'] == _MVC_SECURITY_AFTER,'exact serviced API project')
+DEPENDENCIES[_MVC_SECURITY_PROJECT] = {
+    'before': DEPENDENCIES[_MVC_SECURITY_PROJECT]['before'], 'after': _METRICS_PROJECT_GIT_BLOB,
+}
+need(_METRICS_TEST not in ORIGINAL and _METRICS_TEST not in _AUDITED_SUPPLIER_VALIDATION,
+     'distinct metrics validation input')
+_AUDITED_SUPPLIER_VALIDATION[_METRICS_TEST] = _METRICS_TEST_BLOB
+
+def transformed(root,name):
+    old = _metrics_previous_transform(root,name)
+    if name != _MVC_SECURITY_PROJECT:
+        return old
+    anchor = b'    <PackageReference Include="Microsoft.AspNetCore.Mvc.NewtonsoftJson" Version="10.0.16" />\n'
+    pin = b'    <PackageReference Include="OpenTelemetry.Exporter.Prometheus.AspNetCore" Version="[1.19.1-beta.1]" />\n'
+    need(blob_bytes(old) == _MVC_SECURITY_AFTER and old.count(anchor) == 1,'exact API preimage for metrics')
+    current = old.replace(anchor,anchor+pin,1)
+    need(blob_bytes(current) == _METRICS_PROJECT_GIT_BLOB,'exact exporter pin on API project')
+    return current
+
+def expected_profile(root):
+    profile = _metrics_previous_profile(root)
+    profile['schemaVersion'] = 27
+    profile['metricsDependencySuccessor'] = {
+        'previousProfileGitBlob': '41375289cae3544de2a7b50805f6cdc9310b0718',
+        'sourceHead': 'da5786d262b459e9ff6a7e2c1d27c600ab582bb6',
+        'path': _MVC_SECURITY_PROJECT,
+        'previousGitBlob': _MVC_SECURITY_AFTER,
+        'currentGitBlob': _METRICS_PROJECT_GIT_BLOB,
+        'validationOnlyInputs': {_METRICS_TEST: _METRICS_TEST_BLOB},
+    }
+    return profile
+
+def require_native_compiled_test_successors(candidate,blob,git):
+    current = _metrics_previous_compiled(candidate,blob,git)
+    need(blob_bytes(read(candidate,_METRICS_TEST)) == _METRICS_TEST_BLOB
+         and blob(candidate,_METRICS_TEST) == _METRICS_TEST_BLOB
+         and git(candidate,'rev-parse','HEAD:'+_METRICS_TEST).decode().strip() == _METRICS_TEST_BLOB,
+         'exact metrics compiled test source and HEAD')
+    return current | {_METRICS_TEST}
+
+need(CONTROL_SHA256=='6533a4f2ef45e3d7cbfe5172f1e21d75e5835640ca895b79d9de58fdf612ef1e', 'retain exact focused SDK controls')
+CONTROL_SHA256='bfd14486c32f920e45aadd0b6d9e28f654c82c3d171e799a32de12037e7a3ecf'
+
+
+# Bind only the reviewed, read-only PR observer. It grants no execution authority.
+_observer_previous_profile = expected_profile
+_SOURCE_ONLY_OBSERVER = '.github/workflows/source-only-preflight.yml'
+_SOURCE_ONLY_OBSERVER_GIT_BLOB = 'e8259a0f15d27c7ae05fd5d192378744cb82eede'
+need(_SOURCE_ONLY_OBSERVER not in ORIGINAL and _SOURCE_ONLY_OBSERVER not in _AUDITED_SUPPLIER_VALIDATION,
+     'distinct source-only observer')
+_AUDITED_SUPPLIER_VALIDATION[_SOURCE_ONLY_OBSERVER] = _SOURCE_ONLY_OBSERVER_GIT_BLOB
+
+def expected_profile(root):
+    profile = _observer_previous_profile(root)
+    profile['schemaVersion'] = 28
+    profile['sourceOnlyPreflight'] = {
+        'validationOnlyInputs': {_SOURCE_ONLY_OBSERVER: _SOURCE_ONLY_OBSERVER_GIT_BLOB},
+    }
+    return profile
+
+
+
+# Read the resolver in the same working directory after validation. The Auth
+# result reader retains its original command, mandatory checks and always-run upload.
+_sdk_readback_previous_transform = transformed
+_sdk_readback_previous_profile = expected_profile
+_SDK_READBACK = 'scripts/verify_focused_sdk.py'
+_SDK_READBACK_GIT_BLOB = '30888671ac2d7640aed38c559dda5798e3db3e87'
+_SDK_AUTH_RESULTS = 'scripts/verify-procurement-auth-program.py'
+_SDK_STEP = (b'      - name: Verify the focused restore and selected SDK\n'
+             b'        run: python3 -B scripts/verify_focused_sdk.py\n')
+_SDK_AUTH_TAIL = (b'        import verify_focused_sdk\n'
+                  b'        verify_focused_sdk.require_focused_sdk(verify_focused_sdk.AUTH)\n')
+need(_SDK_READBACK not in ORIGINAL and _SDK_READBACK not in _AUDITED_SUPPLIER_VALIDATION,
+     'distinct focused SDK reader')
+_AUDITED_SUPPLIER_VALIDATION[_SDK_READBACK] = _SDK_READBACK_GIT_BLOB
+
+def transformed(root,name):
+    original = _sdk_readback_previous_transform(root,name)
+    if name in _defaults_restore_checkout_roster:
+        need(blob_bytes(original) == _focused_sdk_workflows[name][1], 'exact prior focused caller')
+        return original + _SDK_STEP
+    if name == _SDK_AUTH_RESULTS:
+        anchor = b'        results(root, manifest)\n'
+        need(blob_bytes(original) == 'ca96b0c0e5521d020fa999dd0ab3c82741e1f9e9' and original.count(anchor) == 1,
+             'exact prior Auth result reader')
+        return original.replace(anchor,anchor+_SDK_AUTH_TAIL,1)
+    return original
+
+def expected_profile(root):
+    profile = _sdk_readback_previous_profile(root)
+    profile['schemaVersion'] = 29
+    profile['focusedSdkReadback'] = {
+        'validationOnlyInputs': {_SDK_READBACK: _SDK_READBACK_GIT_BLOB},
+        'authResultReader': _SDK_AUTH_RESULTS,
+        'serviceCallers': sorted(_defaults_restore_checkout_roster),
+    }
+    return profile
+
+need(CONTROL_SHA256=='bfd14486c32f920e45aadd0b6d9e28f654c82c3d171e799a32de12037e7a3ecf', 'retain exact observer profile controls')
+CONTROL_SHA256='6a191fba9d60a09db92b3a0136014ce3b727ecffdf89534acad564850b04dbbb'
+
+
 if __name__=='__main__':
     import sys
     if sys.argv[1:] in (['--build-yaml-secured-baseline'], ['--build-yaml-secured-baseline','--disable-build-servers']):
