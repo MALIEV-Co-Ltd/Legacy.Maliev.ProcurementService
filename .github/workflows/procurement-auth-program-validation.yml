@@ -114,6 +114,7 @@ jobs:
         uses: MALIEV-Co-Ltd/Legacy.Maliev.Workflows/actions/dotnet-validate@e3a6093324a24968876782153286f52db8b29fd8
         with:
           solution: tools/ProcurementAuthProgram.Tests/Procurement.AuthProgram.Tests.csproj
+          dotnet-version: 11.0.101
           use-local-maliev-dependencies: 'true'
       - name: Require every actual Auth Program join execution
         if: always()

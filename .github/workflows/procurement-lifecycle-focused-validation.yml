@@ -49,6 +49,7 @@ jobs:
         uses: MALIEV-Co-Ltd/Legacy.Maliev.Workflows/actions/dotnet-validate@e3a6093324a24968876782153286f52db8b29fd8
         with:
           solution: Legacy.Maliev.ProcurementService.Tests/Legacy.Maliev.ProcurementService.Tests.csproj
+          dotnet-version: 11.0.101
           use-local-maliev-dependencies: 'true'
       - name: Require every declared lifecycle case
         if: always()
@@ -61,3 +62,5 @@ jobs:
           path: focused-results
           if-no-files-found: warn
           retention-days: 7
+      - name: Verify the focused restore and selected SDK
+        run: python3 -B scripts/verify_focused_sdk.py

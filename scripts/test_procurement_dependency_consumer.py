@@ -512,10 +512,48 @@ class DependencyConsumerControls(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,'immutable predecessor'):
             self.check()
 
+    def test_metrics_runtime_preserves_exact_exporter_and_preimage(self):
+        name=d._MVC_SECURITY_PROJECT
+        current=d.read(self.root,name)
+        pin=b'    <PackageReference Include="OpenTelemetry.Exporter.Prometheus.AspNetCore" Version="[1.19.1-beta.1]" />\n'
+        self.assertEqual(1,current.count(pin))
+        previous=current.replace(pin,b'',1)
+        self.assertEqual(d._MVC_SECURITY_AFTER,d.blob_bytes(previous))
+        self.assertEqual(d.blob_bytes(current),d.dependency_runtime_blob(name,d.ORIGINAL[name]['gitBlob']))
+        self.assertEqual(current,d.transformed(self.root,name))
+        with self.assertRaisesRegex(ValueError,'exact dependency preimage'):
+            d.dependency_runtime_blob(name,d._MVC_SECURITY_AFTER)
+        try:
+            for bad in (previous,current.replace(b'[1.19.1-beta.1]',b'1.19.1-beta.1')):
+                (self.root/name).write_bytes(bad)
+                with self.assertRaisesRegex(ValueError,'fixed current source: '+name):
+                    self.check()
+        finally:
+            (self.root/name).write_bytes(current)
+
+    def test_metrics_regression_requires_exact_source_and_head(self):
+        name='Legacy.Maliev.ProcurementService.Tests/Integration/ProcurementMetricsHttpTests.cs'
+        current=d.read(self.root,name)
+        def blob(root,path):return d.blob_bytes(d.read(root,path))
+        def git(root,*cmd):return (self.git_rows[cmd[-1].split(':',1)[1]].split()[-1]+'\n').encode()
+        self.assertIn(name,d.require_native_compiled_test_successors(self.root,blob,git))
+        head=self.git_rows[name]
+        try:
+            self.git_rows[name]='100644 blob '+'0'*40
+            with self.assertRaisesRegex(ValueError,'exact metrics compiled test source and HEAD'):
+                d.require_native_compiled_test_successors(self.root,blob,git)
+            self.git_rows[name]=head
+            (self.root/name).write_bytes(current+b' ')
+            with self.assertRaisesRegex(ValueError,'exact metrics compiled test source and HEAD'):
+                d.require_native_compiled_test_successors(self.root,blob,git)
+        finally:
+            (self.root/name).write_bytes(current)
+            self.git_rows[name]=head
+
     def test_mvc_security_successor_keeps_exact_runtime_and_historical_inputs(self):
         name=d._MVC_SECURITY_PROJECT
-        self.assertEqual(d.blob_bytes(d.transformed(self.root,name)),d._MVC_SECURITY_AFTER)
-        self.assertEqual(d.dependency_runtime_blob(name,d.ORIGINAL[name]['gitBlob']),d._MVC_SECURITY_AFTER)
+        self.assertEqual(d.blob_bytes(d._metrics_previous_transform(self.root,name)),d._MVC_SECURITY_AFTER)
+        self.assertEqual(d.dependency_runtime_blob(name,d.ORIGINAL[name]['gitBlob']),d._METRICS_PROJECT_GIT_BLOB)
         with self.assertRaisesRegex(ValueError,'exact dependency preimage'):
             d.dependency_runtime_blob(name,d._MVC_SECURITY_BEFORE)
         self.assertIn(b'Microsoft.AspNetCore.Mvc.NewtonsoftJson" Version="10.0.16',d.read(self.root,name))
@@ -538,7 +576,9 @@ class DependencyConsumerControls(unittest.TestCase):
         }
         def blob(root,path):return d.blob_bytes(d.read(root,path))
         def git(root,*cmd):return (blob(root,cmd[-1].split(':',1)[1])+'\n').encode()
-        self.assertEqual(d.require_native_compiled_test_successors(self.root,blob,git),expected | {d._RAW_KES_TEST,d._PUBLISH_PERMISSION_TEST})
+        previous=expected | {d._RAW_KES_TEST,d._PUBLISH_PERMISSION_TEST}
+        self.assertEqual(d._metrics_previous_compiled(self.root,blob,git),previous)
+        self.assertEqual(d.require_native_compiled_test_successors(self.root,blob,git),previous | {d._METRICS_TEST})
         for name in expected:
             with self.subTest(path=name):
                 original=d.read(self.root,name)
@@ -551,12 +591,93 @@ class DependencyConsumerControls(unittest.TestCase):
                 finally:
                     (self.root/name).write_bytes(original)
 
+    def test_native_focused_callers_request_the_reviewed_sdk(self):
+        paths=set(d._defaults_restore_checkout_roster) | {
+            '.github/workflows/procurement-auth-program-validation.yml',
+            '.github/workflows/procurement-auth-program-audited-defaults.yml',
+        }
+        sdk=b'          dotnet-version: 11.0.101\n'
+        self.assertEqual(10,len(paths))
+        for name in sorted(paths):
+            with self.subTest(path=name):
+                current=d.read(self.root,name)
+                self.assertEqual(1,current.count(sdk+b"          use-local-maliev-dependencies: 'true'\n"))
+                self.assertEqual(1,current.count(b'dotnet-version:'))
+                requested=current
+                if name in d._defaults_restore_checkout_roster:
+                    self.assertTrue(current.endswith(d._SDK_STEP))
+                    requested=current[:-len(d._SDK_STEP)]
+                old=requested.replace(sdk,b'',1)
+                self.assertEqual((d.blob_bytes(old),d.blob_bytes(requested)),d._focused_sdk_workflows[name])
+                profile=self.profile()
+                head=self.git_rows[name]
+                try:
+                    self.reseal(name,old)
+                    with self.assertRaises(ValueError):
+                        self.check()
+                finally:
+                    (self.root/name).write_bytes(current)
+                    self.git_rows[name]=head
+                    self.save(profile)
+
+    def test_focused_sdk_matches_the_validated_project_and_resolver(self):
+        import json
+        import subprocess
+        path=self.root/'scripts/verify_focused_sdk.py'
+        spec=importlib.util.spec_from_file_location('_focused_sdk',path)
+        probe=importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(probe)
+        host=self.root/'host/dotnet'
+        graph=self.root/'host/sdk/11.0.101/PortableRuntimeIdentifierGraph.json'
+        graph.parent.mkdir(parents=True)
+        graph.touch()
+        host.touch()
+        for project in (probe.SERVICE,probe.AUTH):
+            with self.subTest(project=project):
+                output=(self.root/project).parent/'obj/project.assets.json'
+                output.parent.mkdir(parents=True,exist_ok=True)
+                framework={'runtimeIdentifierGraphPath':str(graph)}
+                assets={'restore':{'projectPath':str(self.root/project)},'frameworks':{'net11.0':framework}}
+                def write():output.write_text(json.dumps({'project':assets}))
+                write()
+                with mock.patch.object(probe.shutil,'which',return_value=str(host)), \
+                     mock.patch.object(probe.subprocess,'run') as run, mock.patch('builtins.print') as log:
+                    run.return_value.stdout='11.0.101\n'
+                    probe.require_focused_sdk(project)
+                    run.assert_called_once_with([str(host),'--version'],cwd=self.root,timeout=10,
+                                                capture_output=True,text=True,check=True)
+                    log.assert_called_once()
+                    log.reset_mock()
+                    run.return_value.stdout='11.0.100\n'
+                    with self.assertRaisesRegex(ValueError,'Unexpected SDK selected'):
+                        probe.require_focused_sdk(project)
+                    run.side_effect=subprocess.TimeoutExpired('dotnet',10)
+                    with self.assertRaises(subprocess.TimeoutExpired):
+                        probe.require_focused_sdk(project)
+                    run.reset_mock()
+                    framework['runtimeIdentifierGraphPath']=str(graph).replace('11.0.101','11.0.100')
+                    write()
+                    with self.assertRaisesRegex(ValueError,'restore SDK graph'):
+                        probe.require_focused_sdk(project)
+                    framework['runtimeIdentifierGraphPath']=str(graph)
+                    assets['restore']['projectPath']=str(self.root/'other.csproj')
+                    write()
+                    with self.assertRaisesRegex(ValueError,'focused project'):
+                        probe.require_focused_sdk(project)
+                    run.assert_not_called()
+                    log.assert_not_called()
+
     def test_defaults_restore_updates_exact_validation_checkouts_only(self):
         self.assertEqual(len(d._defaults_restore_checkout_roster), 8)
         for path, entry in d._defaults_restore_checkout_roster.items():
             with self.subTest(path=path):
                 original=d.archived(self.root,path)
                 result=d.transformed(self.root,path)
+                self.assertEqual(result,d.read(self.root,path))
+                sdk=b'          dotnet-version: 11.0.101\n'
+                self.assertEqual(1,result.count(sdk))
+                self.assertTrue(result.endswith(d._SDK_STEP))
+                result=result[:-len(d._SDK_STEP)].replace(sdk,b'',1)
                 self.assertEqual(d.record(result),entry['postimage'])
                 self.assertEqual(result.replace(d._defaults_restore_secured_checkout,
                                                 d._defaults_restore_legacy_checkout),original)
