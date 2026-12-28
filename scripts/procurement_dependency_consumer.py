@@ -1666,6 +1666,10 @@ def _authenticate_bytes(root):
         need(blob_bytes(read(root,name))==digest,'exact Supplier validation input: '+name)
         expected[name]=digest
     extra.update(_AUDITED_SUPPLIER_VALIDATION)
+    for name in _UPLOAD_DIRECT:
+        raw = read(root, name)
+        need(same(record(_previous_upload(name, raw)), ORIGINAL[name]), 'exact historical upload source: '+name)
+        expected[name] = blob_bytes(raw)
     return profile,expected,extra
 
 def authenticate_dependency(root,git=None):
@@ -1743,6 +1747,8 @@ def historical_view(root,git=None):
         target=owner/'source';target.mkdir()
         for name,row in ORIGINAL.items():
             raw=archived(root,name) if name in ARCHIVES else read(root,name)
+            if name in _UPLOAD_DIRECT:
+                raw = _previous_upload(name, raw)
             need(same(record(raw),row),'bound historical source: '+name)
             destination=target/name;destination.parent.mkdir(parents=True,exist_ok=True);destination.write_bytes(raw)
         # Old source assertions that read Git metadata get a real task-owned
@@ -4420,7 +4426,9 @@ def require_native_compiled_test_successors(candidate,blob,git):
     name = _SUPPLIER_CAUSAL_TEST
     need(same(record(archived(candidate,name)),ORIGINAL[name]), 'exact supplier causal compiled predecessor')
     current = transformed(candidate,name)
-    digest = _supplier_causal_test_successor['postimage']['gitBlob']
+    need(same(record(_previous_upload(name, current)), _supplier_causal_test_successor['postimage']),
+         'exact prior supplier causal test')
+    digest = _UPLOAD_PAIRS[name][1]
     need(read(candidate,name)==current and blob_bytes(current)==digest
          and blob(candidate,name)==digest
          and git(candidate,'rev-parse','HEAD:'+name).decode().strip()==digest,
@@ -4716,6 +4724,90 @@ def expected_profile(root):
 
 need(CONTROL_SHA256=='bfd14486c32f920e45aadd0b6d9e28f654c82c3d171e799a32de12037e7a3ecf', 'retain exact observer profile controls')
 CONTROL_SHA256='6a191fba9d60a09db92b3a0136014ce3b727ecffdf89534acad564850b04dbbb'
+
+
+# Upload transport only. Earlier profiles, archives and SDK checks keep their original bytes.
+_upload_previous_transform = transformed
+_upload_previous_profile = expected_profile
+_UPLOAD_TARGET = b'actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9'
+_UPLOAD_V4 = b'actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02'
+_UPLOAD_V71 = b'actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a'
+_UPLOAD_PAIRS = {
+    '.github/workflows/commerce-source-intake.yml':
+        ('6ec8c5005e07828aefb9f40d0c9f34e9e301fb80', '934c281663f5ddb99d58174e1fa16a5eac9c7e7d', _UPLOAD_V4),
+    '.github/workflows/procurement-file-metadata-binding.yml':
+        ('313101ceb17e63881da87cf9db9d1ce121dd669a', '3c38d5a8cabe73258bda921e38c8607479260210', _UPLOAD_V4),
+    '.github/workflows/procurement-header-ignored-fields.yml':
+        ('92d93ecc9d1d8f64ab79af1f0eded367c58a589a', '89568f0cc296ef5b3f6482b1f4b8c61396cf49ad', _UPLOAD_V4),
+    '.github/workflows/procurement-health-aliases.yml':
+        ('e8f2c3382482725031c9e1d5d13c47564b0be846', '3764920c85cbcc63ac0f026e9548ad04af94d95f', _UPLOAD_V71),
+    '.github/workflows/procurement-metadata-identity.yml':
+        ('d0e97077a2d0800342aaa782fd3998a2fd6c15be', '4ca9666438fb1f4588409e6beb9d2fe95e135165', _UPLOAD_V4),
+    '.github/workflows/procurement-metadata-ignored-audits.yml':
+        ('81f6b79b1dd427cf02ccfcc536a73aaa125bc580', '6ddb738fa6473cad416840a533d669c1a38f20a5', _UPLOAD_V4),
+    '.github/workflows/procurement-pagination-source-qualification.yml':
+        ('24ea85ab07b69908026e92f7444755ec0bc03671', '2b3e3efb02a1f0a15740c21dd33fcc994606d90b', _UPLOAD_V4),
+    '.github/workflows/procurement-supplier-address-causal-validation.yml':
+        ('d3c0e74b4d75029aac333c3a0ca04da5df37c8ab', '177e10f95e635c937a9842ca0f757fe073525442', _UPLOAD_V4),
+    '.github/workflows/procurement-supplier-identity.yml':
+        ('ef8cdd9171c8449e2ec2f07b1deae76ae3b64033', '603dec88d6ba4a6579f0c8f23ce1d083ef2de080', _UPLOAD_V4),
+    '.github/workflows/procurement-supplier-ignored-audits.yml':
+        ('2f9082cbfc65a9d3a541632aa9a927dec171c918', '02dc0640c6c593a23c2cc1593ff20ac16f4393b3', _UPLOAD_V4),
+    '.github/workflows/supplier-address-parent-audit-source.yml':
+        ('8ed8cc1e3260668ee2b75e30d1a895ab36e555b2', '3e25b27d64ce215df262739ea4979982b7457fad', _UPLOAD_V4),
+    _SUPPLIER_CAUSAL_TEST:
+        ('c6290d427abb3a855a81da25b4ec80b4f99ee024', '16addf97209ab77e786579a1ee34147c1f3bf379', _UPLOAD_V4),
+}
+# These two files previously came directly from the historical Git tree.
+_UPLOAD_DIRECT = ('.github/workflows/commerce-source-intake.yml',
+                  '.github/workflows/procurement-pagination-source-qualification.yml')
+need(set(_UPLOAD_PAIRS) - set(TRANSFORMS) == set(_UPLOAD_DIRECT), 'exact upload transformation roster')
+for _path in _UPLOAD_DIRECT:
+    need(_path not in ARCHIVES and _UPLOAD_PAIRS[_path][0] == ORIGINAL[_path]['gitBlob'],
+         'exact unarchived upload source: '+_path)
+
+
+def _upgrade_upload(name, previous):
+    before, after, old = _UPLOAD_PAIRS[name]
+    need(blob_bytes(previous) == before and previous.count(old) == 1 and _UPLOAD_TARGET not in previous,
+         'exact previous uploader: '+name)
+    current = previous.replace(old, _UPLOAD_TARGET, 1)
+    need(blob_bytes(current) == after, 'exact current uploader: '+name)
+    return current
+
+
+def _previous_upload(name, current):
+    _, after, old = _UPLOAD_PAIRS[name]
+    need(blob_bytes(current) == after and current.count(_UPLOAD_TARGET) == 1, 'exact upload source: '+name)
+    previous = current.replace(_UPLOAD_TARGET, old, 1)
+    need(_upgrade_upload(name, previous) == current, 'reversible upload source: '+name)
+    return previous
+
+
+def transformed(root, name):
+    previous = _upload_previous_transform(root, name)
+    return _upgrade_upload(name, previous) if name in _UPLOAD_PAIRS else previous
+
+
+def expected_profile(root):
+    profile = _upload_previous_profile(root)
+    profile['schemaVersion'] = 30
+    profile['artifactUploadSuccessor'] = {
+        'previousProfileGitBlob': '4123b71b357da7a034f2167f864d84c60ec239b2',
+        'sourceHead': 'c16dc6c0d7093cd47d5937c63086637e8905efdf',
+        'action': _UPLOAD_TARGET.decode(),
+        'postimages': [
+            dict(path=name, previousGitBlob=before, currentGitBlob=after)
+            for name, (before, after, _) in sorted(_UPLOAD_PAIRS.items())
+        ],
+        'validationOnlyInputs': {name: _UPLOAD_PAIRS[name][1] for name in _UPLOAD_DIRECT},
+    }
+    return profile
+
+
+need(CONTROL_SHA256 == '6a191fba9d60a09db92b3a0136014ce3b727ecffdf89534acad564850b04dbbb',
+     'retain exact SDK readback controls')
+CONTROL_SHA256 = '4eba054e2b57bbeeb2d65ae36243d9276bdc8eb1c88775d92d65643dcfd7a500'
 
 
 if __name__=='__main__':
