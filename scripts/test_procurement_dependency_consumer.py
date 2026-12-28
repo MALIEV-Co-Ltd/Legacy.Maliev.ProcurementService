@@ -239,7 +239,7 @@ class DependencyConsumerControls(unittest.TestCase):
         for name, row in d._dual_sdk_workflows.items():
             with self.subTest(workflow=name):
                 old=d.archived(self.root,name)
-                current=d.read(self.root,name)
+                current=self.before_upload(name, d.read(self.root,name))
                 active=d._yaml_baseline_workflow_previous_transform(self.root,name)
                 successor=d._yaml_baseline_workflows[name]
                 self.assertEqual(d.blob_bytes(current),successor['current'])
@@ -452,18 +452,19 @@ class DependencyConsumerControls(unittest.TestCase):
         for name,row in d._yaml_baseline_workflows.items():
             with self.subTest(workflow=name):
                 path=self.root/name
-                current=path.read_bytes()
+                active=path.read_bytes()
+                current=self.before_upload(name, active)
                 self.assertEqual(d.blob_bytes(current),row['current'])
                 predecessor=current.replace(row['after'],row['before'],1)
                 self.assertEqual(d.blob_bytes(predecessor),row['prior'])
                 self.assertEqual(current.count(row['after']),1)
                 self.assertNotIn(b'NuGetAudit=false',current)
                 try:
-                    path.write_bytes(predecessor)
+                    path.write_bytes(active.replace(row['after'],row['before'],1))
                     with self.assertRaisesRegex(ValueError,'exact Supplier validation input|fixed current source'):
                         self.check()
                 finally:
-                    path.write_bytes(current)
+                    path.write_bytes(active)
         self.assertIs(False,self.check()['historicalYamlValidationSuccessor']['auditSuppressed'])
 
     def test_focused_roster_successor_keeps_all_28_original_ids_and_four_native_negatives(self):
@@ -482,7 +483,7 @@ class DependencyConsumerControls(unittest.TestCase):
         old=d.archived(self.root,name)
         active=d.transformed(self.root,name)
         self.assertEqual(d.ORIGINAL[name],d.record(old))
-        self.assertEqual(d._supplier_causal_test_successor['postimage'],d.record(active))
+        self.assertEqual(d._supplier_causal_test_successor['postimage'],d.record(self.before_upload(name, active)))
         self.assertIn(b'ecb05cbbd68717e415f69df2ac488c1d323b1da3',old)
         self.assertIn(b'AuditedDefaults = "2ae77236d9c61dbe25b77693e5fd46e9c1867b65"',active)
         self.assertIn(b'--build-yaml-secured-baseline',active)
@@ -608,7 +609,11 @@ class DependencyConsumerControls(unittest.TestCase):
                     self.assertTrue(current.endswith(d._SDK_STEP))
                     requested=current[:-len(d._SDK_STEP)]
                 old=requested.replace(sdk,b'',1)
-                self.assertEqual((d.blob_bytes(old),d.blob_bytes(requested)),d._focused_sdk_workflows[name])
+                historical = self.before_upload(name, current)
+                if name in d._defaults_restore_checkout_roster:
+                    historical = historical[:-len(d._SDK_STEP)]
+                self.assertEqual((d.blob_bytes(historical.replace(sdk,b'',1)), d.blob_bytes(historical)),
+                                 d._focused_sdk_workflows[name])
                 profile=self.profile()
                 head=self.git_rows[name]
                 try:
@@ -677,7 +682,7 @@ class DependencyConsumerControls(unittest.TestCase):
                 sdk=b'          dotnet-version: 11.0.101\n'
                 self.assertEqual(1,result.count(sdk))
                 self.assertTrue(result.endswith(d._SDK_STEP))
-                result=result[:-len(d._SDK_STEP)].replace(sdk,b'',1)
+                result=self.before_upload(path, result)[:-len(d._SDK_STEP)].replace(sdk,b'',1)
                 self.assertEqual(d.record(result),entry['postimage'])
                 self.assertEqual(result.replace(d._defaults_restore_secured_checkout,
                                                 d._defaults_restore_legacy_checkout),original)
@@ -686,6 +691,55 @@ class DependencyConsumerControls(unittest.TestCase):
         for filename in ('publish-image','procurement-auth-program-validation',
                          'procurement-pagination-source-qualification','procurement-supplier-address-causal-validation'):
             self.assertNotIn(f'.github/workflows/{filename}.yml',d._defaults_restore_checkout_roster)
+
+    def before_upload(self, name, current):
+        if name not in d._UPLOAD_PAIRS:
+            return current
+        previous = d._previous_upload(name, current)
+        pin = (b'actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a'
+               if name.endswith('/procurement-health-aliases.yml') else
+               b'actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02')
+        latest = b'actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9'
+        self.assertEqual(previous.count(pin), 1)
+        self.assertEqual(previous.replace(pin, latest, 1), current)
+        return previous
+
+    def test_upload_change_keeps_exact_workflows_and_historical_checkout(self):
+        profile = self.check()
+        self.assertEqual(30, profile['schemaVersion'])
+        self.assertEqual(len(d._UPLOAD_PAIRS), 12)
+        self.assertIn(d._SUPPLIER_CAUSAL_TEST, d._UPLOAD_PAIRS)
+        self.assertEqual(len(d.ARCHIVES), 58)
+        with d.historical_view(self.root) as historical:
+            for name in d._UPLOAD_PAIRS:
+                current = d.read(self.root, name)
+                previous = self.before_upload(name, current)
+                if name in d._UPLOAD_DIRECT:
+                    self.assertEqual(d.ORIGINAL[name], d.record(previous))
+                else:
+                    self.assertEqual(previous, d._upload_previous_transform(self.root, name))
+                self.assertEqual(d.ORIGINAL[name], d.record(d.read(historical, name)))
+
+    def test_upload_change_rejects_resealed_old_pin_or_extra_edits_and_stale_head(self):
+        saved = self.profile()
+        for name in d._UPLOAD_PAIRS:
+            with self.subTest(path=name):
+                current = d.read(self.root, name)
+                previous = self.before_upload(name, current)
+                head = self.git_rows[name]
+                try:
+                    self.git_rows[name] = '100644 blob ' + d.blob_bytes(previous)
+                    with self.assertRaisesRegex(ValueError, 'current working/HEAD source differs'):
+                        self.check()
+                    for invalid in (previous, current.replace(d._UPLOAD_TARGET, b'actions/upload-artifact@v7'),
+                                    current + b'\n'):
+                        self.reseal(name, invalid)
+                        with self.assertRaises(ValueError):
+                            self.check()
+                finally:
+                    (self.root / name).write_bytes(current)
+                    self.git_rows[name] = head
+                    self.save(saved)
 
     def test_compiled_uri_fixture_rejects_stale_head(self):
         name = d._UTF16_URI_TEST

@@ -124,7 +124,7 @@ public sealed class SupplierAddressCausalWorkflowTests
         Commands(steps[13], "python3 -B scripts/verify-supplier-address-causal-results.py address-causal-results/candidate docs/procurement-supplier-address-causal-contract.json candidate \"$(cat address-causal-results/candidate/test-exit-code.txt)\"\n"
             + "python3 -B scripts/prepare-supplier-address-causal-baseline.py .address-baseline docs/procurement-supplier-address-causal-contract.json --verify-only");
         Require(Scalar(steps[14], "if") == "always()");
-        Require(Scalar(steps[14], "uses") == "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02");
+        Require(Scalar(steps[14], "uses") == "actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9");
         var artifact = Map(steps[14], "with");
         Require(Scalar(artifact, "name") == "procurement-supplier-address-audited-defaults-${{ github.sha }}");
         Require(Scalar(artifact, "path") == "address-causal-results");
