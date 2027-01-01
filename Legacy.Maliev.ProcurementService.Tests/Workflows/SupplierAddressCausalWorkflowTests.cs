@@ -96,7 +96,7 @@ public sealed class SupplierAddressCausalWorkflowTests
         Require(Scalar(contracts, "repository") == "MALIEV-Co-Ltd/Legacy.Maliev.CompatibilityContracts");
         Require(Scalar(contracts, "ref") == "78e48ffc4ee000df0510cba5e7c7a3c4c4d539d7");
         Require(Scalar(contracts, "path") == ".dependencies/Legacy.Maliev.CompatibilityContracts");
-        Require(Scalar(steps[4], "uses") == "actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68");
+        Require(Scalar(steps[4], "uses") == "actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73");
         Require(Scalar(Map(steps[4], "with"), "dotnet-version").Replace("\r\n", "\n", StringComparison.Ordinal).TrimEnd() == "10.0.x\n11.0.101");
         Commands(steps[5], "test \"$(dotnet --version)\" = 11.0.101\n"
             + "dotnet --list-runtimes | grep -F 'Microsoft.NETCore.App 10.0.'\n"

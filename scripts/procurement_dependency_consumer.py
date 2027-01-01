@@ -1664,11 +1664,13 @@ def _authenticate_bytes(root):
     # Validation-only additions are admitted by exact content, never by path prefix.
     for name,digest in _AUDITED_SUPPLIER_VALIDATION.items():
         need(blob_bytes(read(root,name))==digest,'exact Supplier validation input: '+name)
+        if name == _SETUP_AUDITED:
+            _previous_setup(name, read(root,name))
         expected[name]=digest
     extra.update(_AUDITED_SUPPLIER_VALIDATION)
     for name in _UPLOAD_DIRECT:
         raw = read(root, name)
-        need(same(record(_previous_upload(name, raw)), ORIGINAL[name]), 'exact historical upload source: '+name)
+        need(same(record(_previous_upload(name, _previous_setup(name, raw))), ORIGINAL[name]), 'exact historical upload source: '+name)
         expected[name] = blob_bytes(raw)
     return profile,expected,extra
 
@@ -1748,7 +1750,7 @@ def historical_view(root,git=None):
         for name,row in ORIGINAL.items():
             raw=archived(root,name) if name in ARCHIVES else read(root,name)
             if name in _UPLOAD_DIRECT:
-                raw = _previous_upload(name, raw)
+                raw = _previous_upload(name, _previous_setup(name, raw))
             need(same(record(raw),row),'bound historical source: '+name)
             destination=target/name;destination.parent.mkdir(parents=True,exist_ok=True);destination.write_bytes(raw)
         # Old source assertions that read Git metadata get a real task-owned
@@ -2717,11 +2719,14 @@ def current_workflow_binding(candidate,path,historical,blob,git):
          'exact reviewed pre-central native workflow source')
     before=read(candidate,path)
     expected=transformed(candidate,path)
-    need(before==expected and blob_bytes(expected)==_AUDITED_WORKFLOW_CONTRACT_GIT_BLOB_POSTIMAGE,'exact native Auth workflow source')
-    need(blob(candidate,path)==_AUDITED_WORKFLOW_CONTRACT_GIT_BLOB_POSTIMAGE
-         and git(candidate,'rev-parse','HEAD:'+path).decode().strip()==_AUDITED_WORKFLOW_CONTRACT_GIT_BLOB_POSTIMAGE,
+    need(blob_bytes(_previous_setup(path, expected)) == _AUDITED_WORKFLOW_CONTRACT_GIT_BLOB_POSTIMAGE,
+         'exact prior audited Auth workflow source')
+    digest = _SETUP_PAIRS[path][1]
+    need(before==expected and blob_bytes(expected)==digest,'exact native Auth workflow source')
+    need(blob(candidate,path)==digest
+         and git(candidate,'rev-parse','HEAD:'+path).decode().strip()==digest,
          'Current Auth artifact transport working/HEAD identity differs')
-    return _AUDITED_WORKFLOW_CONTRACT_GIT_BLOB_POSTIMAGE
+    return digest
 
 
 def expected_profile(root):
@@ -4426,9 +4431,9 @@ def require_native_compiled_test_successors(candidate,blob,git):
     name = _SUPPLIER_CAUSAL_TEST
     need(same(record(archived(candidate,name)),ORIGINAL[name]), 'exact supplier causal compiled predecessor')
     current = transformed(candidate,name)
-    need(same(record(_previous_upload(name, current)), _supplier_causal_test_successor['postimage']),
+    need(same(record(_previous_upload(name, _previous_setup(name, current))), _supplier_causal_test_successor['postimage']),
          'exact prior supplier causal test')
-    digest = _UPLOAD_PAIRS[name][1]
+    digest = _SETUP_PAIRS[name][1]
     need(read(candidate,name)==current and blob_bytes(current)==digest
          and blob(candidate,name)==digest
          and git(candidate,'rev-parse','HEAD:'+name).decode().strip()==digest,
@@ -4808,6 +4813,96 @@ def expected_profile(root):
 need(CONTROL_SHA256 == '6a191fba9d60a09db92b3a0136014ce3b727ecffdf89534acad564850b04dbbb',
      'retain exact SDK readback controls')
 CONTROL_SHA256 = '4eba054e2b57bbeeb2d65ae36243d9276bdc8eb1c88775d92d65643dcfd7a500'
+
+
+# Keep setup pins and the two compiled recipe contracts together. The previous
+# profile still defines the complete SDK, provider and upload behavior.
+_setup_previous_transform = transformed
+_setup_previous_profile = expected_profile
+_SETUP_DOTNET = (b'actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68',
+                 b'actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73')
+_SETUP_PYTHON = (b'actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97',
+                 b'actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0')
+_SETUP_COMMERCE = '.github/workflows/commerce-source-intake.yml'
+_SETUP_AUDITED = '.github/workflows/procurement-supplier-address-audited-defaults.yml'
+_SETUP_PAIRS = {
+    '.github/workflows/_build-and-test.yml':
+        ('5043f355426b6e71b501141e0e5cccfde954e850', '0c79d0748c46d251acd929e99b2a50f7118b5b4d', 1),
+    '.github/workflows/commerce-source-intake.yml':
+        ('934c281663f5ddb99d58174e1fa16a5eac9c7e7d', '8ead40f98d3dd3e39cd63c86274e2ecb5dffe508', 1),
+    '.github/workflows/procurement-file-metadata-binding.yml':
+        ('3c38d5a8cabe73258bda921e38c8607479260210', '27f90450e6592096e15c727d080626bc0e6fc049', 2),
+    '.github/workflows/procurement-header-ignored-fields.yml':
+        ('89568f0cc296ef5b3f6482b1f4b8c61396cf49ad', 'e0db9876bc382fbe1b111c4cde82ae24c3687f2b', 2),
+    '.github/workflows/procurement-metadata-identity.yml':
+        ('4ca9666438fb1f4588409e6beb9d2fe95e135165', '6c28a705b5c8bf37d1273295967adb38dbe45c0e', 2),
+    '.github/workflows/procurement-metadata-ignored-audits.yml':
+        ('6ddb738fa6473cad416840a533d669c1a38f20a5', 'd579aeff199cb597d4a83d7b5d6e97a46c6ab003', 2),
+    '.github/workflows/procurement-pagination-source-qualification.yml':
+        ('2b3e3efb02a1f0a15740c21dd33fcc994606d90b', 'ad2ed02d1c0c79d8a619e9d65dd81527808cb465', 1),
+    '.github/workflows/procurement-supplier-address-audited-defaults.yml':
+        ('91a9990a11c24e4fe4a327b4c6f530bd588db770', 'e1358e7b1ed466ced719c8713ea7b23bdd008305', 1),
+    '.github/workflows/procurement-supplier-address-causal-validation.yml':
+        ('177e10f95e635c937a9842ca0f757fe073525442', '42e07ec91be0d9a7bd8a6bde7c012c645d82d3f1', 1),
+    '.github/workflows/procurement-supplier-identity.yml':
+        ('603dec88d6ba4a6579f0c8f23ce1d083ef2de080', 'ec0acfeae7a14986d6cddebdf21e6e8ac2cd8198', 2),
+    '.github/workflows/procurement-supplier-ignored-audits.yml':
+        ('02dc0640c6c593a23c2cc1593ff20ac16f4393b3', '77eaf2f568e0878bea3d3f81dac88900d8d2d8e2', 2),
+    'Legacy.Maliev.ProcurementService.Tests/Workflows/SupplierAddressCausalWorkflowTests.cs':
+        ('16addf97209ab77e786579a1ee34147c1f3bf379', '9cd2fe1339acc6bf3317393a6a23b155511fc7fc', 1),
+    'Legacy.Maliev.ProcurementService.Tests/Workflows/WorkflowContractTests.cs':
+        ('2c6233069a501d5061e51cf481adc6456bf8b35c', '387d37b6b2d90766dbf3cf13ab728c100f7f4ff3', 1),
+}
+need(set(_SETUP_PAIRS) - set(TRANSFORMS) == set(_UPLOAD_DIRECT) | {_SETUP_AUDITED},
+     'exact setup transformation roster')
+need(_AUDITED_SUPPLIER_VALIDATION[_SETUP_AUDITED] == _SETUP_PAIRS[_SETUP_AUDITED][0],
+     'exact prior audited supplier setup')
+_AUDITED_SUPPLIER_VALIDATION[_SETUP_AUDITED] = _SETUP_PAIRS[_SETUP_AUDITED][1]
+
+
+def _upgrade_setup(name, previous):
+    before, after, count = _SETUP_PAIRS[name]
+    old, new = _SETUP_PYTHON if name == _SETUP_COMMERCE else _SETUP_DOTNET
+    need(blob_bytes(previous) == before and previous.count(old) == count and new not in previous,
+         'exact previous setup source: '+name)
+    current = previous.replace(old, new, count)
+    need(blob_bytes(current) == after, 'exact current setup source: '+name)
+    return current
+
+
+def _previous_setup(name, current):
+    _, after, count = _SETUP_PAIRS[name]
+    old, new = _SETUP_PYTHON if name == _SETUP_COMMERCE else _SETUP_DOTNET
+    need(blob_bytes(current) == after and current.count(new) == count, 'exact setup source: '+name)
+    previous = current.replace(new, old, count)
+    need(_upgrade_setup(name, previous) == current, 'reversible setup source: '+name)
+    return previous
+
+
+def transformed(root, name):
+    previous = _setup_previous_transform(root, name)
+    return _upgrade_setup(name, previous) if name in _SETUP_PAIRS else previous
+
+
+def expected_profile(root):
+    profile = _setup_previous_profile(root)
+    profile['schemaVersion'] = 31
+    profile['setupActionSuccessor'] = {
+        'previousProfileGitBlob': 'fe529544ce718eaaf4a0793298c0f3492ae6d8b2',
+        'sourceHead': '4724a400591bc515e40b7f7422124b90a5b24e51',
+        'actions': [dict(previous=old.decode(), current=new.decode()) for old, new in (_SETUP_DOTNET, _SETUP_PYTHON)],
+        'postimages': [
+            dict(path=name, previousGitBlob=before, currentGitBlob=after, occurrences=count)
+            for name, (before, after, count) in sorted(_SETUP_PAIRS.items())
+        ],
+        'validationOnlyInputs': {name: _SETUP_PAIRS[name][1] for name in (*_UPLOAD_DIRECT, _SETUP_AUDITED)},
+    }
+    return profile
+
+
+need(CONTROL_SHA256 == '4eba054e2b57bbeeb2d65ae36243d9276bdc8eb1c88775d92d65643dcfd7a500',
+     'retain exact artifact upload controls')
+CONTROL_SHA256 = 'c6df3e8ab448ac3be20f9b89eee56b2b146520d0c93154b8c362ea781c793579'
 
 
 if __name__=='__main__':

@@ -814,7 +814,7 @@ internal static partial class WorkflowContractValidator
     {
         if (steps.Children.Count != 11)
             throw new InvalidOperationException("Primary validation must retain the mandatory focused workflow group.");
-        ValidateStep(steps.Children[3], "actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68",
+        ValidateStep(steps.Children[3], "actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73",
             new Dictionary<string, string>(StringComparer.Ordinal) { ["dotnet-version"] = "11.0.101" });
         RequireScalarValue(RequireMapping(steps.Children[3], "focused SDK"), "name", "Set up SDK for mandatory focused workflow checks");
         var build = RequireMapping(steps.Children[4], "focused build");

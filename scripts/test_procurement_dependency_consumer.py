@@ -190,7 +190,7 @@ class DependencyConsumerControls(unittest.TestCase):
 
     def test_auth_workflow_transport_requires_exact_predecessor_and_current_git(self):
         from procurement_artifact_transport_consumer import PREVIOUS_BLOB, CURRENT_BLOB, WORKFLOW
-        runtime=d._AUDITED_WORKFLOW_CONTRACT_GIT_BLOB_POSTIMAGE
+        runtime=d._SETUP_PAIRS[WORKFLOW][1]
         def current(root,path):return d.record(d.read(root,path))['gitBlob']
         def tree(root,*cmd):return (runtime+'\n').encode()
         self.assertEqual(runtime,d.current_workflow_binding(self.root,WORKFLOW,PREVIOUS_BLOB,current,tree))
@@ -199,6 +199,9 @@ class DependencyConsumerControls(unittest.TestCase):
             d.current_workflow_binding(self.root,WORKFLOW,CURRENT_BLOB,current,tree)
         with self.assertRaisesRegex(ValueError,'working/HEAD identity differs'):
             d.current_workflow_binding(self.root,WORKFLOW,PREVIOUS_BLOB,current,lambda *_:(CURRENT_BLOB+'\n').encode())
+        with self.assertRaisesRegex(ValueError,'working/HEAD identity differs'):
+            stale=d._AUDITED_WORKFLOW_CONTRACT_GIT_BLOB_POSTIMAGE
+            d.current_workflow_binding(self.root,WORKFLOW,PREVIOUS_BLOB,current,lambda *_:(stale+'\n').encode())
         prior=d.archived(self.root,WORKFLOW)
         live=d.read(self.root,WORKFLOW)
         try:
@@ -214,7 +217,7 @@ class DependencyConsumerControls(unittest.TestCase):
             self.assertEqual(d.blob_bytes(d._audited_auth_contract_transform_prior(self.root,name)),row['current'])
             prior=d._central_previous_transform(self.root,name)
             self.assertEqual(d.blob_bytes(prior),row['prior'])
-            result=d.read(self.root,name)
+            result=self.before_setup(name,d.read(self.root,name))
             if name==d._CENTRAL_CONTRACT:
                 self.assertEqual(d.blob_bytes(result),d._AUDITED_WORKFLOW_CONTRACT_GIT_BLOB_POSTIMAGE)
                 for edit in reversed(d._audited_auth_contract_edits):
@@ -354,7 +357,9 @@ class DependencyConsumerControls(unittest.TestCase):
         self.assertEqual(d.blob_bytes(d.transformed(self.root,name)),d._FROZEN_TRANSPORT_TEST_CURRENT)
         self.assertEqual(d.record(d.archived(self.root,name)),d.ORIGINAL[name])
         self.assertEqual(transport.git_blob(d.archived(self.root,transport.WORKFLOW)),transport.CURRENT_BLOB)
-        self.assertEqual(d.blob_bytes(d.read(self.root,transport.WORKFLOW)),d._AUDITED_WORKFLOW_CONTRACT_GIT_BLOB_POSTIMAGE)
+        current = d.read(self.root,transport.WORKFLOW)
+        self.assertEqual(d.blob_bytes(current),d._SETUP_PAIRS[transport.WORKFLOW][1])
+        self.assertEqual(d.blob_bytes(self.before_setup(transport.WORKFLOW,current)),d._AUDITED_WORKFLOW_CONTRACT_GIT_BLOB_POSTIMAGE)
         self.assertNotEqual(d._AUDITED_WORKFLOW_CONTRACT_GIT_BLOB_POSTIMAGE,transport.CURRENT_BLOB)
         self.assertIs(False,self.check()['executionGranted'])
 
@@ -362,7 +367,7 @@ class DependencyConsumerControls(unittest.TestCase):
         name=d._CENTRAL_CONTRACT
         prior=d._audited_auth_contract_transform_prior(self.root,name)
         self.assertEqual(d.blob_bytes(prior),d._CENTRAL_CONTRACT_CURRENT)
-        self.assertEqual(d.blob_bytes(d.transformed(self.root,name)),d._AUDITED_WORKFLOW_CONTRACT_GIT_BLOB_POSTIMAGE)
+        self.assertEqual(d.blob_bytes(self.before_setup(name,d.transformed(self.root,name))),d._AUDITED_WORKFLOW_CONTRACT_GIT_BLOB_POSTIMAGE)
         self.assertIs(self.check()['auditedAuthWorkflowContract']['auditSuppressed'],False)
 
     def test_candidate_test_project_servicing_matches_api_and_retains_archived_identity(self):
@@ -692,7 +697,71 @@ class DependencyConsumerControls(unittest.TestCase):
                          'procurement-pagination-source-qualification','procurement-supplier-address-causal-validation'):
             self.assertNotIn(f'.github/workflows/{filename}.yml',d._defaults_restore_checkout_roster)
 
+    def before_setup(self, name, current):
+        if name not in d._SETUP_PAIRS:
+            return current
+        previous = d._previous_setup(name, current)
+        if name == '.github/workflows/commerce-source-intake.yml':
+            old = b'actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97'
+            new = b'actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0'
+        else:
+            old = b'actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68'
+            new = b'actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73'
+        self.assertEqual(previous.count(old), 2 if name in d._dual_sdk_workflows else 1)
+        self.assertEqual(previous.replace(old, new), current)
+        return previous
+
+    def test_setup_pins_keep_sdk_order_historical_sources_and_disable_execution(self):
+        profile = self.check()
+        self.assertEqual(31, profile['schemaVersion'])
+        self.assertIs(False, profile['executionGranted'])
+        self.assertIs(False, profile['sdkGranted'])
+        self.assertIs(False, profile['runtimeQualified'])
+        paths = set(d._dual_sdk_workflows) | set(d._UPLOAD_DIRECT) | {
+            d._CENTRAL_WORKFLOW, d._CENTRAL_CONTRACT, d._SUPPLIER_CAUSAL_TEST,
+            '.github/workflows/procurement-supplier-address-audited-defaults.yml',
+            '.github/workflows/procurement-supplier-address-causal-validation.yml',
+        }
+        self.assertEqual(paths, set(d._SETUP_PAIRS))
+        with d.historical_view(self.root) as historical:
+            for name in sorted(paths):
+                with self.subTest(path=name):
+                    previous = self.before_setup(name, d.read(self.root, name))
+                    if name in d.TRANSFORMS:
+                        self.assertEqual(previous, d._setup_previous_transform(self.root, name))
+                    elif name in d._UPLOAD_DIRECT:
+                        self.assertEqual(d.ORIGINAL[name], d.record(d._previous_upload(name, previous)))
+                    else:
+                        self.assertEqual('91a9990a11c24e4fe4a327b4c6f530bd588db770', d.blob_bytes(previous))
+                    if name in d.ORIGINAL:
+                        self.assertEqual(d.ORIGINAL[name], d.record(d.read(historical, name)))
+
+    def test_setup_rejects_resealed_stale_partial_and_edited_sources(self):
+        saved = self.profile()
+        for name in d._SETUP_PAIRS:
+            with self.subTest(path=name):
+                current = d.read(self.root, name)
+                previous = self.before_setup(name, current)
+                head = self.git_rows[name]
+                try:
+                    self.git_rows[name] = '100644 blob ' + d.blob_bytes(previous)
+                    with self.assertRaisesRegex(ValueError, 'current working/HEAD source differs'):
+                        self.check()
+                    variants = [previous, current + b'\n']
+                    if name in d._dual_sdk_workflows:
+                        old, new = d._SETUP_DOTNET
+                        variants.extend([current.replace(new, old, 1), previous.replace(old, new, 1)])
+                    for invalid in variants:
+                        self.reseal(name, invalid)
+                        with self.assertRaises(ValueError):
+                            self.check()
+                finally:
+                    (self.root / name).write_bytes(current)
+                    self.git_rows[name] = head
+                    self.save(saved)
+
     def before_upload(self, name, current):
+        current = self.before_setup(name, current)
         if name not in d._UPLOAD_PAIRS:
             return current
         previous = d._previous_upload(name, current)
@@ -706,7 +775,8 @@ class DependencyConsumerControls(unittest.TestCase):
 
     def test_upload_change_keeps_exact_workflows_and_historical_checkout(self):
         profile = self.check()
-        self.assertEqual(30, profile['schemaVersion'])
+        self.assertEqual(30, d._setup_previous_profile(self.root)['schemaVersion'])
+        self.assertEqual(31, profile['schemaVersion'])
         self.assertEqual(len(d._UPLOAD_PAIRS), 12)
         self.assertIn(d._SUPPLIER_CAUSAL_TEST, d._UPLOAD_PAIRS)
         self.assertEqual(len(d.ARCHIVES), 58)
@@ -731,7 +801,8 @@ class DependencyConsumerControls(unittest.TestCase):
                     self.git_rows[name] = '100644 blob ' + d.blob_bytes(previous)
                     with self.assertRaisesRegex(ValueError, 'current working/HEAD source differs'):
                         self.check()
-                    for invalid in (previous, current.replace(d._UPLOAD_TARGET, b'actions/upload-artifact@v7'),
+                    for invalid in (previous, current.replace(d._UPLOAD_TARGET, d._UPLOAD_PAIRS[name][2], 1),
+                                    current.replace(d._UPLOAD_TARGET, b'actions/upload-artifact@v7'),
                                     current + b'\n'):
                         self.reseal(name, invalid)
                         with self.assertRaises(ValueError):
